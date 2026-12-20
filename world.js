@@ -25,11 +25,12 @@ export class World {
   // what is this hand touching, or pointing at?
   pick(h) {
     let best = null; const see = (o, d, part) => { if (!best || d < best.d) best = { o, d, part, far: false }; };
-    for (const p of this.parts) { if (p.name == 'Head straps' && !p.loose && this.ex < .5) continue; const w = this.pose(p), l = mul(qrot(qinv(w.q), sub(h.p, w.p)), 1 / w.s); if (len(sub(l, p.d.c)) > .2) continue; let d = 9; for (const c of p.d.pts) { const x = c[0] - l[0], y = c[1] - l[1], z = c[2] - l[2], e = x * x + y * y + z * z; if (e < d) d = e; } d = Math.sqrt(d) * w.s; if (d > .05 * Math.max(1, Math.sqrt(w.s))) continue; const whole = !p.d.small && !p.loose && this.ex < .5; see(whole ? this.mask : p, d - (p.d.small ? .014 : 0), p); }
+    for (const p of this.parts) { if (p.name == 'Head straps' && !p.loose && this.ex < .5) continue; const w = this.pose(p), l = mul(qrot(qinv(w.q), sub(h.p, w.p)), 1 / w.s); if (len(sub(l, p.d.c)) > .26) continue; let d = 9; for (const c of p.d.pts) { const x = c[0] - l[0], y = c[1] - l[1], z = c[2] - l[2], e = x * x + y * y + z * z; if (e < d) d = e; } d = Math.sqrt(d) * w.s; if (d > .1 * Math.max(1, Math.sqrt(w.s))) continue; const whole = !p.d.small && !p.loose && this.ex < .5; see(whole ? this.mask : p, d - (p.d.small ? .014 : 0), p); }
     if (!this.mask.by.length || 1) { const l = len(sub(h.p, this.mask.p)); if (l < .085 * this.mask.s && this.ex < .5) see(this.mask, .03); }
     { const l = len(sub(h.p, this.helix.p)); if (l < .19 * this.helix.s) see(this.helix, .02 + l * .1); }
     { const l = qrot(qinv(this.dock.q), sub(h.p, this.dock.p)), r = Math.hypot(l[0], l[2]); if (Math.abs(l[1]) < .04 && r < .2 && r > .08) see(this.dock, .03 + Math.abs(l[1])); }
-    if (best || !h.ray) return best;
+    // close misses still count, but a pointing grab needs a moment of steady aim
+    if (best && best.d > .05 && h.ray && h.ray.d && best.d > .085) best = null; if (best || !h.ray) return best;
     let a = .13; const aim = (o, c, r, part) => { const v = sub(c, h.ray.o), l = len(v); if (l < .25) return; const g = Math.acos(cl(dot(v, h.ray.d) / l, -1, 1)) - Math.atan(r / l) * .7; if (g < a) { a = g; best = { o, d: l, part, far: true, c }; } };
     for (const b of this.buttons) { const p = this.btn(b).p; const v = sub(p, h.ray.o), l = len(v), g = Math.acos(cl(dot(v, h.ray.d) / l, -1, 1)); if (l > .2 && g < .045) return { o: b, btn: true, far: true, c: p, d: l }; }
     for (const p of this.parts) if (p.loose || this.ex > .5) { const w = this.pose(p); aim(p, add(w.p, qrot(w.q, mul(p.d.c, w.s))), .04 * w.s, p); }
@@ -53,7 +54,10 @@ export class World {
       if (!n || !n.ok) { h.lost += dt; h.ok = false; if (h.lost > .3) { if (h.hold) this.drop(h); h.was = false; h.over = null; h.fresh = true; } return; } // a short tracking loss does not drop things
       const jump = h.fresh !== false || h.lost > .05; h.lost = 0; h.ok = true; h.fresh = false; const k = jump ? 1 : e(30); if (jump || !h.p) { h.p = n.p; h.q = n.q; h.lp = n.p; h.lq = n.q; h.tip0 = n.tip; } else { h.p = mix(h.p, n.p, k); h.q = qmix(h.q, n.q, k); }
       h.tip = n.tip; h.ray = n.ray; h.pinch = n.pinch; this.near = Math.min(this.near, len(sub(h.p, this.mask.p)), len(sub(h.p, this.dock.p)));
-      if (!h.hold) { const o = this.pick(h); if (o && !o.far && (!h.over || h.over.o != o.o)) this.emit('touch', o.o); h.over = o; } if (h.pinch && !h.was && !h.hold && h.over) this.grab(h, h.over); else if (!h.pinch && h.hold) this.drop(h); h.was = h.pinch;
+      if (h.pinch) h.open = 0; else h.open = (h.open || 0) + dt; if (h.pinch && !h.was) h.early = .28; else h.early = Math.max(0, (h.early || 0) - dt); if (!h.pinch) h.early = 0;
+      if (!h.hold) { let o = this.pick(h); const L = h.over; if (L && (!o || o.far && !L.far) && (h.keep = (h.keep || 0) - dt) > 0) o = L; else if (o) h.keep = .18; // hold on to the last target through a wobble
+        h.aim = o && L && o.o == L.o ? (h.aim || 0) + dt : 0; if (o && !o.far && (!L || L.o != o.o)) this.emit('touch', o.o); h.over = o; if (h.early > 0 && o && (!o.far || h.aim > .1)) { h.early = 0; this.grab(h, o); } }
+      else if (!h.pinch && h.open > .075) this.drop(h); h.was = h.pinch; // one flickering frame does not let go
       if (n.tip && !h.hold) for (const b of this.buttons) { const w = this.btn(b), iq = qinv(w.q), l = qrot(iq, sub(n.tip, w.p)), l0 = qrot(iq, sub(h.tip0 || n.tip, w.p)), on = Math.abs(l[0]) < .042 && Math.abs(l[1]) < .022; if (on && l[2] < .05 && l[2] > -.03) b.hot = 1; if (on && l0[2] > .004 && l[2] <= .004 && l[2] > -.05) this.tap(b); } h.tip0 = n.tip; });
     for (const b of this.buttons) { b.wait -= dt; b.hot = Math.max(0, b.hot - dt * 6); b.press = Math.max(0, b.press - dt * 4); if (this.hands.some(h => h.ok && h.over && h.over.o == b)) b.hot = 1; }
     const all = [this.mask, this.helix, this.dock, ...this.parts];
@@ -61,7 +65,7 @@ export class World {
       if (b.by.length == 1) { const h = b.by[0], dq = qmul(h.q, qinv(h.lq)); b.p = add(h.p, qrot(dq, sub(b.p, h.lp))); b.q = qnorm(qmul(dq, b.q));
         if (b.far) { const c = b.d ? add(b.p, qrot(b.q, mul(b.d.c, b.s))) : b.p, v = sub(h.p, c), l = len(v), stop = b == this.mask ? .1 * b.s : b == this.helix ? .12 : b == this.dock ? .16 : .02; if (l > stop + .01) b.p = add(b.p, mul(v, (1 - stop / l) * e(8))); else b.far = false; } }
       else { const [a, c] = b.by, v0 = sub(c.lp, a.lp), v1 = sub(c.p, a.p), m0 = mul(add(a.lp, c.lp), .5), m1 = mul(add(a.p, c.p), .5), f = len(v0) > .02 && len(v1) > .02, dq = f ? qfrom(v0, v1) : qid(), ax = norm(v1), tw = h => dot(qvec(qmul(h.q, qinv(h.lq))), ax), full = qmul(qaxis(ax, (tw(a) + tw(c)) / 2), dq); let k = f ? len(v1) / len(v0) : 1; const s = cl(b.s * k, b.min, b.max); k = s / b.s; b.s = s; b.p = add(m1, mul(qrot(full, sub(b.p, m0)), k)); b.q = qnorm(qmul(full, b.q)); }
-      if (dt > 0) { b.v = mix(b.v, mul(sub(b.p, p0), 1 / dt), e(18)); b.w = mix(b.w, mul(qvec(qmul(b.q, qinv(q0))), 1 / dt), e(18)); }
+      if (dt > 0 && b.by.every(h => h.ok && !h.open)) { b.v = mix(b.v, mul(sub(b.p, p0), 1 / dt), e(18)); b.w = mix(b.w, mul(qvec(qmul(b.q, qinv(q0))), 1 / dt), e(18)); }
       for (const h of b.by) { h.lp = h.p; h.lq = h.q; }
     }
     for (const h of this.hands) if (!h.hold) { h.lp = h.p; h.lq = h.q; }
