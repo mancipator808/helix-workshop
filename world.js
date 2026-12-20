@@ -1,6 +1,6 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=7';
-import { Lab } from './lab.js?v=7'; import { Shooter } from './shooter.js?v=7';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=8';
+import { Lab } from './lab.js?v=8'; import { Shooter } from './shooter.js?v=8';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -12,11 +12,11 @@ export class World {
     this.hands = [0, 1].map(id => ({ id, ok: false, pinch: false, was: false, hold: null, over: null, lost: 0 }));
     this.buttons = [['pull', 'Pull apart'], ['size', 'Real size'], ['reset', 'Reset'], ['sound', 'Sound'], ['lab', 'Web lab']].map(btns(false));
     this.labButtons = [['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['shoot', 'Shooter'], ['mask', 'Mask']].map(btns(false));
-    this.labTiles = [['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['emptya', 'Empty A'], ['emptyb', 'Empty B'], ['sound', 'Sound'], ['mask', 'Mask bench'], ['shoot', 'Shooter']].map(btns(true));
+    this.labTiles = [['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['emptya', 'Empty A'], ['emptyb', 'Empty B'], ['sound', 'Sound'], ['mask', 'Mask bench'], ['shoot', 'Shooter'], ['dim', 'Dim room']].map(btns(true));
     this.gunButtons = [['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['lab', 'Web lab']].map(btns(false));
-    this.gunTiles = [['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['scan', 'Scan room'], ['sound', 'Sound'], ['lab', 'Web lab'], ['mask', 'Mask bench']].map(btns(true));
+    this.gunTiles = [['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['scan', 'Scan room'], ['sound', 'Sound'], ['lab', 'Web lab'], ['mask', 'Mask bench'], ['dim', 'Dim room']].map(btns(true));
     this.mod = 'mask'; this.lab = new Lab(this, (e, b) => this.emit('lab:' + e, b)); this.gun = new Shooter(this, this.lab, (e, b) => this.emit('gun:' + e, b));
-    this.tiles = [['pull', 'Pull apart'], ['size', 'Real size'], ['back', 'Bring back'], ['reset', 'Reset'], ['sound', 'Sound'], ['practice', 'Practice'], ['lab', 'Web lab'], ['shoot', 'Shooter']].map(btns(true));
+    this.tiles = [['pull', 'Pull apart'], ['size', 'Real size'], ['back', 'Bring back'], ['reset', 'Reset'], ['sound', 'Sound'], ['practice', 'Practice'], ['lab', 'Web lab'], ['shoot', 'Shooter'], ['dim', 'Dim room']].map(btns(true));
     this.menu = -1; this.menuA = 0; this.known = false; this.clear = 0; this.clearT = 0; this.out = false; this.cur = null; this.off = false; this.paused = false;
   }
   place(head, yaw) { // put the workshop in front of wherever you are facing

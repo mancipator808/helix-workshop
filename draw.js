@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=7';
-import { Mesh, circle, ticks } from './shapes.js?v=7'; import { BK, JR, STAGE } from './lab.js?v=7'; import { buildGear } from './gear.js?v=7';
+import { cl, add, sub, mul, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=8';
+import { Mesh, circle, ticks } from './shapes.js?v=8'; import { BK, JR, STAGE } from './lab.js?v=8'; import { buildGear } from './gear.js?v=8';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -83,6 +83,8 @@ export class Draw {
 export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tight
   const gl = D.gl;
   // hands first: they leave depth behind, so holograms pass behind your real fingers
+  // when the room is dimmed, cut a soft-edged window so your real hands stay bright
+  if (S.dark > .01) { gl.depthMask(false); for (const [k, f] of [[1.75, .6], [1.25, 0]]) { gl.blendColor(0, 0, 0, f); gl.blendFunc(gl.ZERO, gl.CONSTANT_ALPHA); for (const h of S.hands) if (h.bones) for (const [a, b, r] of h.bones) D.rod(a, b, r * k, r * k, {}); } gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); }
   for (const h of S.hands) if (h.bones) { gl.colorMask(false, false, false, false); for (const [a, b, r] of h.bones) D.rod(a, b, r, r, {}); gl.colorMask(true, true, true, true); for (const [a, b, r] of h.bones) D.rod(a, b, r, r, { a: .05, col: [.01, .04, .05], rim: h.pinch ? WHITE : ICE, hot: h.pinch ? 1.6 : .7, gloss: .12 }); }
   for (const h of S.hands) if (h.ok && h.p && S.power > .5) { gl.depthMask(false); D.glow(h.p, D.facing(h.p), h.pinch ? .022 : .012, WHITE, h.pinch ? .9 : .4); gl.depthMask(true); }
   // parting the curtains: HELIX slides one way, everything else the other. Switching off folds it all into the dock
@@ -94,7 +96,8 @@ export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tigh
   gl.depthMask(false); if (W.menuA > .03 && W.anchor && S.power > .5) { const m = W.anchor; D.glow(add(m.p, qrot(m.q, [0, 0, -.01])), m.q, .2, ICE, .16 * W.menuA); for (const b of W.tilesNow) tile(D, W, S, b, W.menuA); }
   if (S.practice && S.power > .5) board(D, W, S); gl.depthMask(true);
 }
-const label = (b, W, S) => b.id == 'wear' ? (W.gun.worn < 0 ? 'Put on' : 'Take off') : b.id == 'pull' && W.exT ? 'Put together' : b.id == 'sound' ? (S.sound ? 'Sound on' : 'Sound off') : b.id == 'practice' && S.practice ? 'End practice' : b.label;
+export const DIM = [['off', 0], ['low', .35], ['medium', .55], ['high', .75]];
+const label = (b, W, S) => b.id == 'dim' ? 'Dim: ' + DIM[S.dim][0] : b.id == 'wear' ? (W.gun.worn < 0 ? 'Put on' : 'Take off') : b.id == 'pull' && W.exT ? 'Put together' : b.id == 'sound' ? (S.sound ? 'Sound on' : 'Sound off') : b.id == 'practice' && S.practice ? 'End practice' : b.label;
 // the web lab: beakers, jars, streams and strands
 function lab(D, W, S) {
   const gl = D.gl, t = D.t, L = W.lab, R = D.rings, pop = i => ease2((W.modT - .1 - i * .05) / .5), pipe = (a, b, r, o) => { const d = sub(b, a), l = len(d); if (l > 1e-4) D.surf(R.pipe, mat(a, qfrom([0, 0, 1], d), [r, r, l * 1.06]), o); }, strand = (pts, r, o) => { for (let i = 1; i < pts.length; i++) pipe(pts[i - 1], pts[i], r[i - 1], o); };
