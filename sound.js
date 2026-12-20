@@ -4,7 +4,7 @@ function bus(){if(B0&&B0.c==ac)return B0;const m=ac.createGain(),k=ac.createDyna
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/L,a=.55*(1-t)+.04;lp+=a*((Math.random()*2-1)-lp);d[i]=lp*Math.pow(1-t,3.2)}}for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;
   v.buffer=ir;pre.delayTime.value=.018;k.threshold.value=-15;k.ratio.value=9;k.attack.value=.004;k.release.value=.22;m.gain.value=1.25;w.gain.value=.9;m.connect(k);const z=ac.createGain();z.gain.value=.82;k.connect(z);z.connect(ac.destination);pre.connect(v);v.connect(w);w.connect(m);return B0={c:ac,m,w:pre,nb}}
 const env=(p,t,v,a,d)=>{p.setValueAtTime(.0001,t);p.exponentialRampToValueAtTime(Math.max(.0002,v),t+a);p.exponentialRampToValueAtTime(.0001,t+a+d)};
-function out(node,o,t){const b=bus(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain(),s=ac.createGain();if(p.pan){p.pan.setValueAtTime(o.pan||0,t);if(o.pan1!=null)p.pan.linearRampToValueAtTime(o.pan1,t+(o.len||1))}s.gain.value=o.wet??.35;node.connect(p);p.connect(b.m);p.connect(s);s.connect(b.w)}
+function out(node,o,t){const b=bus(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain(),s=ac.createGain();if(p.pan){p.pan.setValueAtTime(o.pan||0,t);if(o.pan1!=null)p.pan.linearRampToValueAtTime(cl(o.pan1,-1,1),t+(o.len||1))}s.gain.value=o.wet??.35;node.connect(p);p.connect(b.m);p.connect(s);s.connect(b.w)}
 // a pitched layer: start and end pitch, length, level
 function vox(f0,f1,d,v,o={}){if(!sound||!ac)return;const t=ac.currentTime+(o.at||0),a=o.att??.006,q=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=o.q||.8;lp.frequency.setValueAtTime(o.lp||9000,t);lp.frequency.exponentialRampToValueAtTime(o.lp1||o.lp||9000,t+a+d);env(q.gain,t,v,a,d);for(const c of o.spread?[-o.spread,0,o.spread]:[0]){const s=ac.createOscillator();s.type=o.type||'sine';s.detune.value=c;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(Math.max(12,f1),t+(o.bend||d));s.connect(lp);s.start(t);s.stop(t+a+d+.05)}lp.connect(q);out(q,{...o,len:d},t)}
 // a breath of filtered noise: sweep from one frequency to another
@@ -24,11 +24,12 @@ const SFX = {
   click(p) { clank(.7, .28, p); }, lock(p) { clank(.75, 0, p); vox(110, 82, .12, .2, { type: 'triangle', pan: p }); },
   dock(p) { boom(.5); clank(.6, .05, p); pad([147, 220, 294], .6, .1, 1.1); },
   button(p) { clank(.4, 0, p); wind(700, 2600, .2, .14, { pan: p }); },
-  flick(p) { wind(700, 5200, .3, .5, { pan: p, pan1: p + .7, wet: .5 }); vox(420, 120, .26, .16, { pan: p, type: 'triangle' }); },
+  toss(p) { wind(700, 5200, .3, .5, { pan: p, pan1: p + .7, wet: .5 }); vox(420, 120, .26, .16, { pan: p, type: 'triangle' }); },
   stash(p) { vox(660, 990, .12, .1, { pan: p, wet: .7 }); clank(.2, .03, p); },
   unstash(p) { vox(330, 660, .22, .13, { pan: p, wet: .6 }); clank(.45, .1, p); },
   clear() { wind(260, 2400, .6, .5, { pan: -.7, pan1: .8, wet: .7 }); vox(196, 73, .6, .2, { type: 'triangle' }); },
   unclear() { wind(2200, 320, .6, .42, { pan: .8, pan1: 0, wet: .7 }); vox(82, 196, .5, .2, { type: 'triangle' }); clank(.5, .42); },
+  curtain() { vox(147, 220, .18, .12, { type: 'triangle', wet: .6 }); servo(90, 130, .14, .6); },
   menu() { vox(520, 780, .09, .08, { wet: .6 }); servo(160, 240, .12, .6); }, close() { vox(700, 420, .09, .06, { wet: .6 }); },
   clap() { vox(98, 73, .3, .18, { type: 'triangle', wet: .5 }); },
   off() { brass(65, .5, 0, .9); vox(220, 36, 1.1, .4, { wet: .6 }); wind(3000, 120, .9, .34, { wet: .7 }); clank(.6, .75); },

@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=3';
-import { Mesh, circle, ticks } from './shapes.js?v=3';
+import { cl, add, sub, mul, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=4';
+import { Mesh, circle, ticks } from './shapes.js?v=4';
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
   constructor(canvas) {
@@ -52,9 +52,10 @@ export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tigh
   // hands first: they leave depth behind, so holograms pass behind your real fingers
   for (const h of S.hands) if (h.bones) { gl.colorMask(false, false, false, false); for (const [a, b, r] of h.bones) D.rod(a, b, r, r, {}); gl.colorMask(true, true, true, true); for (const [a, b, r] of h.bones) D.rod(a, b, r, r, { a: .05, col: [.01, .04, .05], rim: h.pinch ? WHITE : ICE, hot: h.pinch ? 1.6 : .7, gloss: .12 }); }
   for (const h of S.hands) if (h.ok && h.p && S.power > .5) { gl.depthMask(false); D.glow(h.p, D.facing(h.p), h.pinch ? .022 : .012, WHITE, h.pinch ? .9 : .4); gl.depthMask(true); }
-  // a wave swings the workshop off to the side; switching off folds it into the dock
-  const V0 = D.V, E0 = D.eye, gone = ease2(W.clear), size = (1 - .94 * gone) * S.power, shown = size > .02 && W.clear < .97; if (shown && size < .999) { const P = W.pivot || E0, q = qaxis([0, 1, 0], -W.dir * gone * 1.35), c = add(P, qrot(q, sub(W.dock.p, P))), o = sub(c, qrot(q, mul(W.dock.p, size))); D.V = mmul(V0, mat(o, q, size)); D.eye = mul(qrot([-q[0], -q[1], -q[2], q[3]], sub(E0, o)), 1 / size); D.cur = null; }
-  if (shown) workshop(D, W, S); D.V = V0; D.eye = E0; D.cur = null;
+  // parting the curtains: HELIX slides one way, everything else the other. Switching off folds it all into the dock
+  const V0 = D.V, E0 = D.eye, gone = W.clear * W.clear * (3 - 2 * W.clear), size = S.power, r = qrot(W.dock.q, [1, 0, 0]), l = sub(W.helix.p, W.dock.p), sd = l[0] * r[0] + l[2] * r[2] > 0 ? 1 : -1;
+  if (size > .02 && W.clear < .985) for (const who of gone > .001 ? [1, 2] : [3]) { if (who < 3 || size < .999) { const s = size * (1 - .85 * gone), c = who == 1 ? W.helix.p : W.dock.p, o = add(sub(c, mul(c, s)), mul(r, (who == 1 ? sd : -sd) * gone * .95)); D.V = mmul(V0, mat(o, qid(), s)); D.eye = mul(sub(E0, o), 1 / s); D.cur = null; } workshop(D, W, S, who); D.V = V0; D.eye = E0; D.cur = null; }
+  if (W.cur && S.power > .5) { const [a, b] = W.hands; gl.depthMask(false); for (let i = 0; i <= 24; i++) { const p = mix(a.p, b.p, i / 24), e = i % 24 == 0; D.glow(p, D.facing(p), e ? .035 : .006 + .006 * W.cur.k, W.cur.k > .4 ? WHITE : ICE, e ? 1 : .8); } gl.depthMask(true); }
   gl.depthMask(false); if (W.menuA > .03 && W.anchor && S.power > .5) { const m = W.anchor; D.glow(add(m.p, qrot(m.q, [0, 0, -.01])), m.q, .2, ICE, .16 * W.menuA); for (const b of W.tiles) tile(D, W, S, b, W.menuA); }
   if (S.practice && S.power > .5) board(D, W, S); gl.depthMask(true);
 }
@@ -63,11 +64,10 @@ function tile(D, W, S, b, a) { const w = W.btn(b), T = label(b, W, S), hi = b.ho
 // practice board: lights up whichever gesture it just saw
 function board(D, W, S) { const q = W.dock.q, o = add(W.dock.p, qrot(q, [.04, .53, -.12])), f = D.facing(o), at = (x, y) => add(o, qrot(f, [x, y, 0])); D.card(D.text('pr', ['Practice'], { size: 60 }), at(0, .125), f, .042);
   S.practice.forEach((g, i) => { const hi = D.t - g.t < 1.1 && g.n > 0; D.card(D.text('pg' + g.name + g.n + hi, [g.name + (g.n ? '   ' + g.n : '')], { w: 760, h: 110, size: 52, bg: hi ? 'rgba(165,226,242,.5)' : 'rgba(8,26,34,.78)', edge: hi ? '#fff' : 'rgba(165,226,242,.4)' }), at(0, .075 - i * .045), f, .038); });
-  D.card(D.text('ph' + S.see, [S.see], { size: 44, bg: 'rgba(3,10,14,.6)' }), at(0, -.115), f, .03); }
-function workshop(D, W, S) {
+  D.card(D.text('ph' + S.see, S.see.split('|'), { size: 44, bg: 'rgba(3,10,14,.6)' }), at(0, -.125), f, .052); }
+function workshop(D, W, S, who) { // who: 1 HELIX, 2 everything else, 3 both
   const gl = D.gl, t = D.t, B = S.boot, R = D.rings, on = ease2(B / .9), dk = W.dock, face = qaxis([1, 0, 0], -Math.PI / 2);
-  // dock
-  const ring = (m, p, q, s, o) => D.surf(R[m], mat(p, q, s), { glow: 1, a: 0, ...o }); const dq = qmul(dk.q, face), k = on * (1 + dk.hot * .04);
+  const ring = (m, p, q, s, o) => D.surf(R[m], mat(p, q, s), { glow: 1, a: 0, ...o }); const dq = qmul(dk.q, face), k = on * (1 + dk.hot * .04), h = W.helix; if (who & 2) {
   ring('thin', dk.p, dq, .165 * k); ring('bold', dk.p, qmul(dq, qaxis([0, 0, 1], 0)), .18 * k, { rim: dk.hot > .4 ? WHITE : RED }); ring('fine', dk.p, qmul(dq, qaxis([0, 0, 1], t * .12)), .14 * k); ring('arcs', add(dk.p, [0, .002, 0]), qmul(dq, qaxis([0, 0, 1], -t * .35)), .12 * k, { rim: WHITE }); ring('thin', dk.p, dq, .1 * k);
   // solid pieces, then glass
   const build = cl((B - .5) / 2.2); const each = f => W.parts.forEach((p, i) => { const w = W.pose(p), b = ease2((B - .7 - i * .16) / .7); if (b <= 0) return; const off = mul(qrot(W.mask.q, mul(norm(p.d.off), (1 - b) * .45)), 1); f(p, { p: add(w.p, off), q: w.q, s: w.s * (.6 + .4 * b) }, b); });
@@ -75,19 +75,21 @@ function workshop(D, W, S) {
   each((p, w, b) => { for (const s of p.d.subs) { if (s.look == 'glass' || s.look == 'lens') continue; const o = s.lid ? add(w.p, qrot(w.q, [0, s.lid * W.sq * (s.lid < 0 ? .0165 : .0095) * w.s, (s.lid < 0 ? .0007 : 0) * w.s])) : w.p, M = mat(o, w.q, w.s); if (s.look == 'solid') D.surf(s.m, M, { col: [.2, .24, .26], a: .97, hot: hot(p), gloss: 1.1 }); else D.surf(s.m, M, { glow: 1, a: 0, rim: s.look == 'hot' ? RED : mul(ICE, .82 + hot(p) * .3) }); } });
   each((p, w, b) => { for (const s of p.d.subs) if (s.look == 'lens') D.surf(s.m, mat(w.p, w.q, w.s), { col: [1.15, 1.25, 1.3], a: .92, hot: hot(p) * .6, gloss: .6 }); });
   gl.enable(gl.CULL_FACE); each((p, w, b) => { for (const s of p.d.subs) if (s.look == 'glass') { const M = mat(w.p, w.q, w.s), o = { col: [.15, .18, .2], a: W.ex > .05 || p.loose ? .62 : .84, hot: hot(p), scan: .35, gloss: 1.25, cut: build < 1 ? -.125 + build * .25 : 99 }; gl.depthMask(false); gl.cullFace(gl.BACK); D.surf(s.m, M, { ...o, a: .3, col: [.02, .05, .07], gloss: .2 }); gl.depthMask(true); gl.cullFace(gl.FRONT); D.surf(s.m, M, o); } }); gl.disable(gl.CULL_FACE);
+  }
   // HELIX
-  const h = W.helix, r = .135 * h.s * ease2((B - .3) / 1.1) * (1 + S.tight * .06 + h.hot * .05), sp = t * (.35 + S.tight * 1.1 + S.talk * .5), tilt = (x, y, z = 0) => qmul(h.q, qmul(qaxis([0, 1, 0], y), qmul(qaxis([1, 0, 0], x), qaxis([0, 0, 1], z)))), gx = .16 * Math.sin(t / 2.6), gy = .24 * Math.sin(t / 3.3) + .2;
-  if (r > .001) { gl.depthMask(false); D.glow(h.p, D.facing(h.p), r * 1.9, ICE, .2 + S.talk * .22 + S.tight * .16 + h.hot * .12); gl.depthMask(true); const dim = mul(ICE, .62);
+  const r = .135 * h.s * ease2((B - .3) / 1.1) * (1 + S.tight * .06 + h.hot * .05), sp = t * (.35 + S.tight * 1.1 + S.talk * .5), tilt = (x, y, z = 0) => qmul(h.q, qmul(qaxis([0, 1, 0], y), qmul(qaxis([1, 0, 0], x), qaxis([0, 0, 1], z)))), gx = .16 * Math.sin(t / 2.6), gy = .24 * Math.sin(t / 3.3) + .2;
+  if (who & 1 && r > .001) { gl.depthMask(false); D.glow(h.p, D.facing(h.p), r * 1.9, ICE, .2 + S.talk * .22 + S.tight * .16 + h.hot * .12); gl.depthMask(true); const dim = mul(ICE, .62);
     ring('thin', h.p, tilt(gx, gy), r * 1.16, { rim: dim }); ring('fine', h.p, tilt(gx, gy), r * 1.16, { rim: dim }); ring('fine', h.p, tilt(gx, gy), r * 1.05, { rim: dim }); ring('arcs', h.p, tilt(gx, gy, sp), r * .96, { rim: mul(ICE, .5) }); ring('arc', h.p, tilt(gx, gy, -sp * 1.6), r * .88, { rim: WHITE }); ring('arc', h.p, tilt(gx, gy, -sp * 1.6 + 3.1), r * .88, { rim: WHITE });
     ring('thin', h.p, tilt(1.15 + gx, sp * .9), r * .82, { rim: mul(ICE, .75) }); ring('arc', h.p, tilt(1.15 + gx, sp * .9, sp * 2), r * .82, { rim: WHITE }); ring('thin', h.p, tilt(1.3 - gy, -sp * 1.2 + 1.4), r * .72, { rim: dim }); ring('arc', h.p, tilt(1.3 - gy, -sp * 1.2 + 1.4, -sp * 2.4), r * .72, { rim: RED });
     const u = D.use(D.strand); gl.uniformMatrix4fv(u.M, false, mat(h.p, h.q, r * 1.02)); gl.uniform1f(u.t, S.phase); gl.uniform1f(u.tight, S.tight); gl.uniform1f(u.talk, S.talk); gl.uniform1f(u.grow, ease2((B - .5) / 1.3)); gl.uniform3fv(u.A, ICE); gl.uniform3fv(u.B, RED); gl.uniform1f(u.a, 1); D.go(D.sv); }
   // soft light, pointers, buttons and words last, without writing depth
-  gl.depthMask(false); D.glow(add(dk.p, [0, -.002, 0]), dq, .3 * on, ICE, .3); D.glow(add(dk.p, [0, .02, 0]), dq, .12 * on, WHITE, .16);
+  gl.depthMask(false); if (who & 2) { D.glow(add(dk.p, [0, -.002, 0]), dq, .3 * on, ICE, .3); D.glow(add(dk.p, [0, .02, 0]), dq, .12 * on, WHITE, .16);
   for (const h of S.hands) if (h.over && h.over.far && !h.hold && h.ray) { const c = h.over.c, n = 14; for (let i = 1; i < n; i++) { const p = mix(h.p, c, i / n); D.glow(p, D.facing(p), .004 + .003 * Math.sin(t * 8 - i), WHITE, .8 * Math.sin(i / n * 3.14)); } D.glow(c, D.facing(c), .035, WHITE, .5); }
   for (const b of W.stashed) { const k = cl((b.st.t - .35) / .4), p = W.slot(b); D.glow(p, D.facing(p), .05 * k, b == W.helix ? RED : ICE, .55 + b.hot * .4 + .1 * Math.sin(t * 3 + b.st.n)); D.glow(p, D.facing(p), .016 * k, WHITE, 1); }
   if (B > 1.6 && !W.known) for (const b of W.buttons) tile(D, W, S, b, ease2((B - 1.6 - b.i * .12) / .4));
   const lab = S.hands.map(h => h.hold || h.over && h.over.o).find(o => o && !o.label && o != dk); if (lab && B > 3) { const c = lab.st ? add(lab.p, [0, .045, 0]) : lab.d ? add(W.pose(lab).p, qrot(W.pose(lab).q, mul(add(lab.d.c, [0, .045, 0]), W.pose(lab).s))) : add(lab.p, [0, Math.max(.04, (lab == h ? .2 : .155) * lab.s), 0]); const a = lab.by && lab.by.length > 1 ? Math.round(lab.s * 100) + '%' : lab.name + (lab.st ? ' (away)' : ''); D.card(D.text('l' + a, [a], { size: 60 }), c, D.facing(c), .026); }
-  if (S.say && S.sayA > 0) { const c = add(h.p, [0, .215 * h.s + .02 * S.say.length, 0]); D.card(D.text('s' + S.say.join(), S.say, { size: 54, bg: 'rgba(3,10,14,.72)' }), c, D.facing(c), .03 * S.say.length + .016, S.sayA); }
+  }
+  if (who & 1 && S.say && S.sayA > 0) { const c = add(h.p, [0, .215 * h.s + .02 * S.say.length, 0]); D.card(D.text('s' + S.say.join(), S.say, { size: 54, bg: 'rgba(3,10,14,.72)' }), c, D.facing(c), .03 * S.say.length + .016, S.sayA); }
   gl.depthMask(true);
 }
 const ease2 = x => 1 - Math.pow(1 - cl(x), 3);
