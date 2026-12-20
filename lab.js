@@ -1,6 +1,6 @@
 // The web lab: jars on a shelf, two beakers on the dock, pouring, and pulling a strand to see how it behaves.
-import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix } from './math.js?v=6';
-import { R, fresh, addTo, pour, react, look, pct, mM, setIn, thick, test, snap, SET, POLY, STAGE } from './chem.js?v=6';
+import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix } from './math.js?v=7';
+import { R, fresh, addTo, pour, react, look, pct, mM, setIn, thick, test, snap, SET, POLY, STAGE } from './chem.js?v=7';
 export { STAGE };
 // id, label, color, how see-through, fastest pour per second
 export const JARS = [['h2o', 'Water', [.55, .8, .95], .3, 22], ['algp', 'Alginate', [.86, .78, .6], .95, 1.1], ['guar', 'Guar gum', [.93, .9, .8], .95, .5], ['pva', 'PVA 4%', [.7, .86, .95], .35, 16], ['pvas', 'PVA 10%', [.62, .82, .95], .45, 14], ['glue', 'School glue', [.97, .97, .95], .97, 10],
