@@ -1,0 +1,52 @@
+// Layered sounds through one room reverb. Everything is made in code, so there are no audio files.
+let ac = null, sound = false, B0 = null, where = () => 0; const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+function bus(){if(B0&&B0.c==ac)return B0;const m=ac.createGain(),k=ac.createDynamicsCompressor(),v=ac.createConvolver(),w=ac.createGain(),pre=ac.createDelay(.1),n=ac.sampleRate,L=n*2.6|0,ir=ac.createBuffer(2,L,n),nb=ac.createBuffer(1,n*3,n),x=nb.getChannelData(0);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/L,a=.55*(1-t)+.04;lp+=a*((Math.random()*2-1)-lp);d[i]=lp*Math.pow(1-t,3.2)}}for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;
+  v.buffer=ir;pre.delayTime.value=.018;k.threshold.value=-15;k.ratio.value=9;k.attack.value=.004;k.release.value=.22;m.gain.value=1.25;w.gain.value=.9;m.connect(k);const z=ac.createGain();z.gain.value=.82;k.connect(z);z.connect(ac.destination);pre.connect(v);v.connect(w);w.connect(m);return B0={c:ac,m,w:pre,nb}}
+const env=(p,t,v,a,d)=>{p.setValueAtTime(.0001,t);p.exponentialRampToValueAtTime(Math.max(.0002,v),t+a);p.exponentialRampToValueAtTime(.0001,t+a+d)};
+function out(node,o,t){const b=bus(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain(),s=ac.createGain();if(p.pan){p.pan.setValueAtTime(o.pan||0,t);if(o.pan1!=null)p.pan.linearRampToValueAtTime(cl(o.pan1,-1,1),t+(o.len||1))}s.gain.value=o.wet??.35;node.connect(p);p.connect(b.m);p.connect(s);s.connect(b.w)}
+// a pitched layer: start and end pitch, length, level
+function vox(f0,f1,d,v,o={}){if(!sound||!ac)return;const t=ac.currentTime+(o.at||0),a=o.att??.006,q=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=o.q||.8;lp.frequency.setValueAtTime(o.lp||9000,t);lp.frequency.exponentialRampToValueAtTime(o.lp1||o.lp||9000,t+a+d);env(q.gain,t,v,a,d);for(const c of o.spread?[-o.spread,0,o.spread]:[0]){const s=ac.createOscillator();s.type=o.type||'sine';s.detune.value=c;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(Math.max(12,f1),t+(o.bend||d));s.connect(lp);s.start(t);s.stop(t+a+d+.05)}lp.connect(q);out(q,{...o,len:d},t)}
+// a breath of filtered noise: sweep from one frequency to another
+function wind(f0,f1,d,v,o={}){if(!sound||!ac)return;const t=ac.currentTime+(o.at||0),a=o.att??d*.35,s=ac.createBufferSource(),b=ac.createBiquadFilter(),q=ac.createGain();s.buffer=bus().nb;s.loop=true;b.type=o.band||'bandpass';b.Q.value=o.q||1.1;b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(f1,t+a+d);env(q.gain,t,v*(o.band?1.3:2.8),a,d);s.connect(b);b.connect(q);out(q,{...o,len:d},t);s.start(t,Math.random()*2);s.stop(t+a+d+.05)}
+const boom=(v=1,at=0)=>{vox(120,34,1.5,.7*v,{at,bend:.28,wet:.3});vox(230,72,.55,.34*v,{at,type:'triangle',bend:.2});wind(900,120,.35,.42*v,{at,att:.004,band:'lowpass',wet:.6})},
+ brass=(f,v=1,at=0,d=1.8)=>{for(const [m,g] of [[1,.2],[1.5,.11],[2,.1],[3,.04]])vox(f*m,f*m*.985,d,g*v,{at,type:'sawtooth',spread:9,att:.05,lp:1500,lp1:170,wet:.6})},
+ clank=(v=1,at=0,p=0)=>{wind(3200,1400,.04,.5*v,{at,att:.002,pan:p});vox(170,92,.16,.36*v,{at,type:'triangle',pan:p});for(const [f,g] of [[412,.07],[1083,.05],[1741,.03]])vox(f,f*.996,.45,g*v,{at,pan:p,wet:.7})},
+ pad=(L,v=1,at=0,d=2.6)=>L.forEach((f,i)=>vox(f,f,d,.07*v,{at:at+i*.07,type:'sawtooth',spread:7,att:.4,lp:420,lp1:1500,pan:(i%2?.5:-.5),wet:.8})),
+ servo=(a,b,d,v=1,at=0)=>{vox(a,b,d,.07*v,{at,type:'sawtooth',lp:1300,att:.03,wet:.25});wind(a*7,b*7,d,.1*v,{at,q:5})};
+
+const SFX = {
+  touch(p) { vox(880, 900, .05, .05, { pan: p, wet: .6 }); wind(3200, 4200, .04, .05, { pan: p }); },
+  grab(p) { clank(.45, 0, p); servo(120, 190, .16, .7); },
+  two(p) { vox(98, 147, .5, .14, { type: 'sawtooth', spread: 8, lp: 300, lp1: 900, att: .08, wet: .6 }); clank(.35, 0, p); },
+  drop(p) { wind(900, 380, .22, .14, { pan: p }); vox(196, 147, .2, .1, { pan: p, type: 'triangle' }); },
+  throw(p) { wind(500, 3000, .5, .42, { pan: p * .4, pan1: p * 1.4, wet: .6 }); vox(180, 70, .4, .18, { pan: p }); },
+  click(p) { clank(.7, .28, p); }, lock(p) { clank(.75, 0, p); vox(110, 82, .12, .2, { type: 'triangle', pan: p }); },
+  dock(p) { boom(.5); clank(.6, .05, p); pad([147, 220, 294], .6, .1, 1.1); },
+  button(p) { clank(.4, 0, p); wind(700, 2600, .2, .14, { pan: p }); },
+  toss(p) { wind(700, 5200, .3, .5, { pan: p, pan1: p + .7, wet: .5 }); vox(420, 120, .26, .16, { pan: p, type: 'triangle' }); },
+  stash(p) { vox(660, 990, .12, .1, { pan: p, wet: .7 }); clank(.2, .03, p); },
+  unstash(p) { vox(330, 660, .22, .13, { pan: p, wet: .6 }); clank(.45, .1, p); },
+  clear() { wind(260, 2400, .6, .5, { pan: -.7, pan1: .8, wet: .7 }); vox(196, 73, .6, .2, { type: 'triangle' }); },
+  unclear() { wind(2200, 320, .6, .42, { pan: .8, pan1: 0, wet: .7 }); vox(82, 196, .5, .2, { type: 'triangle' }); clank(.5, .42); },
+  curtain() { vox(147, 220, .18, .12, { type: 'triangle', wet: .6 }); servo(90, 130, .14, .6); },
+  pour(p) { const f = 260 + Math.random() * 420; vox(f, f * 1.7, .05, .05, { pan: p, wet: .3 }); wind(900, 1500, .1, .06, { pan: p }); },
+  snap(p) { wind(2400, 700, .05, .4, { pan: p, att: .002 }); vox(520, 150, .1, .2, { pan: p, type: 'triangle' }); },
+  glass(p) { for (const [f, g] of [[2380, .05], [3710, .03], [5200, .015]]) vox(f, f * .998, .35, g, { pan: p, wet: .6 }); clank(.12, 0, p); },
+  good() { pad([196, 294, 392, 587], 1.1, 0, 1.8); boom(.5); }, bad() { vox(147, 98, .5, .2, { type: 'sawtooth', lp: 700, lp1: 200, wet: .5 }); clank(.4); },
+  shot(p) { wind(5200, 700, .16, .75, { pan: p, att: .003, wet: .35 }); vox(640, 95, .14, .3, { pan: p, type: 'triangle' }); wind(1800, 5200, .22, .22, { pan: p, at: .04 }); clank(.35, 0, p); },
+  land(p) { wind(1500, 260, .09, .5, { pan: p, att: .002, band: 'lowpass', wet: .5 }); vox(170, 70, .12, .22, { pan: p, type: 'triangle', wet: .5 }); },
+  tear(p) { vox(330, 60, .22, .28, { pan: p, type: 'sawtooth', lp: 1800, lp1: 300 }); wind(3200, 500, .09, .5, { pan: p, att: .002 }); }, fizzle(p) { wind(900, 220, .4, .25, { pan: p }); vox(140, 60, .3, .14, { pan: p }); },
+  fit(p) { clank(.8, 0, p); clank(.5, .09, p); servo(140, 260, .16, .7, .1); }, worn(p) { servo(80, 200, .3, 1); clank(.8, .22, p); vox(110, 165, .5, .12, { at: .25, type: 'sawtooth', lp: 400, lp1: 1200, wet: .6 }); },
+  menu() { vox(520, 780, .09, .08, { wet: .6 }); servo(160, 240, .12, .6); }, close() { vox(700, 420, .09, .06, { wet: .6 }); },
+  clap() { vox(98, 73, .3, .18, { type: 'triangle', wet: .5 }); },
+  off() { brass(65, .5, 0, .9); vox(220, 36, 1.1, .4, { wet: .6 }); wind(3000, 120, .9, .34, { wet: .7 }); clank(.6, .75); },
+  pull() { servo(70, 210, .6, 1.1); wind(200, 2600, .8, .3, { wet: .7 }); boom(.45); },
+  join() { servo(210, 80, .5, 1); wind(2400, 260, .6, .24, { wet: .7 }); },
+  boot() { boom(1.1); brass(49, .8, .02, 1.3); vox(73, 147, 2, .16, { type: 'sawtooth', spread: 10, lp: 220, lp1: 1100, att: .8, wet: .5 }); wind(160, 3800, 1.9, .34, { pan: -.8, pan1: .8, wet: .7 }); },
+  ready() { boom(.9); pad([147, 220, 294, 440], 1.1, .05, 2.6); },
+};
+export const play = (n, pan = 0) => { try { SFX[n] && SFX[n](cl(pan, -1, 1)); } catch {} };
+export const isOn = () => sound;
+export function setSound(v) { sound = v; if (!v) { try { speechSynthesis.cancel(); } catch {} return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); }
+export function speak(text, done = () => {}) { if (!sound) return; try { const u = new SpeechSynthesisUtterance(text.replace(/HELIX/g, 'Helix')); u.lang = 'en-US'; u.pitch = .75; u.onend = u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} }
