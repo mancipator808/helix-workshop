@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=17';
-import { Mesh, circle, ticks } from './shapes.js?v=17'; import { BK, JR, STAGE } from './lab.js?v=17'; import { buildGear } from './gear.js?v=17'; import { HALF, HW, HD, KP, KS } from './kb.js?v=17';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=18';
+import { Mesh, circle, ticks } from './shapes.js?v=18'; import { BK, JR, STAGE } from './lab.js?v=18'; import { buildGear } from './gear.js?v=18'; import { HALF, HW, HD, KP, KS } from './kb.js?v=18';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -137,16 +137,28 @@ function sketch(D, W, P) {
   gl.depthMask(true);
 }
 // ---------- the split keyboard ----------
-function halfTex(D, side) { const w = 1024, h = Math.round(w * HD / HW); return D.paint('kbhalf' + side, w, h, (g) => { const s = w / HW, X = x => (x + HW / 2) * s, Y = z => (z + HD / 2) * s, R = (x, y, ww, hh, r) => { g.beginPath(); g.roundRect(x, y, ww, hh, r); };
-  g.fillStyle = 'rgba(6,22,32,.55)'; R(4, 4, w - 8, h - 8, 26); g.fill(); g.strokeStyle = 'rgba(120,200,255,.45)'; g.lineWidth = 3; g.stroke();
-  for (const k of HALF[side]) { const kw = (k.w * KP - (KP - KS)) * s, kh = KS * s, x = X(k.x) - kw / 2, y = Y(k.z) - kh / 2; R(x, y, kw, kh, 14); g.fillStyle = 'rgba(30,80,110,.35)'; g.fill(); g.strokeStyle = 'rgba(165,226,242,.8)'; g.lineWidth = 3; g.shadowColor = 'rgba(70,170,255,.9)'; g.shadowBlur = 10; g.stroke(); g.shadowBlur = 8; g.fillStyle = '#eaf8ff'; const big = k.c.length == 1; g.font = `${big ? 500 : 400} ${big ? kh * .5 : kh * .3}px "Saira","Roboto",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(k.c == ' ' ? '' : k.c, X(k.x), Y(k.z) + kh * .03); g.shadowBlur = 0; } }); }
+const KEYC = { key: ['rgba(95,180,255,.82)', 'rgba(28,105,215,.82)'], mod: ['rgba(70,150,240,.78)', 'rgba(22,80,170,.78)'], space: ['rgba(80,165,250,.8)', 'rgba(25,95,200,.8)'], cmd: ['rgba(30,80,130,.75)', 'rgba(12,40,72,.75)'], enter: ['rgba(255,110,95,.85)', 'rgba(175,40,40,.85)'] };
+function halfTex(D, side) { const w = 1100, h = Math.round(w * HD / HW); return D.paint('kbhalf2' + side, w, h, (g) => { const s = w / HW, X = x => (x + HW / 2) * s, Y = z => (z + HD / 2) * s, R = (x, y, ww, hh, r) => { g.beginPath(); g.roundRect(x, y, ww, hh, r); };
+  const pg = g.createLinearGradient(0, 0, 0, h); pg.addColorStop(0, 'rgba(20,70,130,.28)'); pg.addColorStop(1, 'rgba(10,40,90,.5)'); R(6, 6, w - 12, h - 12, 40); g.fillStyle = pg; g.fill(); g.strokeStyle = 'rgba(110,190,255,.85)'; g.lineWidth = 4; g.shadowColor = 'rgba(70,170,255,1)'; g.shadowBlur = 18; g.stroke(); g.shadowBlur = 0;
+  for (const k of HALF[side]) { const kw = (k.w * KP - (KP - KS)) * s, kh = KS * s, x = X(k.x) - kw / 2, y = Y(k.z) - kh / 2, c = KEYC[k.kind] || KEYC.key, red = k.kind == 'enter';
+    R(x, y + kh * .16, kw, kh, 16); g.fillStyle = red ? 'rgba(90,20,20,.9)' : 'rgba(8,35,70,.9)'; g.fill(); g.strokeStyle = red ? 'rgba(255,120,110,.5)' : 'rgba(70,160,240,.55)'; g.lineWidth = 2; g.stroke();
+    const fg = g.createLinearGradient(0, y, 0, y + kh); fg.addColorStop(0, c[0]); fg.addColorStop(1, c[1]); R(x, y, kw, kh, 16); g.fillStyle = fg; g.fill();
+    R(x + 5, y + 4, kw - 10, kh * .38, 12); g.fillStyle = 'rgba(255,255,255,.16)'; g.fill();
+    R(x, y, kw, kh, 16); g.strokeStyle = red ? 'rgba(255,190,180,.95)' : 'rgba(200,240,255,.95)'; g.lineWidth = 3.5; g.shadowColor = red ? 'rgba(255,90,70,1)' : 'rgba(80,190,255,1)'; g.shadowBlur = 16; g.stroke(); g.shadowBlur = 0;
+    const big = k.c.length == 1, lab = k.c == ' ' ? 'Space' : k.c; g.font = `${big ? 700 : 600} ${big ? kh * .52 : kh * (lab.length > 5 ? .27 : .33)}px "Saira","Roboto",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.shadowColor = 'rgba(160,225,255,1)'; g.shadowBlur = 10; g.fillText(lab, X(k.x), Y(k.z) + kh * .03); g.shadowBlur = 0;
+    if (k.bump) { g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(X(k.x) - kh * .14, Y(k.z) + kh * .33, kh * .28, 4); } } }); }
+function notePanel(D, K) { const hot = K.sug.map((_, i) => (K.hot.get('sug' + i) || 0) > .5 ? 1 : 0).join(''), line = (K.text.split('\n').pop() || '').slice(-40), key = 'kbp' + line + '|' + K.sug.join() + hot + (K.shift ? 'S' : '');
+  return D.paint(key, 1200, 540, (g, w, h) => { const R = (x, y, ww, hh, r) => { g.beginPath(); g.roundRect(x, y, ww, hh, r); }; R(4, 4, w - 8, h - 8, 26); g.fillStyle = 'rgba(6,22,34,.78)'; g.fill(); g.strokeStyle = 'rgba(140,210,255,.45)'; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = 'rgba(220,245,255,.95)'; g.lineWidth = 7; g.shadowColor = 'rgba(80,180,255,1)'; g.shadowBlur = 12; g.beginPath(); for (const [x, y, a, b] of [[10, 10, 1, 1], [w - 10, 10, -1, 1], [w - 10, h - 10, -1, -1], [10, h - 10, 1, -1]]) { g.moveTo(x + a * 70, y); g.lineTo(x, y); g.lineTo(x, y + b * 50); } g.stroke(); g.shadowBlur = 0;
+    g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '500 40px "Saira","Roboto",sans-serif'; g.fillStyle = '#7fc8ff'; g.fillText(K.shift ? 'Notes   SHIFT' : 'Notes', 60, 72);
+    g.font = '400 60px "Saira","Roboto",sans-serif'; g.fillStyle = '#ffffff'; g.shadowColor = 'rgba(90,190,255,.9)'; g.shadowBlur = 14; let tx = line; while (g.measureText(tx).width > w - 140 && tx.length) tx = tx.slice(1); g.fillText(tx, 60, 205); const cw = g.measureText(tx).width; g.fillRect(66 + cw, 165, 5, 82); g.shadowBlur = 0;
+    K.sug.forEach((s, i) => { const cx = (.5 + (i - 1) * .055 / .2) * w, cy = (.5 + .02 / .09) * h, pw = 288, ph = 92, on = hot[i] == '1'; R(cx - pw / 2, cy - ph / 2, pw, ph, 46); g.fillStyle = on ? 'rgba(165,226,242,.55)' : 'rgba(30,80,130,.7)'; g.fill(); g.strokeStyle = 'rgba(190,235,255,.9)'; g.lineWidth = 3; g.stroke(); g.textAlign = 'center'; g.font = '500 48px "Saira","Roboto",sans-serif'; g.fillStyle = '#fff'; g.fillText(s, cx, cy + 2); }); }); }
 function keyboard(D, K) {
   const gl = D.gl, k = K.k, flat = q => qmul(q, qaxis([1, 0, 0], -Math.PI / 2)); gl.depthMask(false);
-  K.halves.forEach((h, s) => { const t = halfTex(D, s), q = flat(h.q); D.card(t, h.p, q, HD * (.3 + .7 * k), k); for (const key of HALF[s]) { const v = K.hot.get(key) || 0, f = key.flash || 0; if (v < .05 && f < .05) continue; const p = add(h.p, qrot(h.q, [key.x, .002, key.z])); D.glow(p, q, KP * (.55 + .4 * f) * Math.min(1.6, key.w), f > .1 ? WHITE : [.4, .8, 1], .35 * v + .8 * f); } });
-  // writing strip, standing up between the halves, and word suggestions lying flat in front of it
-  const m = K.mid, up = add(m.p, qrot(m.q, [0, .075, -.02])), lines = [], words = K.text.split('\n').pop(); let cur = ''; for (const w of (words || '').slice(-90).split(' ')) { if ((cur + w).length > 26) { lines.push(cur.trim()); cur = ''; } cur += w + ' '; } lines.push(cur.trimEnd() + '_'); const L = lines.slice(-2);
-  D.card(D.text('kbs' + L.join('|'), L.length > 1 ? L : ['', L[0]], { w: 900, h: 260, size: 64, bg: 'rgba(8,26,34,.7)', edge: 'rgba(165,226,242,.6)' }), up, qmul(m.q, qaxis([1, 0, 0], -.25)), .06 * k, k);
-  K.sug.forEach((w, i) => { const p = add(m.p, qrot(m.q, [(i - 1) * .05, 0, 0])), v = K.hot.get('sug' + i) || 0; D.card(D.text('kbw' + w + (v > .3), [w], { w: 300, h: 110, size: 56, bg: v > .3 ? 'rgba(165,226,242,.4)' : 'rgba(8,26,34,.7)', edge: 'rgba(165,226,242,.6)' }), p, flat(m.q), .017 * k, k); });
+  K.halves.forEach((h, s) => { const t = halfTex(D, s), q = flat(h.q); D.card(t, h.p, q, HD * (.3 + .7 * k), k); for (const key of HALF[s]) { const v = K.hot.get(key) || 0, f = key.flash || 0; if (v < .05 && f < .05) continue; const p = add(h.p, qrot(h.q, [key.x, .003, key.z])); D.glow(p, q, KP * (.6 + .4 * f) * Math.min(1.8, key.w), f > .1 ? WHITE : [.45, .82, 1], .45 * v + .9 * f); } });
+  const m = K.mid; D.card(notePanel(D, K), add(m.p, qrot(m.q, [0, .08, -.032])), m.q, .09 * k, k);
+  // HELIX sits between the halves and pulses as you type
+  const o = add(m.p, qrot(m.q, [0, .006, .02])), pu = K.pulse || 0; D.surf(D.rings.bold, mat(o, flat(m.q), .017 * k), { glow: 1, a: 0, rim: WHITE }); D.fuzzy(D.rings.bold, mat(o, flat(m.q), .017 * k), BLUE, .8 + pu, .006); D.surf(D.rings.thin, mat(o, flat(m.q), .024 * k), { glow: 1, a: 0, rim: ICE }); D.glow(o, D.facing(o), .022 + .012 * pu, [.6, .9, 1], (.6 + .4 * pu) * k);
   gl.depthMask(true);
 }
 function hub(D, W, S) {
