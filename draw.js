@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=10';
-import { Mesh, circle, ticks } from './shapes.js?v=10'; import { BK, JR, STAGE } from './lab.js?v=10'; import { buildGear } from './gear.js?v=10';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=11';
+import { Mesh, circle, ticks } from './shapes.js?v=11'; import { BK, JR, STAGE } from './lab.js?v=11'; import { buildGear } from './gear.js?v=11';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -104,21 +104,19 @@ function handMap(B) { // how far along the hand each bone sits: 0 at the wrist, 
   const s = []; for (const [a, b] of CH) { let L = 0; const c = [0]; for (let i = a; i < b; i++) { L += len(sub(B[i][1], B[i][0])); c.push(L); } for (let i = a; i < b; i++) s[i] = [c[i - a] / L, c[i - a + 1] / L]; }
   for (let i = 24; i < B.length; i++) s[i] = [s[5][1], s[5][1] + .04]; return s;
 }
-export const SCAN = { full: [1.35, .8], short: [.45, .4] };
+export const SCAN = { full: [1.4, .5], short: [.5, .35] };
 const qbasis = (x, y, z) => { const t = x[0] + y[1] + z[2]; let k; if (t > 0) { k = Math.sqrt(t + 1) * 2; return [(y[2] - z[1]) / k, (z[0] - x[2]) / k, (x[1] - y[0]) / k, k / 4]; } if (x[0] > y[1] && x[0] > z[2]) { k = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; return [k / 4, (y[0] + x[1]) / k, (z[0] + x[2]) / k, (y[2] - z[1]) / k]; } if (y[1] > z[2]) { k = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; return [(y[0] + x[1]) / k, k / 4, (z[1] + y[2]) / k, (z[0] - x[2]) / k]; } k = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; return [(z[0] + x[2]) / k, (z[1] + y[2]) / k, k / 4, (x[1] - y[0]) / k]; };
 const JOINT = [1, 2, 5, 6, 7, 10, 11, 12, 15, 16, 17, 20, 21, 22], TIPS = [3, 8, 13, 18, 23];
 function glove(D, h, S) {
-  const B = h.bones, sc = h.sc, [T1, T2] = sc ? SCAN[sc.full ? 'full' : 'short'] : [0, 1], t = sc ? sc.t : 9, fill = cl(t / T1), gA = sc ? (t < T1 ? 1 : 1 - cl((t - T1) / T2)) : 0, tA = sc ? cl((t - T1 * .7) / T2) : 1, gl = D.gl;
-  const core = h.pinch ? [.8, .96, 1] : [.45, .8, 1], halo = [.16, .5, 1];
+  const B = h.bones, sc = h.sc, [T1, T2] = sc ? SCAN[sc.full ? 'full' : 'short'] : [0, 1], t = sc ? sc.t : 9, fill = sc ? cl(t / T1) : 1, fl = sc && t > T1 ? Math.exp(-(t - T1) * 7) : 0, gl = D.gl;
+  const core = h.pinch ? [.8, .96, 1] : [.45, .8, 1], halo = [.16, .5, 1], o = { a: 0, col: [0, 0, 0], rim: core, glow: 1, gloss: 0 }, s = sc ? handMap(B) : null, front = [];
   gl.depthMask(false);
-  // liquid glass: clear, mostly reflections, flowing up from the wrist with a bright front; then it thins into the lines
-  if (gA > .01) { const s = handMap(B), thin = t > T1 ? 1 - cl((t - T1) / T2) : 1; for (let i = 0; i < B.length; i++) { const [a, b, r] = B[i], [s0, s1] = s[i]; if (fill <= s0) continue; const k = cl((fill - s0) / Math.max(1e-3, s1 - s0)), e = mix(a, b, k), rr = r * (.25 + .7 * thin); D.rod(a, e, rr, rr, { a: .04 * gA, col: [.01, .03, .05], rim: [.4, .75, 1], hot: .1, gloss: 1.5 * gA });
-    if (k < 1 && k > 0) { D.surf(D.rings.jring, mat(e, qfrom([0, 0, 1], sub(b, a)), r * 1.3), { a: 0, col: [0, 0, 0], rim: WHITE, glow: gA }); D.glow(e, D.facing(e), .016, [.6, .9, 1], .7 * gA); } } }
-  if (tA > .01) { const o = { a: 0, col: [0, 0, 0], rim: core, glow: tA, gloss: 0 };
-    for (const [a, b] of B) { const d = sub(b, a), l = len(d); if (l < 1e-4) continue; const q = qfrom([0, 0, 1], d); D.surf(D.rings.pipe, mat(a, q, [.0008, .0008, l]), o); D.fuzzy(D.rings.pipe, mat(a, q, [.0008, .0008, l]), halo, .9 * tA, .0035); }
-    const ro = { a: 0, col: [0, 0, 0], rim: core, glow: .55 * tA }; for (const i of JOINT) { const [a, b, r] = B[i]; D.surf(D.rings.jring, mat(b, qfrom([0, 0, 1], sub(b, a)), r * 1.05), ro); }
-    for (const i of TIPS) { const p = B[i][1], pin = h.pinch && (i == 3 || i == 8); D.glow(p, D.facing(p), pin ? .013 : .0075, pin ? WHITE : [.55, .85, 1], (pin ? 1 : .8) * tA); }
-    const w = B[0][0], f = norm(sub(B[10][1], w)), x0 = sub(B[5][1], B[20][1]), x = norm(sub(x0, mul(f, dot(x0, f)))), y = cross(f, x); D.surf(D.rings.jring, mat(w, qbasis(x, y, f), [.031, .018, .031]), ro); D.fuzzy(D.rings.jring, mat(w, qbasis(x, y, f), [.031, .018, .031]), halo, .6 * tA, .004); }
+  // a band of light runs up from the wrist and draws the lines behind it, then the whole hand flashes once
+  for (let i = 0; i < B.length; i++) { const [a, b] = B[i]; let e = b; if (s) { const [s0, s1] = s[i]; if (fill <= s0) continue; const k = cl((fill - s0) / Math.max(1e-3, s1 - s0)); e = mix(a, b, k); if (k < 1 && i < 24) front[CH.findIndex(([c0, c1]) => i >= c0 && i < c1)] = e; } const d = sub(e, a), l = len(d); if (l < 1e-4) continue; const q = qfrom([0, 0, 1], d), M = mat(a, q, [.0008, .0008, l]); D.surf(D.rings.pipe, M, o); D.fuzzy(D.rings.pipe, M, halo, .9 + 1.5 * fl, .0035 + .004 * fl); }
+  if (sc && fill < 1) { let p = null; for (const e of front) { if (!e) continue; D.glow(e, D.facing(e), .014, WHITE, .9); if (p) { const d = sub(e, p), l = len(d); if (l > 1e-4) { const M = mat(p, qfrom([0, 0, 1], d), [.0012, .0012, l]); D.surf(D.rings.pipe, M, { a: 0, col: [0, 0, 0], rim: WHITE, glow: 1, gloss: 0 }); D.fuzzy(D.rings.pipe, M, [.5, .85, 1], 1.4, .006); } } p = e; } }
+  for (const i of JOINT) { if (s && fill < s[i][1]) continue; const p = B[i][1]; D.glow(p, D.facing(p), .0045 + .004 * fl, core, .7 + .3 * fl); }
+  for (const i of TIPS) { if (s && fill < 1) continue; const p = B[i][1], pin = h.pinch && (i == 3 || i == 8); D.glow(p, D.facing(p), (pin ? .013 : .0075) + .008 * fl, pin ? WHITE : [.55, .85, 1], pin ? 1 : .8); }
+  const w = B[0][0], f = norm(sub(B[10][1], w)), x0 = sub(B[5][1], B[20][1]), x = norm(sub(x0, mul(f, dot(x0, f)))), y = cross(f, x), M = mat(w, qbasis(x, y, f), [.031, .018, .031]); D.surf(D.rings.jring, M, { a: 0, col: [0, 0, 0], rim: core, glow: .55 + .45 * fl }); D.fuzzy(D.rings.jring, M, halo, .6 + fl, .004);
   gl.depthMask(true);
 }
 export const DIM = [['off', 0], ['low', .35], ['medium', .55], ['high', .75]];
