@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=14';
-import { Mesh, circle, ticks } from './shapes.js?v=14'; import { BK, JR, STAGE } from './lab.js?v=14'; import { buildGear } from './gear.js?v=14'; import { HALF, HW, HD, KP, KS } from './kb.js?v=14';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=15';
+import { Mesh, circle, ticks } from './shapes.js?v=15'; import { BK, JR, STAGE } from './lab.js?v=15'; import { buildGear } from './gear.js?v=15'; import { HALF, HW, HD, KP, KS } from './kb.js?v=15';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -99,6 +99,7 @@ export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tigh
   gl.depthMask(false); if (W.menuA > .03 && W.anchor && S.power > .5) { const m = W.anchor; D.glow(add(m.p, qrot(m.q, [0, 0, -.01])), m.q, .2, ICE, .16 * W.menuA); for (const b of W.tilesNow) tile(D, W, S, b, W.menuA); }
   if (S.practice && S.power > .5) board(D, W, S); gl.depthMask(true);
   if (S.kb && S.kb.k > .02 && S.power > .5) keyboard(D, S.kb);
+  if (S.pen && S.power > .5) sketch(D, W, S.pen);
 }
 // ---------- the Trace glove, and the liquid glass that turns into it ----------
 const CH = [[0, 4], [4, 9], [9, 14], [14, 19], [19, 24]];
@@ -123,8 +124,17 @@ function glove(D, h, S) {
   gl.depthMask(true);
 }
 export const DIM = [['off', 0], ['low', .35], ['medium', .55], ['high', .75]];
-const label = (b, W, S) => b.id == 'dim' ? 'Dim: ' + DIM[S.dim][0] : b.id == 'wear' ? (W.gun.worn < 0 ? 'Put on' : 'Take off') : b.id == 'pull' && W.exT ? 'Put together' : b.id == 'sound' ? (S.sound ? 'Sound on' : 'Sound off') : b.id == 'practice' && S.practice ? 'End practice' : b.label;
+const label = (b, W, S) => b.id == 'pen' ? (S.pen && S.pen.on ? 'Put pen away' : 'Sketch') : b.id == 'dim' ? 'Dim: ' + DIM[S.dim][0] : b.id == 'wear' ? (W.gun.worn < 0 ? 'Put on' : 'Take off') : b.id == 'pull' && W.exT ? 'Put together' : b.id == 'sound' ? (S.sound ? 'Sound on' : 'Sound off') : b.id == 'practice' && S.practice ? 'End practice' : b.label;
 // the web lab: beakers, jars, streams and strands
+// ---------- the glass pen and what it draws ----------
+function inkMesh(D, l) { if (l.mesh && l.mrev == l.rev) return l.mesh; if (l.mesh) D.drop(l.mesh); l.mesh = new Mesh().tube(l.pts, .0011, l.kind == 'circle', 5); l.mrev = l.rev; return l.mesh; }
+function sketch(D, W, P) {
+  const gl = D.gl, M = mat(W.dock.p, W.dock.q, 1), o = { a: 0, col: [0, 0, 0], rim: [.6, .88, 1], glow: 1, gloss: 0 }; gl.depthMask(false);
+  for (const l of [...P.lines, ...(P.cur && P.cur.pts.length > 1 ? [P.cur] : [])]) { const m = inkMesh(D, l); D.surf(m, M, o); D.fuzzy(m, M, [.16, .5, 1], .9, .003); }
+  P.lines.filter(l => l.size).slice(-10).forEach(l => { const c = add(P.toWorld(W.dock, l.kind == 'circle' ? l.mid : mul(add(l.pts[0], l.pts[1]), .5)), [0, .014, 0]), s = (l.kind == 'circle' ? 'Ø ' : '') + (l.size * 100).toFixed(1) + ' cm'; D.card(D.text('pz' + s, [s], { size: 48 }), c, D.facing(c), .012, .9); });
+  if (P.k > .02 && P.tip) { const a = P.tip, b = sub(a, mul(P.dir, .13)); D.rod(add(a, mul(P.dir, -.006)), b, .0045, .0045, { a: .07, col: [.02, .05, .07], rim: [.5, .82, 1], hot: .35, gloss: 1.4, form: P.k }); D.glow(a, D.facing(a), .005 + .009 * P.ink, P.ink > .5 ? WHITE : [.5, .85, 1], .7 + .3 * P.ink); }
+  gl.depthMask(true);
+}
 // ---------- the split keyboard ----------
 function halfTex(D, side) { const w = 1024, h = Math.round(w * HD / HW); return D.paint('kbhalf' + side, w, h, (g) => { const s = w / HW, X = x => (x + HW / 2) * s, Y = z => (z + HD / 2) * s, R = (x, y, ww, hh, r) => { g.beginPath(); g.roundRect(x, y, ww, hh, r); };
   g.fillStyle = 'rgba(6,22,32,.55)'; R(4, 4, w - 8, h - 8, 26); g.fill(); g.strokeStyle = 'rgba(120,200,255,.45)'; g.lineWidth = 3; g.stroke();
