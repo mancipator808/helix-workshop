@@ -1,7 +1,7 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=20';
-import { Lab } from './lab.js?v=20'; import { Hub } from './hub.js?v=20'; import { buildGauntlet, buildChest } from './pieces.js?v=20';
-export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Shooter } from './shooter.js?v=20';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=21';
+import { Lab } from './lab.js?v=21'; import { Hub } from './hub.js?v=21'; import { buildGauntlet, buildChest } from './pieces.js?v=21';
+export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Shooter } from './shooter.js?v=21';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -19,7 +19,7 @@ export class World {
     this.mod = 'mask'; this.lab = new Lab(this, (e, b) => this.emit('lab:' + e, b)); this.gun = new Shooter(this, this.lab, (e, b) => this.emit('gun:' + e, b)); this.hub = new Hub(this, (e, b) => this.emit('hub:' + e, b));
     this.tiles = [['up', '‹ Back'], ['pull', 'Pull apart'], ['size', 'Real size'], ['back', 'Bring back'], ['reset', 'Reset'], ['tofab', 'To Fabricator'], ['tosuit', 'To Suit maker']]
     this.hubTiles = [['up', '‹ Back'], ['back', 'Bring back']].map(btns(true));
-    this.pages = { top: [['p:rooms', 'Rooms ›'], ['p:bench', 'This room ›'], ['p:tools', 'Tools ›'], ['p:settings', 'Settings ›']], rooms: [['up', '‹ Back'], ['hub', 'Hub'], ['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter']], tools: [['up', '‹ Back'], ['keys', 'Keyboard'], ['pen', 'Sketch'], ['pundo', 'Undo line']], settings: [['up', '‹ Back'], ['sound', 'Sound'], ['hands', 'Scan hands'], ['practice', 'Practice'], ['dim', 'Dim room']] }; for (const k in this.pages) this.pages[k] = this.pages[k].map(btns(true)); this.page = null; this.hubButtons = [['sound', 'Sound']].map(btns(false));
+    this.pages = { top: [['p:rooms', 'Rooms ›'], ['p:bench', 'This room ›'], ['p:tools', 'Tools ›'], ['p:settings', 'Settings ›']], rooms: [['up', '‹ Back'], ['hub', 'Hub'], ['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter']], tools: [['up', '‹ Back'], ['keys', 'Keyboard'], ['pen', 'Sketch'], ['pundo', 'Undo line'], ['sticky', 'Sticky note'], ['bp', 'Blueprint']], settings: [['up', '‹ Back'], ['sound', 'Sound'], ['hands', 'Scan hands'], ['practice', 'Practice'], ['dim', 'Dim room']] }; for (const k in this.pages) this.pages[k] = this.pages[k].map(btns(true)); this.page = null; this.hubButtons = [['sound', 'Sound']].map(btns(false));
     this.tiles = this.tiles.map(btns(true));
     this.menu = -1; this.menuA = 0; this.known = false; this.clear = 0; this.clearT = 0; this.out = false; this.cur = null; this.off = false; this.paused = false;
   }

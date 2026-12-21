@@ -1,5 +1,5 @@
 // The split keyboard: two halves that fold out under your hands, and a writing strip between them.
-import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=20';
+import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=21';
 export const KP = .0195, KS = .017;
 // [label, row, column, width, kind]; columns run 0..5 across each half, row 0 is the number row
 const LAYOUT = [
@@ -21,7 +21,7 @@ export class Keys {
   suggest() { const m = this.text.match(/([a-zA-Z']+)$/), w = m ? m[1].toLowerCase() : ''; this.sug = w.length < 1 ? [] : [...new Set(WORDS.filter(x => x.startsWith(w) && x != w))].sort((a, b) => a.length - b.length).slice(0, 3); }
   press(c, at) { let t = this.text; const start = !t.trim() || /[.?!\n]\s*$/.test(t), was = t;
     if (c == 'Delete') t = t.slice(0, -1); else if (c == 'Shift') { this.shift = !this.shift; this.emit('key', c, at); return; } else if (c == 'Undo') { t = this.hist.pop() ?? t; this.text = t; this.suggest(); this.keep(); this.emit('key', c, at); return; }
-    else if (c == 'Save' || c == 'Note' || c == 'Enter') { if (t.trim()) { this.notes.push({ text: t.trim(), at: Date.now() }); this.emit('save', t.trim()); t = ''; } else this.emit('empty'); }
+    else if (c == 'Note') { if (t.trim()) { this.emit('sticky', t.trim()); t = ''; } else this.emit('empty'); } else if (c == 'Save' || c == 'Enter') { if (t.trim()) { this.notes.push({ text: t.trim(), at: Date.now() }); this.emit('save', t.trim()); t = ''; } else this.emit('empty'); }
     else if (c == 'Copy') { this.clip = t; this.emit('copy'); } else if (c == 'Paste') t += this.clip || ''; else if (c == 'Find') { this.emit('find'); return; } else if (c == 'Mix') t += (t && !/\s$/.test(t) ? ' ' : '') + 'Mix: '; else if (c == 'Measure') t += (t && !/\s$/.test(t) ? ' ' : '') + '__ cm';
     else if (c == ' ') t += ' '; else if (c.length == 1 && /[A-Z]/.test(c)) { t += start || this.shift ? c : c.toLowerCase(); this.shift = false; } else t += c;
     if (t != was) { this.hist.push(was); if (this.hist.length > 60) this.hist.shift(); } this.text = t.slice(-400); this.pulse = 1; this.suggest(); this.keep(); this.emit('key', c, at); }
