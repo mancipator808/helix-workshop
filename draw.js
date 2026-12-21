@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=9';
-import { Mesh, circle, ticks } from './shapes.js?v=9'; import { BK, JR, STAGE } from './lab.js?v=9'; import { buildGear } from './gear.js?v=9';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=10';
+import { Mesh, circle, ticks } from './shapes.js?v=10'; import { BK, JR, STAGE } from './lab.js?v=10'; import { buildGear } from './gear.js?v=10';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -43,7 +43,7 @@ export class Draw {
       `in float z,fi,sd;uniform vec3 A,B;uniform float a;out vec4 o;void main(){float n=.4+.6*smoothstep(-.35,.35,z);vec3 c=mix(A,B,step(.5,sd));if(fi<.5)c=mix(c,vec3(1),.55*(1.-sd*.6));float k=n*(1.-fi*.15)*a;o=vec4(c*k,k*.9);}`);
     const R = this.rings = {}; const ring = (n, f) => { const m = new Mesh(); f(m); R[n] = m; };
     ring('thin', m => m.tube(circle(1), .006, true, 4)); ring('bold', m => m.tube(circle(1), .013, true, 5)); ring('arcs', m => { for (const [a, l] of [[0, 1.5], [1.9, .35], [2.5, 1.1], [4.2, .8], [5.3, .5]]) m.tube(circle(1, 40, a, a + l), .017, false, 4); }); ring('arc', m => m.tube(circle(1, 40, 0, 1.2), .012, false, 5)); ring('fine', m => ticks(m, 1, .045, 120, .0028)); ring('long', m => ticks(m, 1, .09, 36, .004));
-    ring('disc', m => { const c = circle(1, 48); for (let i = 0; i < 48; i++) { const a = c[i], b = c[(i + 1) % 48]; m.tri([0, 0, 0], a, b, [0, 0, 0], a, b); } });
+    ring('jring', m => m.tube(circle(1, 18), .16, true, 4)); ring('disc', m => { const c = circle(1, 48); for (let i = 0; i < 48; i++) { const a = c[i], b = c[(i + 1) % 48]; m.tri([0, 0, 0], a, b, [0, 0, 0], a, b); } });
     ring('card', m => m.quad([-.5, -.5, 0], [.5, -.5, 0], [.5, .5, 0], [-.5, .5, 0], [[0, 1, 0], [1, 1, 0], [1, 0, 0], [0, 0, 0]]));
     ring('rod', m => { const s = 12, P = [[0, 0, 0]]; const prof = [[.02, -.98], [.5, -.86], [.86, -.5], [1, 0], [1, 0, 1], [.86, .5, 1], [.5, .86, 1], [.02, .98, 1]]; this.prof = prof; });
     // glassware, all one unit wide so it can be stretched to size
@@ -85,7 +85,6 @@ export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tigh
   const gl = D.gl;
   // hands first: they leave depth behind, so holograms pass behind your real fingers
   // when the room is dimmed, cut a soft-edged window so your real hands stay bright
-  if (S.dark > .01) { gl.depthMask(false); for (const [k, f] of [[1.75, .6], [1.25, 0]]) { gl.blendColor(0, 0, 0, f); gl.blendFunc(gl.ZERO, gl.CONSTANT_ALPHA); for (const h of S.hands) if (h.bones) for (const [a, b, r] of h.bones) D.rod(a, b, r * k, r * k, {}); } gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); }
   // the Trace glove goes on first; your real hands then leave their depth behind
   for (const h of S.hands) if (h.bones) glove(D, h, S);
   for (const h of S.hands) if (h.bones) { gl.colorMask(false, false, false, false); for (const [a, b, r] of h.bones) D.rod(a, b, r, r, {}); gl.colorMask(true, true, true, true); }
@@ -106,14 +105,20 @@ function handMap(B) { // how far along the hand each bone sits: 0 at the wrist, 
   for (let i = 24; i < B.length; i++) s[i] = [s[5][1], s[5][1] + .04]; return s;
 }
 export const SCAN = { full: [1.35, .8], short: [.45, .4] };
+const qbasis = (x, y, z) => { const t = x[0] + y[1] + z[2]; let k; if (t > 0) { k = Math.sqrt(t + 1) * 2; return [(y[2] - z[1]) / k, (z[0] - x[2]) / k, (x[1] - y[0]) / k, k / 4]; } if (x[0] > y[1] && x[0] > z[2]) { k = Math.sqrt(1 + x[0] - y[1] - z[2]) * 2; return [k / 4, (y[0] + x[1]) / k, (z[0] + x[2]) / k, (y[2] - z[1]) / k]; } if (y[1] > z[2]) { k = Math.sqrt(1 + y[1] - x[0] - z[2]) * 2; return [(y[0] + x[1]) / k, k / 4, (z[1] + y[2]) / k, (z[0] - x[2]) / k]; } k = Math.sqrt(1 + z[2] - x[0] - y[1]) * 2; return [(z[0] + x[2]) / k, (z[1] + y[2]) / k, k / 4, (x[1] - y[0]) / k]; };
+const JOINT = [1, 2, 5, 6, 7, 10, 11, 12, 15, 16, 17, 20, 21, 22], TIPS = [3, 8, 13, 18, 23];
 function glove(D, h, S) {
-  const B = h.bones, sc = h.sc, [T1, T2] = sc ? SCAN[sc.full ? 'full' : 'short'] : [0, 1], t = sc ? sc.t : 9, fill = cl(t / T1), gA = sc ? (t < T1 ? 1 : 1 - cl((t - T1) / T2)) : 0, tA = sc ? cl((t - T1 * .75) / T2) : 1, gl = D.gl;
+  const B = h.bones, sc = h.sc, [T1, T2] = sc ? SCAN[sc.full ? 'full' : 'short'] : [0, 1], t = sc ? sc.t : 9, fill = cl(t / T1), gA = sc ? (t < T1 ? 1 : 1 - cl((t - T1) / T2)) : 0, tA = sc ? cl((t - T1 * .7) / T2) : 1, gl = D.gl;
+  const core = h.pinch ? [.8, .96, 1] : [.45, .8, 1], halo = [.16, .5, 1];
   gl.depthMask(false);
-  if (gA > .01) { const s = handMap(B); for (let i = 0; i < B.length; i++) { const [a, b, r] = B[i], [s0, s1] = s[i]; if (fill <= s0) continue; const k = cl((fill - s0) / Math.max(1e-3, s1 - s0)), e = mix(a, b, k); D.rod(a, e, r * 1.12, r * 1.12, { a: .14 * gA, col: [.02, .05, .07], rim: ICE, hot: .6 * gA, gloss: .9 * gA, scan: 1 }); if (k < 1) D.glow(e, D.facing(e), .011, WHITE, .9 * gA); } }
-  if (tA > .01) { const o = { a: 0, col: [0, 0, 0], rim: h.pinch ? [.7, .93, 1] : [.3, .7, 1], glow: tA * .9, gloss: 0 }; for (const [a, b] of B) D.line(a, b, .0011, o);
-    for (const i of [3, 8, 13, 18, 23]) { const p = B[i][1], pin = h.pinch && (i == 3 || i == 8); D.glow(p, D.facing(p), pin ? .012 : .007, pin ? WHITE : ICE, (pin ? 1 : .75) * tA); }
-    for (const i of [1, 5, 10, 15, 20]) { const p = B[i][1]; D.glow(p, D.facing(p), .004, ICE, .45 * tA); }
-    const w = B[0][0], f = norm(sub(B[10][1], w)), x0 = sub(B[5][1], B[20][1]), x = norm(sub(x0, mul(f, dot(x0, f)))), y = cross(f, x); let q = null; for (let j = 0; j <= 12; j++) { const a = j / 12 * 6.2832, p = add(w, add(mul(x, Math.cos(a) * .031), mul(y, Math.sin(a) * .018))); if (q) D.line(q, p, .0011, o); q = p; } }
+  // liquid glass: clear, mostly reflections, flowing up from the wrist with a bright front; then it thins into the lines
+  if (gA > .01) { const s = handMap(B), thin = t > T1 ? 1 - cl((t - T1) / T2) : 1; for (let i = 0; i < B.length; i++) { const [a, b, r] = B[i], [s0, s1] = s[i]; if (fill <= s0) continue; const k = cl((fill - s0) / Math.max(1e-3, s1 - s0)), e = mix(a, b, k), rr = r * (.25 + .7 * thin); D.rod(a, e, rr, rr, { a: .04 * gA, col: [.01, .03, .05], rim: [.4, .75, 1], hot: .1, gloss: 1.5 * gA });
+    if (k < 1 && k > 0) { D.surf(D.rings.jring, mat(e, qfrom([0, 0, 1], sub(b, a)), r * 1.3), { a: 0, col: [0, 0, 0], rim: WHITE, glow: gA }); D.glow(e, D.facing(e), .016, [.6, .9, 1], .7 * gA); } } }
+  if (tA > .01) { const o = { a: 0, col: [0, 0, 0], rim: core, glow: tA, gloss: 0 };
+    for (const [a, b] of B) { const d = sub(b, a), l = len(d); if (l < 1e-4) continue; const q = qfrom([0, 0, 1], d); D.surf(D.rings.pipe, mat(a, q, [.0008, .0008, l]), o); D.fuzzy(D.rings.pipe, mat(a, q, [.0008, .0008, l]), halo, .9 * tA, .0035); }
+    const ro = { a: 0, col: [0, 0, 0], rim: core, glow: .55 * tA }; for (const i of JOINT) { const [a, b, r] = B[i]; D.surf(D.rings.jring, mat(b, qfrom([0, 0, 1], sub(b, a)), r * 1.05), ro); }
+    for (const i of TIPS) { const p = B[i][1], pin = h.pinch && (i == 3 || i == 8); D.glow(p, D.facing(p), pin ? .013 : .0075, pin ? WHITE : [.55, .85, 1], (pin ? 1 : .8) * tA); }
+    const w = B[0][0], f = norm(sub(B[10][1], w)), x0 = sub(B[5][1], B[20][1]), x = norm(sub(x0, mul(f, dot(x0, f)))), y = cross(f, x); D.surf(D.rings.jring, mat(w, qbasis(x, y, f), [.031, .018, .031]), ro); D.fuzzy(D.rings.jring, mat(w, qbasis(x, y, f), [.031, .018, .031]), halo, .6 * tA, .004); }
   gl.depthMask(true);
 }
 export const DIM = [['off', 0], ['low', .35], ['medium', .55], ['high', .75]];
