@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=15';
-import { Mesh, circle, ticks } from './shapes.js?v=15'; import { BK, JR, STAGE } from './lab.js?v=15'; import { buildGear } from './gear.js?v=15'; import { HALF, HW, HD, KP, KS } from './kb.js?v=15';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=16';
+import { Mesh, circle, ticks } from './shapes.js?v=16'; import { BK, JR, STAGE } from './lab.js?v=16'; import { buildGear } from './gear.js?v=16'; import { HALF, HW, HD, KP, KS } from './kb.js?v=16';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -124,7 +124,8 @@ function glove(D, h, S) {
   gl.depthMask(true);
 }
 export const DIM = [['off', 0], ['low', .35], ['medium', .55], ['high', .75]];
-const label = (b, W, S) => b.id == 'pen' ? (S.pen && S.pen.on ? 'Put pen away' : 'Sketch') : b.id == 'dim' ? 'Dim: ' + DIM[S.dim][0] : b.id == 'wear' ? (W.gun.worn < 0 ? 'Put on' : 'Take off') : b.id == 'pull' && W.exT ? 'Put together' : b.id == 'sound' ? (S.sound ? 'Sound on' : 'Sound off') : b.id == 'practice' && S.practice ? 'End practice' : b.label;
+const ROOMN = { mask: 'Mask bench', lab: 'Web lab', shoot: 'Shooter', hub: 'Hub' };
+const label = (b, W, S) => b.id == 'p:bench' ? ROOMN[W.mod] + ' ›' : b.id == 'pen' ? (S.pen && S.pen.on ? 'Put pen away' : 'Sketch') : b.id == 'dim' ? 'Dim: ' + DIM[S.dim][0] : b.id == 'wear' ? (W.gun.worn < 0 ? 'Put on' : 'Take off') : b.id == 'pull' && W.exT ? 'Put together' : b.id == 'sound' ? (S.sound ? 'Sound on' : 'Sound off') : b.id == 'practice' && S.practice ? 'End practice' : b.label;
 // the web lab: beakers, jars, streams and strands
 // ---------- the glass pen and what it draws ----------
 function inkMesh(D, l) { if (l.mesh && l.mrev == l.rev) return l.mesh; if (l.mesh) D.drop(l.mesh); l.mesh = new Mesh().tube(l.pts, .0011, l.kind == 'circle', 5); l.mrev = l.rev; return l.mesh; }
