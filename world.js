@@ -1,6 +1,6 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=16';
-import { Lab } from './lab.js?v=16'; import { Hub } from './hub.js?v=16'; import { Shooter } from './shooter.js?v=16';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=17';
+import { Lab } from './lab.js?v=17'; import { Hub } from './hub.js?v=17'; import { Shooter } from './shooter.js?v=17';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -14,7 +14,7 @@ export class World {
     this.labButtons = [['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['hub', 'Hub']].map(btns(false));
     this.labTiles = [['up', '‹ Back'], ['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['emptya', 'Empty A'], ['emptyb', 'Empty B']].map(btns(true));
     this.gunButtons = [['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['hub', 'Hub']].map(btns(false));
-    this.gunTiles = [['up', '‹ Back'], ['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['scan', 'Scan room']].map(btns(true));
+    this.gunTiles = [['up', '‹ Back'], ['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['scan', 'Scan room'], ['cnoz', 'Nozzles'], ['ccart', 'Cartridges']].map(btns(true));
     this.mod = 'mask'; this.lab = new Lab(this, (e, b) => this.emit('lab:' + e, b)); this.gun = new Shooter(this, this.lab, (e, b) => this.emit('gun:' + e, b)); this.hub = new Hub(this, (e, b) => this.emit('hub:' + e, b));
     this.tiles = [['up', '‹ Back'], ['pull', 'Pull apart'], ['size', 'Real size'], ['back', 'Bring back'], ['reset', 'Reset']]
     this.hubTiles = [['up', '‹ Back'], ['back', 'Bring back']].map(btns(true));

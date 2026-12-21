@@ -1,5 +1,5 @@
 // The split keyboard: two halves that fold out under your hands, and a writing strip between them.
-import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=16';
+import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=17';
 export const KP = .0195, KS = .017;
 const ROWS = [[['Q', 'W', 'E', 'R', 'T'], ['A', 'S', 'D', 'F', 'G'], ['Z', 'X', 'C', 'V', 'B'], [['Save', 2], [' ', 3]]], [['Y', 'U', 'I', 'O', 'P', ['Del', 1.3]], ['H', 'J', 'K', 'L', "'", ['Enter', 1.3]], ['N', 'M', ',', '.', '?'], [[' ', 3], ['Clear', 2]]]];
 export const HALF = ROWS.map((rows, side) => { const keys = []; rows.forEach((row, r) => { let x = 0; const shift = r < 3 ? (side ? -1 : 1) * r * .25 : 0, items = row.map(k => Array.isArray(k) ? k : [k, 1]), wide = items.reduce((a, [, w]) => a + w, 0); for (const [c, w] of items) { keys.push({ c, w, x: (x + w / 2 - wide / 2 + shift) * KP, z: (r - 1.5) * KP * 1.05 }); x += w; } }); return keys; });
