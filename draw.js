@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=11';
-import { Mesh, circle, ticks } from './shapes.js?v=11'; import { BK, JR, STAGE } from './lab.js?v=11'; import { buildGear } from './gear.js?v=11';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=12';
+import { Mesh, circle, ticks } from './shapes.js?v=12'; import { BK, JR, STAGE } from './lab.js?v=12'; import { buildGear } from './gear.js?v=12';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
