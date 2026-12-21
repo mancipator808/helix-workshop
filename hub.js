@@ -1,5 +1,5 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=13';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=14';
 export const ROOMS = [['mask', 'Mask bench'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker', 1], ['fab', 'Fabricator', 1]];
 export class Hub {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.items = ROOMS.map(([id, name, locked], i) => ({ name, kind: 'room', id, i, locked: !!locked, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 })); this.want = null; }
