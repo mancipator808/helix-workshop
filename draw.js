@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=12';
-import { Mesh, circle, ticks } from './shapes.js?v=12'; import { BK, JR, STAGE } from './lab.js?v=12'; import { buildGear } from './gear.js?v=12';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=13';
+import { Mesh, circle, ticks } from './shapes.js?v=13'; import { BK, JR, STAGE } from './lab.js?v=13'; import { buildGear } from './gear.js?v=13';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -116,12 +116,25 @@ function glove(D, h, S) {
   if (sc && fill < 1) { let p = null; for (const e of front) { if (!e) continue; D.glow(e, D.facing(e), .014, WHITE, .9); if (p) { const d = sub(e, p), l = len(d); if (l > 1e-4) { const M = mat(p, qfrom([0, 0, 1], d), [.0012, .0012, l]); D.surf(D.rings.pipe, M, { a: 0, col: [0, 0, 0], rim: WHITE, glow: 1, gloss: 0 }); D.fuzzy(D.rings.pipe, M, [.5, .85, 1], 1.4, .006); } } p = e; } }
   for (const i of JOINT) { if (s && fill < s[i][1]) continue; const p = B[i][1]; D.glow(p, D.facing(p), .0045 + .004 * fl, core, .7 + .3 * fl); }
   for (const i of TIPS) { if (s && fill < 1) continue; const p = B[i][1], pin = h.pinch && (i == 3 || i == 8); D.glow(p, D.facing(p), (pin ? .013 : .0075) + .008 * fl, pin ? WHITE : [.55, .85, 1], pin ? 1 : .8); }
-  const w = B[0][0], f = norm(sub(B[10][1], w)), x0 = sub(B[5][1], B[20][1]), x = norm(sub(x0, mul(f, dot(x0, f)))), y = cross(f, x), M = mat(w, qbasis(x, y, f), [.031, .018, .031]); D.surf(D.rings.jring, M, { a: 0, col: [0, 0, 0], rim: core, glow: .55 + .45 * fl }); D.fuzzy(D.rings.jring, M, halo, .6 + fl, .004);
+  // wrist band: a bracelet of small lights, one brighter dot slowly running round it
+  const w = B[0][0], f = norm(sub(B[10][1], w)), x0 = sub(B[5][1], B[20][1]), x = norm(sub(x0, mul(f, dot(x0, f)))), y = cross(f, x), run = (D.t * .5) % 1; for (let j = 0; j < 14; j++) { const a = j / 14 * 6.2832, p = add(w, add(mul(x, Math.cos(a) * .03), mul(y, Math.sin(a) * .018))), on = Math.max(0, 1 - Math.abs(((j / 14 - run + 1.5) % 1) - .5) * 9); if (s && fill < .02) continue; D.glow(p, D.facing(p), .0032 + .0025 * on + .003 * fl, on > .3 ? WHITE : core, .55 + .45 * on); }
   gl.depthMask(true);
 }
 export const DIM = [['off', 0], ['low', .35], ['medium', .55], ['high', .75]];
 const label = (b, W, S) => b.id == 'dim' ? 'Dim: ' + DIM[S.dim][0] : b.id == 'wear' ? (W.gun.worn < 0 ? 'Put on' : 'Take off') : b.id == 'pull' && W.exT ? 'Put together' : b.id == 'sound' ? (S.sound ? 'Sound on' : 'Sound off') : b.id == 'practice' && S.practice ? 'End practice' : b.label;
 // the web lab: beakers, jars, streams and strands
+function hub(D, W, S) {
+  const t = D.t, R = D.rings, face = qmul(W.dock.q, qaxis([1, 0, 0], -Math.PI / 2)), up = qfrom([0, 0, 1], [0, 1, 0]);
+  for (const b of W.hub.items) { const k = ease2((W.modT - .15 - b.i * .08) / .5); if (k <= 0) continue; const K = k * 1.45; const hi = W.hands.some(h => h.over && h.over.o == b) || b.by.length ? 1 : 0, lk = b.locked, rim = lk ? [.38, .44, .5] : hi ? WHITE : ICE, p = b.p, sp = qmul(b.q, qaxis([0, 1, 0], t * .45 + b.i * 1.3)), o = { col: [.04, .1, .14], a: lk ? .18 : .32, rim, hot: lk ? .1 : hi ? 1.4 : .45, gloss: .9, form: k }, at = v => add(p, qrot(sp, v));
+    const base = add(p, [0, -.085, 0]), M = mat(base, face, .048 * K); D.surf(R.bold, M, { glow: 1, a: 0, rim: lk ? [.3, .36, .42] : hi ? WHITE : BLUE }); if (!lk) { D.gl.depthMask(false); D.fuzzy(R.bold, M, BLUE, .5 + hi * .6, .005); D.glow(base, face, .05 * K, BLUE, .12 + .2 * hi); D.gl.depthMask(true); }
+    if (b.id == 'mask') { D.surf(R.ball, mat(p, sp, [.026 * K, .034 * K, .024 * K]), o); for (const m of [-1, 1]) { const e = at([m * .01, .006, .022]); D.glow(e, D.facing(e), .007, [.6, .9, 1], .8 * K); } }
+    else if (b.id == 'lab') { D.surf(R.fill, mat(add(p, [0, -.043, 0]), sp, [.017 * K, .03 * K, .017 * K]), { ...o, col: [.1, .45, .8], a: .55, rim: [.5, .85, 1] }); D.surf(R.jar, mat(add(p, [0, -.043, 0]), sp, [.019 * K, .055 * K, .019 * K]), o); }
+    else if (b.id == 'shoot') { const q = qmul(sp, qaxis([0, 1, 0], Math.PI / 2)); D.surf(R.pipe, mat(at([-.035, 0, 0]), q, [.011 * K, .011 * K, .07 * K]), o); D.surf(R.bold, mat(p, q, .02 * K), { glow: 1, a: 0, rim }); const e = at([.036, 0, 0]); D.glow(e, D.facing(e), .009, lk ? rim : [1, .55, .4], .8 * K); }
+    else if (b.id == 'suit') { D.surf(R.ball, mat(add(p, [0, .043, 0]), sp, .011 * K), o); D.surf(R.pipe, mat(add(p, [0, -.065, 0]), up, [.013 * K, .013 * K, .065 * K]), o); }
+    else { D.surf(R.glass, mat(add(p, [0, -.065, 0]), sp, [.024 * K, .07 * K, .024 * K]), o); D.glow(p, D.facing(p), .012, [1, .6, .3], .25 * K); }
+    const c = add(p, [0, -.125, 0]); D.card(D.text('room' + b.id, lk ? [b.name, 'Coming soon'] : [b.name], { size: 52 }), c, D.facing(c), lk ? .04 : .024, k * (lk ? .55 : .7 + .3 * hi)); }
+  const c = add(W.dock.p, qrot(W.dock.q, [0, .3, -.12])); D.card(D.text('hubT', ['HUB'], { size: 60, weight: 600 }), c, D.facing(c), .028, ease2(W.modT / .6) * .8);
+}
 function lab(D, W, S) {
   const gl = D.gl, t = D.t, L = W.lab, R = D.rings, pop = i => ease2((W.modT - .1 - i * .05) / .5), pipe = (a, b, r, o) => { const d = sub(b, a), l = len(d); if (l > 1e-4) D.surf(R.pipe, mat(a, qfrom([0, 0, 1], d), [r, r, l * 1.06]), o); }, strand = (pts, r, o) => { for (let i = 1; i < pts.length; i++) pipe(pts[i - 1], pts[i], r[i - 1], o); };
   const glass = (m, M, o) => { gl.depthMask(false); gl.enable(gl.CULL_FACE); for (const f of [gl.BACK, gl.FRONT]) { gl.cullFace(f); D.surf(m, M, { col: [.03, .07, .09], a: .1, gloss: .9, scan: .2, ...o }); } gl.disable(gl.CULL_FACE); gl.depthMask(true); };
@@ -203,7 +216,7 @@ function workshop(D, W, S, who) { // who: 1 HELIX, 2 everything else, 3 both
   const gl = D.gl, t = D.t, B = S.boot, R = D.rings, on = ease2(B / .9), dk = W.dock, face = qaxis([1, 0, 0], -Math.PI / 2);
   const ring = (m, p, q, s, o) => { const M = mat(p, q, s); D.surf(R[m], M, { glow: 1, a: 0, ...o }); if (m != 'fine' && m != 'long') { gl.depthMask(false); D.fuzzy(R[m], M, o && o.rim == RED ? [1, .3, .2] : BLUE, m == 'thin' ? .28 : .5, m == 'thin' ? .0045 : .0075); gl.depthMask(true); } }; const dq = qmul(dk.q, face), k = on * (1 + dk.hot * .04), h = W.helix; if (who & 2) {
   ring('thin', dk.p, dq, .165 * k); ring('bold', dk.p, qmul(dq, qaxis([0, 0, 1], 0)), .18 * k, { rim: dk.hot > .4 ? WHITE : RED }); ring('fine', dk.p, qmul(dq, qaxis([0, 0, 1], t * .12)), .14 * k); ring('arcs', add(dk.p, [0, .002, 0]), qmul(dq, qaxis([0, 0, 1], -t * .35)), .12 * k, { rim: WHITE }); ring('thin', dk.p, dq, .1 * k);
-  if (W.mod == 'lab') lab(D, W, S); else if (W.mod == 'shoot') range(D, W, S); else {
+  if (W.mod == 'lab') lab(D, W, S); else if (W.mod == 'shoot') range(D, W, S); else if (W.mod == 'hub') hub(D, W, S); else {
   // solid pieces, then glass
   const build = cl((B - .5) / 2.2); const each = f => W.parts.forEach((p, i) => { const w = W.pose(p), b = ease2((B - .7 - i * .16) / .7); if (b <= 0) return; const off = mul(qrot(W.mask.q, mul(norm(p.d.off), (1 - b) * .45)), 1); f(p, { p: add(w.p, off), q: w.q, s: w.s * (.6 + .4 * b) }, b); });
   const hot = p => p.loose || W.ex > .5 ? p.hot : Math.max(p.hot, p.d.small ? 0 : W.mask.hot * .8);

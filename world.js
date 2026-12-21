@@ -1,6 +1,6 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=12';
-import { Lab } from './lab.js?v=12'; import { Shooter } from './shooter.js?v=12';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=13';
+import { Lab } from './lab.js?v=13'; import { Hub } from './hub.js?v=13'; import { Shooter } from './shooter.js?v=13';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -10,13 +10,15 @@ export class World {
     this.mask = body('Mask', { docked: true }); this.dock = body('Dock', { min: 1, max: 1 }); this.helix = body('HELIX', { min: .5, max: 3 });
     this.parts = parts.map((d, i) => body(d.name, { d, i, loose: false, back: 0 })); this.chin = this.parts.find(p => p.name == 'Chin cup');
     this.hands = [0, 1].map(id => ({ id, ok: false, pinch: false, was: false, hold: null, over: null, lost: 0 }));
-    this.buttons = [['pull', 'Pull apart'], ['size', 'Real size'], ['reset', 'Reset'], ['sound', 'Sound'], ['lab', 'Web lab']].map(btns(false));
-    this.labButtons = [['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['shoot', 'Shooter'], ['mask', 'Mask']].map(btns(false));
-    this.labTiles = [['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['emptya', 'Empty A'], ['emptyb', 'Empty B'], ['sound', 'Sound'], ['mask', 'Mask bench'], ['shoot', 'Shooter'], ['dim', 'Dim room'], ['hands', 'Scan hands']].map(btns(true));
-    this.gunButtons = [['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['lab', 'Web lab']].map(btns(false));
-    this.gunTiles = [['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['scan', 'Scan room'], ['sound', 'Sound'], ['lab', 'Web lab'], ['mask', 'Mask bench'], ['dim', 'Dim room'], ['hands', 'Scan hands']].map(btns(true));
-    this.mod = 'mask'; this.lab = new Lab(this, (e, b) => this.emit('lab:' + e, b)); this.gun = new Shooter(this, this.lab, (e, b) => this.emit('gun:' + e, b));
-    this.tiles = [['pull', 'Pull apart'], ['size', 'Real size'], ['back', 'Bring back'], ['reset', 'Reset'], ['sound', 'Sound'], ['practice', 'Practice'], ['lab', 'Web lab'], ['shoot', 'Shooter'], ['dim', 'Dim room'], ['hands', 'Scan hands']].map(btns(true));
+    this.buttons = [['pull', 'Pull apart'], ['size', 'Real size'], ['reset', 'Reset'], ['sound', 'Sound'], ['hub', 'Hub']].map(btns(false));
+    this.labButtons = [['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['hub', 'Hub']].map(btns(false));
+    this.labTiles = [['hub', 'Hub'], ['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['emptya', 'Empty A'], ['emptyb', 'Empty B'], ['sound', 'Sound'], ['hands', 'Scan hands'], ['dim', 'Dim room']].map(btns(true));
+    this.gunButtons = [['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['hub', 'Hub']].map(btns(false));
+    this.gunTiles = [['hub', 'Hub'], ['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['scan', 'Scan room'], ['sound', 'Sound'], ['hands', 'Scan hands'], ['dim', 'Dim room']].map(btns(true));
+    this.mod = 'mask'; this.lab = new Lab(this, (e, b) => this.emit('lab:' + e, b)); this.gun = new Shooter(this, this.lab, (e, b) => this.emit('gun:' + e, b)); this.hub = new Hub(this, (e, b) => this.emit('hub:' + e, b));
+    this.tiles = [['hub', 'Hub'], ['pull', 'Pull apart'], ['size', 'Real size'], ['back', 'Bring back'], ['reset', 'Reset'], ['practice', 'Practice'], ['sound', 'Sound'], ['hands', 'Scan hands'], ['dim', 'Dim room']]
+    this.hubTiles = [['back', 'Bring back'], ['practice', 'Practice'], ['sound', 'Sound'], ['hands', 'Scan hands'], ['dim', 'Dim room']].map(btns(true)); this.hubButtons = [['sound', 'Sound']].map(btns(false));
+    this.tiles = this.tiles.map(btns(true));
     this.menu = -1; this.menuA = 0; this.known = false; this.clear = 0; this.clearT = 0; this.out = false; this.cur = null; this.off = false; this.paused = false;
   }
   place(head, yaw) { // put the workshop in front of wherever you are facing
@@ -27,10 +29,10 @@ export class World {
   }
   // things thrown hard fly off, then shrink into a dot beside the dock
   get things() { return this.bench ? this.bench.items : [this.mask, ...this.parts]; } // only one module is out at a time
-  get bench() { return this.mod == 'lab' ? this.lab : this.mod == 'shoot' ? this.gun : null; }
-  get btnsNow() { return this.mod == 'lab' ? this.labButtons : this.mod == 'shoot' ? this.gunButtons : this.buttons; }
-  get tilesNow() { return this.mod == 'lab' ? this.labTiles : this.mod == 'shoot' ? this.gunTiles : this.tiles; }
-  open(mod) { if (mod == this.mod) return; for (const h of this.hands) { if (h.hold) this.drop(h, true); h.over = null; } this.exT = 0; this.gun.close(); this.mod = mod; this.modT = 0; this.helix.glide = !this.helix.st; if (this.bench) { this.bench.tidy(true); this.bench.t = 0; } for (const b of [...this.btnsNow, ...this.tilesNow]) b.wait = .7; }
+  get bench() { return this.mod == 'lab' ? this.lab : this.mod == 'shoot' ? this.gun : this.mod == 'hub' ? this.hub : null; }
+  get btnsNow() { return this.mod == 'lab' ? this.labButtons : this.mod == 'shoot' ? this.gunButtons : this.mod == 'hub' ? this.hubButtons : this.buttons; }
+  get tilesNow() { return this.mod == 'lab' ? this.labTiles : this.mod == 'shoot' ? this.gunTiles : this.mod == 'hub' ? this.hubTiles : this.tiles; }
+  open(mod) { if (mod == this.mod) return; for (const h of this.hands) { if (h.hold) this.drop(h, true); h.over = null; } this.exT = 0; this.gun.close(); this.mod = mod; this.modT = 0; this.helix.glide = !this.helix.st; if (this.bench) { this.bench.tidy(true); this.bench.t = 0; } for (const b of [...this.btnsNow, ...this.tilesNow]) b.wait = .9; this.menu = -1; this.menuA = 0; }
   get stashed() { return [this.helix, ...this.things].filter(b => b.st).sort((a, b) => a.st.n - b.st.n); }
   slot(b) { const i = this.stashed.indexOf(b); return add(this.dock.p, qrot(this.dock.q, [.25 + .06 * Math.floor(i / 5), .03, .1 - .06 * (i % 5)])); }
   toss(b, v) { if (b.st || b == this.dock || b.by.length) return false; if (b.d && !b.loose) { const w = this.home(b); Object.assign(b, { p: w.p, q: w.q, s: w.s, loose: true }); } b.back = 0; b.glide = null; if (b == this.mask) { b.docked = false; this.sizeT = 0; } const sp = len(v); b.v = mul(v, Math.min(1.25, 4 / (sp || 1))); b.w = [v[2] * 3, 0, -v[0] * 3]; b.st = { t: 0, s: b.grow || b.s, n: this.count = (this.count || 0) + 1 }; b.grow = 0; this.emit('toss', b); return true; }
@@ -55,7 +57,7 @@ export class World {
   pose(p) { return p.loose ? p : this.home(p); }
   goHome(p) { p.grow = 0; p.back = 1; p.from = { p: p.p, q: p.q, s: p.s }; p.v = [0, 0, 0]; p.w = [0, 0, 0]; }
   btn(b) { if (b.tile) { const m = this.anchor; return { p: add(m.p, qrot(m.q, [(b.i % 2 - .5) * .09, ((Math.ceil(this.tilesNow.length / 2) - 1) / 2 - (b.i >> 1)) * .05, 0])), q: m.q }; } const c = (this.btnsNow.length - 1) / 2, a = (b.i - c) * .34, q = qmul(this.dock.q, qmul(qaxis([0, 1, 0], -a * .28), qaxis([1, 0, 0], -.75))); return { p: add(this.dock.p, qrot(this.dock.q, [(b.i - c) * .09, -.005, .225 - Math.abs(b.i - c) * .007])), q }; }
-  tap(b) { if (b.wait > 0) return; b.wait = .6; b.press = 1; const L = this.lab; let r; if (b.id == 'lab' || b.id == 'mask' || b.id == 'shoot') this.open(b.id); else if (this.mod == 'shoot' && b.id != 'sound') r = this.gun.act(b.id); else if (b.id == 'check') r = L.check(); else if (b.id == 'example') L.example(); else if (b.id == 'undo') r = L.undo(); else if (b.id == 'emptya' || b.id == 'emptyb') r = L.empty(b.id == 'emptya' ? 0 : 1); this.emit('button', b.id, r); if (b.id == 'pull') { this.exT = this.exT ? 0 : 1; if (!this.exT) for (const p of this.parts) if (p.loose && !p.by.length) this.goHome(p); } else if (b.id == 'size') this.sizeT = 1; else if (b.id == 'reset') this.reset(); else if (b.id == 'back') { this.bring(); this.setClear(false); } }
+  tap(b) { if (b.wait > 0) return; b.wait = .6; b.press = 1; const L = this.lab; let r; if (b.id == 'lab' || b.id == 'mask' || b.id == 'shoot' || b.id == 'hub') this.open(b.id); else if (this.mod == 'shoot' && b.id != 'sound') r = this.gun.act(b.id); else if (b.id == 'check') r = L.check(); else if (b.id == 'example') L.example(); else if (b.id == 'undo') r = L.undo(); else if (b.id == 'emptya' || b.id == 'emptyb') r = L.empty(b.id == 'emptya' ? 0 : 1); this.emit('button', b.id, r); if (b.id == 'pull') { this.exT = this.exT ? 0 : 1; if (!this.exT) for (const p of this.parts) if (p.loose && !p.by.length) this.goHome(p); } else if (b.id == 'size') this.sizeT = 1; else if (b.id == 'reset') this.reset(); else if (b.id == 'back') { this.bring(); this.setClear(false); } }
   // what is this hand touching, or pointing at?
   pick(h) {
     if (this.paused || this.cur || this.menu == h.id) return null; let best = null; const lab = this.bench, near = this.mask.st || lab, parts = lab ? [] : this.parts; for (const b of this.stashed) if (b.st.t > 1) { const l = len(sub(h.p, b.p)); if (l < .075 && (!best || l < best.d)) best = { o: b, d: l - .05, far: false }; } if (best) return best; const see = (o, d, part) => { if (!best || d < best.d) best = { o, d, part, far: false }; };
@@ -125,7 +127,7 @@ export class World {
     for (const p of this.parts) if (p.back) { p.back -= dt * 3.2; const w = this.home(p), k = 1 - Math.max(0, p.back), z = k * k * (3 - 2 * k); if (p.back <= 0) { p.back = 0; p.loose = false; this.emit('lock', p); } else { p.p = mix(p.from.p, w.p, z); p.q = qmix(p.from.q, w.q, z); p.s = p.from.s + (w.s - p.from.s) * z; } }
     // pulling the chin cup down works the eyelids, just like opening your jaw
     let j = 0; const c = this.chin; if (c.loose && this.ex < .1) { const w = this.home(c), d = mul(qrot(qinv(w.q), sub(c.p, w.p)), 1 / w.s); if (len(d) < .075) j = cl(-d[1] / .026); } this.sq += (j - this.sq) * e(16);
-    if (this.mod == 'lab') this.lab.step(dt); if (this.mod == 'shoot') this.gun.step(dt);
+    if (this.mod == 'lab') this.lab.step(dt); if (this.mod == 'shoot') this.gun.step(dt); if (this.mod == 'hub') this.hub.step(dt);
     for (const b of all) { const on = b.by.length || this.hands.some(h => h.ok && !h.hold && h.over && h.over.o == b); b.hot += ((on ? 1 : 0) - b.hot) * e(12); }
   }
 }
