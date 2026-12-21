@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=8';
-import { Mesh, circle, ticks } from './shapes.js?v=8'; import { BK, JR, STAGE } from './lab.js?v=8'; import { buildGear } from './gear.js?v=8';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=9';
+import { Mesh, circle, ticks } from './shapes.js?v=9'; import { BK, JR, STAGE } from './lab.js?v=9'; import { buildGear } from './gear.js?v=9';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -76,6 +76,7 @@ export class Draw {
     const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); t = { x, w: c.width, h: c.height }; if (this.tex.size > 60) { const [k, v] = this.tex.entries().next().value; gl.deleteTexture(v.x); this.tex.delete(k); } this.tex.set(key, t); return t; }
   card(t, p, q, h, a = 1) { const gl = this.gl, u = this.use(this.word); gl.bindTexture(gl.TEXTURE_2D, t.x); gl.uniformMatrix4fv(u.M, false, mat(p, q, [h * t.w / t.h, h, 1])); gl.uniform1f(u.a, a); this.go(this.rings.card); }
   facing(p) { const d = norm(sub(this.eye, p)); return qaxis([0, 1, 0], Math.atan2(d[0], d[2])); }
+  line(a, b, r, o) { const d = sub(b, a), l = len(d); if (l < 1e-4) return; this.surf(this.rings.pipe, mat(a, qfrom([0, 0, 1], d), [r, r, l]), o); }
   rod(a, b, ra, rb, o) { // one finger bone
     const d = sub(b, a), l = len(d); if (l < 1e-4) return; const key = Math.round(ra / l * 12) / 12; let m = (this.rods = this.rods || new Map()).get(key); if (!m) { m = new Mesh(); const P = this.prof.map(([r, y, e]) => [...Array(12)].map((_, i) => { const w = i / 12 * 6.2832; return [r * key * Math.cos(w), r * key * Math.sin(w), (e || 0) + (y * key)]; })); m.grid(P, true); this.rods.set(key, m); } this.surf(m, mat(a, qfrom([0, 0, 1], d), l), o); }
   begin(V, eye, t) { const gl = this.gl; this.q = this.q ?? 1; this.V = V; this.eye = eye; this.t = t; this.cur = null; gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE); gl.depthMask(true); gl.colorMask(true, true, true, true); }
@@ -85,7 +86,9 @@ export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tigh
   // hands first: they leave depth behind, so holograms pass behind your real fingers
   // when the room is dimmed, cut a soft-edged window so your real hands stay bright
   if (S.dark > .01) { gl.depthMask(false); for (const [k, f] of [[1.75, .6], [1.25, 0]]) { gl.blendColor(0, 0, 0, f); gl.blendFunc(gl.ZERO, gl.CONSTANT_ALPHA); for (const h of S.hands) if (h.bones) for (const [a, b, r] of h.bones) D.rod(a, b, r * k, r * k, {}); } gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); }
-  for (const h of S.hands) if (h.bones) { gl.colorMask(false, false, false, false); for (const [a, b, r] of h.bones) D.rod(a, b, r, r, {}); gl.colorMask(true, true, true, true); for (const [a, b, r] of h.bones) D.rod(a, b, r, r, { a: .05, col: [.01, .04, .05], rim: h.pinch ? WHITE : ICE, hot: h.pinch ? 1.6 : .7, gloss: .12 }); }
+  // the Trace glove goes on first; your real hands then leave their depth behind
+  for (const h of S.hands) if (h.bones) glove(D, h, S);
+  for (const h of S.hands) if (h.bones) { gl.colorMask(false, false, false, false); for (const [a, b, r] of h.bones) D.rod(a, b, r, r, {}); gl.colorMask(true, true, true, true); }
   for (const h of S.hands) if (h.ok && h.p && S.power > .5) { gl.depthMask(false); D.glow(h.p, D.facing(h.p), h.pinch ? .022 : .012, WHITE, h.pinch ? .9 : .4); gl.depthMask(true); }
   // parting the curtains: HELIX slides one way, everything else the other. Switching off folds it all into the dock
   const V0 = D.V, E0 = D.eye, gone = W.clear * W.clear * (3 - 2 * W.clear), size = S.power, r = qrot(W.dock.q, [1, 0, 0]), l = sub(W.helix.p, W.dock.p), sd = l[0] * r[0] + l[2] * r[2] > 0 ? 1 : -1;
@@ -95,6 +98,23 @@ export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tigh
   if (W.cur && S.power > .5) { const [a, b] = W.hands; gl.depthMask(false); for (let i = 0; i <= 24; i++) { const p = mix(a.p, b.p, i / 24), e = i % 24 == 0; D.glow(p, D.facing(p), e ? .035 : .006 + .006 * W.cur.k, W.cur.k > .4 ? WHITE : ICE, e ? 1 : .8); } gl.depthMask(true); }
   gl.depthMask(false); if (W.menuA > .03 && W.anchor && S.power > .5) { const m = W.anchor; D.glow(add(m.p, qrot(m.q, [0, 0, -.01])), m.q, .2, ICE, .16 * W.menuA); for (const b of W.tilesNow) tile(D, W, S, b, W.menuA); }
   if (S.practice && S.power > .5) board(D, W, S); gl.depthMask(true);
+}
+// ---------- the Trace glove, and the liquid glass that turns into it ----------
+const CH = [[0, 4], [4, 9], [9, 14], [14, 19], [19, 24]];
+function handMap(B) { // how far along the hand each bone sits: 0 at the wrist, 1 at every fingertip
+  const s = []; for (const [a, b] of CH) { let L = 0; const c = [0]; for (let i = a; i < b; i++) { L += len(sub(B[i][1], B[i][0])); c.push(L); } for (let i = a; i < b; i++) s[i] = [c[i - a] / L, c[i - a + 1] / L]; }
+  for (let i = 24; i < B.length; i++) s[i] = [s[5][1], s[5][1] + .04]; return s;
+}
+export const SCAN = { full: [1.35, .8], short: [.45, .4] };
+function glove(D, h, S) {
+  const B = h.bones, sc = h.sc, [T1, T2] = sc ? SCAN[sc.full ? 'full' : 'short'] : [0, 1], t = sc ? sc.t : 9, fill = cl(t / T1), gA = sc ? (t < T1 ? 1 : 1 - cl((t - T1) / T2)) : 0, tA = sc ? cl((t - T1 * .75) / T2) : 1, gl = D.gl;
+  gl.depthMask(false);
+  if (gA > .01) { const s = handMap(B); for (let i = 0; i < B.length; i++) { const [a, b, r] = B[i], [s0, s1] = s[i]; if (fill <= s0) continue; const k = cl((fill - s0) / Math.max(1e-3, s1 - s0)), e = mix(a, b, k); D.rod(a, e, r * 1.12, r * 1.12, { a: .14 * gA, col: [.02, .05, .07], rim: ICE, hot: .6 * gA, gloss: .9 * gA, scan: 1 }); if (k < 1) D.glow(e, D.facing(e), .011, WHITE, .9 * gA); } }
+  if (tA > .01) { const o = { a: 0, col: [0, 0, 0], rim: h.pinch ? [.7, .93, 1] : [.3, .7, 1], glow: tA * .9, gloss: 0 }; for (const [a, b] of B) D.line(a, b, .0011, o);
+    for (const i of [3, 8, 13, 18, 23]) { const p = B[i][1], pin = h.pinch && (i == 3 || i == 8); D.glow(p, D.facing(p), pin ? .012 : .007, pin ? WHITE : ICE, (pin ? 1 : .75) * tA); }
+    for (const i of [1, 5, 10, 15, 20]) { const p = B[i][1]; D.glow(p, D.facing(p), .004, ICE, .45 * tA); }
+    const w = B[0][0], f = norm(sub(B[10][1], w)), x0 = sub(B[5][1], B[20][1]), x = norm(sub(x0, mul(f, dot(x0, f)))), y = cross(f, x); let q = null; for (let j = 0; j <= 12; j++) { const a = j / 12 * 6.2832, p = add(w, add(mul(x, Math.cos(a) * .031), mul(y, Math.sin(a) * .018))); if (q) D.line(q, p, .0011, o); q = p; } }
+  gl.depthMask(true);
 }
 export const DIM = [['off', 0], ['low', .35], ['medium', .55], ['high', .75]];
 const label = (b, W, S) => b.id == 'dim' ? 'Dim: ' + DIM[S.dim][0] : b.id == 'wear' ? (W.gun.worn < 0 ? 'Put on' : 'Take off') : b.id == 'pull' && W.exT ? 'Put together' : b.id == 'sound' ? (S.sound ? 'Sound on' : 'Sound off') : b.id == 'practice' && S.practice ? 'End practice' : b.label;
