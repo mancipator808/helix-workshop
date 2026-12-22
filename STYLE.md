@@ -51,7 +51,7 @@ This room is the model for where the others can go. It has no panels.
 | Press | Under 100 ms | White flash and a small push in, then settles |
 | Panel appears | 250–400 ms | Draws on top to bottom with a bright scan edge |
 | Room change | 600–900 ms | A ring sweeps out from the dock, then panels draw on in order |
-| Double clap start | 2 s until you can touch things | The room goes dark, light gathers into the dock, a beam hits it and the rooms fly out of the flash. No mask, ceiling lights or other props, because it has to suit any real room. Nothing comes out of your hands. Timings are in `CUE` in `wake.js` |
+| Double clap start | 1.8 s until you can touch things | The room goes dark, then one thin scan runs out from the dock and traces your real room, with real sizes. Rooms come up in place behind it. No beams, lights or other props, and nothing from your hands. Timings are in `CUE` in `wake.js` |
 | Idle | Slow | Rotations at 0.2 rad/s or less, small bobs only |
 
 - Use ease-out (cubic or expo) for everything that arrives.

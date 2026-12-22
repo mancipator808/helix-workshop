@@ -1,8 +1,8 @@
 // The disc player floats at the hub's left. Pinch a cover to load its disc, pinch the deck to pause or play. No drawing in here.
-import { add, sub, len, mix, qid, qmul, qaxis, qrot, qinv, qmix, cl } from './math.js?v=40';
+import { add, sub, len, mix, qid, qmul, qaxis, qrot, qinv, qmix, cl } from './math.js?v=41';
 export const ALBUMS = [['night', 'Night Drive', 'rings'], ['focus', 'Focus', 'dots'], ['garage', 'Garage Mix', 'stripes'], ['late', 'Late Shift', 'sunset'], ['lab', 'Lab Hours', 'waves']];
 export const SLEEVE = .1, DECK = .115, TILT = .5, SWAP = .7; // meters, meters, radians, seconds for a disc to fly onto the deck
-const WAKE = 4.7; // seconds into the boot: the boards are up by then
+const WAKE = 4.5; // seconds into the boot: the boards are up by then
 const item = (kind, name, i) => ({ kind, name, i, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 });
 export class Disc {
   constructor(world, emit) {
