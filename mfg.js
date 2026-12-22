@@ -1,7 +1,7 @@
 // The Manufacturing bench's tools: labels when a piece is pulled apart, the chin cup fit check and pull test, the version slider,
 // opening a piece with two hands, and the panel that sends it on. No drawing in here (see mfgdraw.js).
 // Materials, times, measurements, loads and version dates are placeholders, and the panels say so.
-import { cl, add, sub, mul, dot, len, norm, mix, qmul, qnorm, qaxis, qrot, qinv, qmix, qfrom } from './math.js?v=36';
+import { cl, add, sub, mul, dot, len, norm, mix, qmul, qnorm, qaxis, qrot, qinv, qmix, qfrom } from './math.js?v=37';
 // what each label covers: name, the parts it stands for, material, print time
 export const LABELS = {
   mask: [['Fabric mask', ['Fabric mask'], 'TPU 95A', '2 h 40 m'], ['Eye frames', ['Eye frames'], 'PETG', '38 m'], ['Lenses ×2', ['Left lens', 'Right lens'], 'Clear resin'], ['Eyelids ×2', ['Left eyelids', 'Right eyelids'], 'PETG', '22 m'], ['Chin cup', ['Chin cup'], 'PETG-CF', '1 h 25 m'], ['Head straps', ['Head straps'], 'TPU 95A', '55 m']],

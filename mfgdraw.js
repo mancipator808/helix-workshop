@@ -1,7 +1,7 @@
 // Draws the Manufacturing room: the floating bench, part labels, the scan and load tests, the version slider and the side panels (see mfg.js).
-import { cl, add, sub, mul, len, mix, norm, cross, qmul, qaxis, qrot, mat } from './math.js?v=36';
-import { Mesh } from './shapes.js?v=36'; import { PANEL, RAIL, SCAN_AT, LOAD_AT, VERSIONS } from './mfg.js?v=36';
-import { ICE, WHITE, BLUE, panelBg, chamfer, flexArm, fabTex, latheMesh, ease2 } from './draw.js?v=36';
+import { cl, add, sub, mul, len, mix, norm, cross, qmul, qaxis, qrot, mat } from './math.js?v=37';
+import { Mesh } from './shapes.js?v=37'; import { PANEL, RAIL, SCAN_AT, LOAD_AT, VERSIONS } from './mfg.js?v=37';
+import { ICE, WHITE, BLUE, panelBg, chamfer, flexArm, fabTex, latheMesh, ease2 } from './draw.js?v=37';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2);
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 // thin see-through lines, and the load map painted straight onto a part
