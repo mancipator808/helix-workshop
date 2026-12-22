@@ -1,7 +1,7 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=36';
-import { Mesh, circle, ticks } from './shapes.js?v=36'; import { BOARD_H } from './hub.js?v=36'; import { BK, JR, STAGE } from './lab.js?v=36'; import { buildGear } from './gear.js?v=36'; import { HALF, HW, HD, KP, KS } from './kb.js?v=36'; import { PIECES } from './world.js?v=36'; import { KINDS } from './notes.js?v=36'; import { BW, BH } from './bp.js?v=36'; import { mfgBench, mfgRoom } from './mfgdraw.js?v=36'; import { suitRoom } from './suitdraw.js?v=36'; import { webLab } from './labdraw.js?v=36'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=36';
-import { discPlayer } from './discview.js?v=36';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=37';
+import { Mesh, circle, ticks } from './shapes.js?v=37'; import { BOARD_H } from './hub.js?v=37'; import { BK, JR, STAGE } from './lab.js?v=37'; import { buildGear } from './gear.js?v=37'; import { HALF, HW, HD, KP, KS } from './kb.js?v=37'; import { PIECES } from './world.js?v=37'; import { KINDS } from './notes.js?v=37'; import { BW, BH } from './bp.js?v=37'; import { mfgBench, mfgRoom } from './mfgdraw.js?v=37'; import { suitRoom } from './suitdraw.js?v=37'; import { webLab } from './labdraw.js?v=37'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=37';
+import { discPlayer } from './discview.js?v=37';
 export const BLUE = [.2, .58, 1]; const NOWV = [0, 0, 0, 0];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], HOT = [1, .63, .25], WHITE = [.95, .99, 1];
 export class Draw {

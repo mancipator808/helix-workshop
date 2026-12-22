@@ -18,6 +18,10 @@ const SAY = [
   ['size', 'real size', 'actual size', 'life size', 'true size', 'full size'], ['reset', 'reset', 'tidy up', 'tidy', 'start over', 'put everything back'], ['back', 'bring back', 'bring it back', 'bring everything back', 'show everything', 'come back'], ['hide', 'hide everything', 'clear the room', 'clear everything', 'move everything', 'hide the workshop'],
   ['tofab', 'send to fabricator', 'send fabricator', 'sent to fabricator', 'send to printer', 'send print', 'print this', 'queue this'], ['tosuit', 'send suit maker', 'send suitmaker', 'send to suit'],
   ['fit', 'fit check', 'check fit', 'will it|chin fit', 'does it|chin fit', 'measure'], ['stress', 'pull test', 'stress test', 'strength test'], ['vers', 'versions', 'version history', 'older version|versions', 'previous version'], ['send', 'send it', 'send piece|part|mask', 'send panel'],
+  ['suit:sfabric', 'fabric test', 'test fabric|fabrics'], ['suit:sloom', 'loom|lume', 'weaving'], ['suit:sfit', 'fit plates', 'plate fitting', 'plates on'], ['suit:spaint', 'paint booth', 'paint suit', 'painting'], ['suit:swear', 'suit up', 'suit swap', 'suit on', 'put on suit', 'wear suit'],
+  ['suit:graphite', 'graphite'], ['suit:ripstop', 'ripstop', 'rip stop'], ['suit:mesh', 'mesh'], ['suit:send', 'send to loom|lume|room', 'use this fabric', 'weave it'], ['suit:wv0', 'twill'], ['suit:wv1', 'plain weave'], ['suit:wv2', 'ripstop weave|grid', 'rip stop weave|grid'],
+  ['suit:cw1', 'strider'], ['suit:cw2', 'ridgeback', 'ridge back'], ['suit:cw3', 'tidewater', 'tide water'], ['suit:cw4', 'lantern'], ['suit:refit', 'refit', 're fit', 'fit again', 'plates off'], ['suit:keep', 'keep it', 'keep paint', 'keep that'], ['suit:off', 'suit off', 'take suit off', 'take it off'], ['suit:save', 'save suit', 'save it', 'make default'],
+  ...[['copper'], ['charcoal'], ['ice blue', 'blue'], ['bone white', 'white'], ['olive', 'green'], ['orange'], ['gunmetal', 'gun metal', 'gray|grey'], ['teal']].map((L, i) => ['finish:' + i, ...L.map(c => 'paint|spray|make ' + c)]),
   ['check', 'check it', 'check mix', 'check the mix', 'check my mix', 'test mix', 'will this work', 'check formula', 'check'], ['example', 'example', 'starter mix', 'show me an example'], ['undo', 'undo', 'undo that', 'and do that', 'and do', 'undue'], ['emptya', 'empty a', 'empty beaker a', 'empty first'], ['emptyb', 'empty b', 'empty beaker b', 'empty second'],
   ['dose', 'dose', 'next ingredient', 'weigh it out', 'pour it for me'], ['stir', 'stir', 'stir it', 'start stirring'], ['spin', 'spin it', 'spin', 'centrifuge', 'spin out the air', 'get the bubbles out'], ['warm', 'warm it', 'warm', 'heat it'], ['probe', 'probe', 'how thick', 'check thickness'], ['labmode', 'lab mode', 'scan beaker', 'scan the mix'], ['auto', 'mix it for me', 'mix the recipe', 'mix example', 'make the mix'], ['recipe', 'next recipe', 'another recipe', 'change recipe'], ['spinneret', 'spinneret', 'spinning nozzle', 'twisted nozzle'],
   ['fire', 'fire', 'shoot it', 'shoot', 'test fire', 'take a shot'], ['compare', 'compare nozzles|cartridges|shooters', 'compare', 'which is best', 'which one is best'], ['wear', 'put on shooter', 'wear shooter', 'put shooter on', 'put it on', 'wear it', 'suit me up'], ['clean', 'clean up', 'cleanup', 'clean wall', 'clean'], ['cnoz', 'nozzle', 'nozzles'], ['ccart', 'cartridge', 'cartridges'], ['scan', 'scan room', 'scan the room', 'scan walls'],
@@ -45,9 +49,9 @@ export function parse(rest, raw = rest) {
   if (!best || tie || best.n == 1 && w.length > 8) return { id: 'huh' }; return { id: best.id, one: best.n == 1 && w.length > 2 };
 }
 // the one phrase in a short list that this sounds most like, or null if none is close or two are
-export function closest(heard, list) {
+export function closest(heard, list, max = .42) {
   const h = plain(heard).replace(/ /g, ''), L = list.map(t => { const p = plain(t).replace(/ /g, ''); return [near(h, p) / Math.max(h.length, p.length), t]; }).sort((a, b) => a[0] - b[0]);
-  return h.length > 3 && L[0] && L[0][0] <= .42 && (!L[1] || L[1][0] - L[0][0] >= .12) ? L[0][1] : null;
+  return h.length > 3 && L[0] && L[0][0] <= max && (!L[1] || L[1][0] - L[0][0] >= .12) ? L[0][1] : null;
 }
 // ---------- doing it ----------
 const pick = L => L[Math.random() * L.length | 0];
@@ -62,8 +66,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=36');
-      this.work = new Worker('ears/listen.js?v=36', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=37');
+      this.work = new Worker('ears/listen.js?v=37', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -88,6 +92,9 @@ export class Voice {
   run(o, raw) {
     const a = this.a, { W, S } = a, [id, arg] = o.id.split(':'), room = r => { if (W.mod != r) a.tap(r); }, inRoom = (r, b) => { if (W.mod != r) W.open(r); a.tap(b); };
     if (id != 'help' && id != 'more' && id != 'name' && id != 'huh') { const was = W.cards.hide(); if (was && id == 'never') return a.say('Closed.'); }
+    if (W.mod == 'suit') { // a few words mean something else in this room
+      const U = W.suit, L = U.stage == 'loom' && !U.st.woven; if (id == 'wear') return this.suit('swear', inRoom); if ((id == 'pause' || id == 'resume') && L) return U.paused == (id == 'pause') ? a.say(U.paused ? 'It is already paused.' : 'It is already weaving.') : a.tap('su:lpause');
+      if (id == 'undo') return U.st.undo.length ? a.tap('su:pundo') : a.say('Nothing to undo.'); }
     if (id == 'name' && !a.awake()) return a.say('I am asleep. Say, HELIX, wake up.'); if (id == 'hi' && !a.awake()) return a.say('Still here. Say, HELIX, wake up.');
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
     if (id == 'huh') return this.ask('I heard “' + raw.replace(/[.?!]+$/, '').slice(0, 60) + '”. I do not know that one. Try again, or say help.');
@@ -101,6 +108,7 @@ export class Voice {
     if (['fire', 'compare', 'wear', 'clean', 'cnoz', 'ccart', 'scan'].includes(id)) return inRoom('shoot', id);
     if (id == 'fstart') return inRoom('fab', id);
     if (id == 'pause' && W.fab.state != 'printing' && W.disc.toggle(false)) return; // nothing printing, so he means the music
+    if (id == 'suit') return this.suit(arg, inRoom); if (id == 'finish') return this.paint(+arg, raw, inRoom);
     if (id == 'pause' || id == 'resume') { const st = W.fab.state; if (st != (id == 'pause' ? 'printing' : 'paused')) return a.say(st == 'ready' ? 'It is already finished.' : id == 'pause' ? 'Nothing is printing right now.' : 'Nothing is paused.'); return inRoom('fab', 'fpause'); }
     if (id == 'fast' || id == 'real') return W.fab.fast == (id == 'fast') ? a.say(id == 'fast' ? 'That is as fast as it goes.' : 'Already in real time.') : inRoom('fab', 'fspeed');
     if (id == 'print?') return a.say(this.print());
@@ -119,6 +127,20 @@ export class Voice {
     if (id == 'help' || id == 'more') { W.setClear(false); return this.ask(id == 'help' ? W.cards.show() : W.cards.more()); } if (id == 'hi') return this.ask(pick(['Loud and clear.', 'I hear you.', 'At your service. Mostly.']));
     if (id == 'thanks') return a.say(pick(['Any time.', 'I know.', 'You are welcome.'])); if (id == 'never') return a.say('Forgotten.');
     if (id == 'deaf') { this.stop(); return a.say('Microphone off. Turn me back on from the page.'); }
+  }
+  // the suit maker: stations first, then what each one can do
+  suit(k, inRoom) {
+    const a = this.a, U = a.W.suit, st = U.st, first = 'Fit the plates first.';
+    if (k[0] == 's' && k != 'send' && k != 'save') return a.W.mod == 'suit' && U.stage == k.slice(1) && k != 'swear' ? a.say('You are already there.') : k == 'swear' && st.worn && U.stage == 'wear' ? a.say('It is already on.') : inRoom('suit', k);
+    const sw = ['graphite', 'ripstop', 'mesh'].indexOf(k); if (sw == 0 && a.W.mod == 'suit' && U.stage != 'fabric' && U.allOn) k = 'cw0'; else if (sw >= 0) { if (a.W.mod != 'suit') a.W.open('suit'); if (U.stage != 'fabric') U.go('fabric'); return a.tap('su:sw' + sw); }
+    if (k == 'send') return st.sw < 0 || !st.tested[st.sw] ? a.say('Test a fabric first.') : st.woven && U.stage != 'fabric' ? a.say('Your undersuit is already woven.') : inRoom('suit', 'su:send');
+    if (k[0] == 'w') return !st.yarn ? a.say('Test a fabric first, then send it to the loom.') : inRoom('suit', 'su:' + k);
+    if (k == 'refit') { if (!st.woven) return a.say('The undersuit comes first.'); if (U.stage != 'fit') U.go('fit'); return inRoom('suit', 'su:refit'); }
+    if (!U.allOn) return a.say(first); if (k == 'off') return st.worn ? inRoom('suit', 'su:wundo') : a.say('It is not on.'); return inRoom('suit', 'su:' + k);
+  }
+  paint(n, raw, inRoom) { // "paint the trim ice blue"
+    const a = this.a, U = a.W.suit, w = plain(raw); if (!U.allOn) return a.say('Fit the plates first, then I can paint them.'); if (a.W.mod != 'suit') a.W.open('suit'); if (U.stage != 'paint') U.go('paint');
+    const t = /\btrim\b/.test(w) ? 1 : /\b(fabric|undersuit)\b/.test(w) ? 2 : /\b(plates?|armou?r)\b/.test(w) ? 0 : U.target || 0; if (t != (U.target || 0)) a.tap('su:pa' + t); a.tap('su:pf' + n);
   }
   ask2() { this.ask('What should it say? Start with, note.'); }
   print() { const F = this.a.W.fab, j = F.job, q = this.a.S.queue.fab.length; return { idle: q ? q + (q > 1 ? ' pieces are' : ' piece is') + ' waiting to print.' : 'Nothing is printing.', printing: 'The ' + j?.name.toLowerCase() + ' is ' + Math.floor((j?.prog || 0) * 100) + ' percent done.', paused: 'The ' + j?.name.toLowerCase() + ' is paused at ' + Math.floor((j?.prog || 0) * 100) + ' percent.', ready: 'The ' + j?.name.toLowerCase() + ' is ready to grab.' }[F.state]; }
