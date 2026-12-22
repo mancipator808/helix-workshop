@@ -1,7 +1,7 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=35';
-import { Mesh, circle, ticks } from './shapes.js?v=35'; import { BOARD_H } from './hub.js?v=35'; import { BK, JR, STAGE } from './lab.js?v=35'; import { buildGear } from './gear.js?v=35'; import { HALF, HW, HD, KP, KS } from './kb.js?v=35'; import { PIECES } from './world.js?v=35'; import { KINDS } from './notes.js?v=35'; import { BW, BH } from './bp.js?v=35'; import { mfgBench, mfgRoom } from './mfgdraw.js?v=35'; import { suitRoom } from './suitdraw.js?v=35'; import { webLab } from './labdraw.js?v=35'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=35';
-import { discPlayer } from './discview.js?v=35';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=36';
+import { Mesh, circle, ticks } from './shapes.js?v=36'; import { BOARD_H } from './hub.js?v=36'; import { BK, JR, STAGE } from './lab.js?v=36'; import { buildGear } from './gear.js?v=36'; import { HALF, HW, HD, KP, KS } from './kb.js?v=36'; import { PIECES } from './world.js?v=36'; import { KINDS } from './notes.js?v=36'; import { BW, BH } from './bp.js?v=36'; import { mfgBench, mfgRoom } from './mfgdraw.js?v=36'; import { suitRoom } from './suitdraw.js?v=36'; import { webLab } from './labdraw.js?v=36'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=36';
+import { discPlayer } from './discview.js?v=36';
 export const BLUE = [.2, .58, 1]; const NOWV = [0, 0, 0, 0];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], HOT = [1, .63, .25], WHITE = [.95, .99, 1];
 export class Draw {
@@ -480,7 +480,8 @@ function workshop(D, W, S, who) { // who: 1 HELIX, 2 everything else, 3 both
   gl.depthMask(false); if (who & 2) { D.glow([dk.p[0], .006, dk.p[2]], qaxis([1, 0, 0], -Math.PI / 2), 1.1 * on, BLUE, .16); D.glow(add(dk.p, [0, -.002, 0]), dq, .3 * on, BLUE, .42); D.glow(add(dk.p, [0, .02, 0]), dq, .12 * on, ICE, .12);
   for (const h of S.hands) if (h.over && h.over.far && !h.hold && h.ray) { const c = h.over.c, n = 14; for (let i = 1; i < n; i++) { const p = mix(h.p, c, i / n); D.glow(p, D.facing(p), .004 + .003 * Math.sin(t * 8 - i), WHITE, .8 * Math.sin(i / n * 3.14)); } D.glow(c, D.facing(c), .035, WHITE, .5); }
   for (const b of W.stashed) { const k = cl((b.st.t - .35) / .4), p = W.slot(b); D.glow(p, D.facing(p), .05 * k, b == W.helix ? RED : ICE, .55 + b.hot * .4 + .1 * Math.sin(t * 3 + b.st.n)); D.glow(p, D.facing(p), .016 * k, WHITE, 1); }
-  if (B > 1.6 && W.strip) for (const b of W.btnsNow) if (b.panel == null) tile(D, W, S, b, ease2((B - 1.6 - b.i * .12) / .4));
+  W.cards?.draw(D);
+  if (B > 1.6 && W.strip && !W.cards?.on) for (const b of W.btnsNow) if (b.panel == null) tile(D, W, S, b, ease2((B - 1.6 - b.i * .12) / .4));
   const lab = S.hands.map(h => h.hold || h.over && h.over.o).find(o => o && !o.label && o != dk && !W.mfg.duo?.open); if (lab && B > 3 && !(lab.kind && !lab.st)) { const c = lab.st ? add(lab.p, [0, .045, 0]) : lab.d ? add(W.pose(lab).p, qrot(W.pose(lab).q, mul(add(lab.d.c, [0, .045, 0]), W.pose(lab).s))) : add(lab.p, [0, Math.max(.04, (lab == h ? .2 : .155) * lab.s), 0]); const a = lab.by && lab.by.length > 1 ? Math.round(lab.s * 100) + '%' : lab.name + (lab.st ? ' (away)' : ''); D.card(D.text('l' + a, [a], { size: 48, weight: 600, color: '#f2fbff', bg: 'rgba(6,18,26,.82)', edge: 'rgba(143,230,255,.6)' }), c, D.facing(c), .022, 1, 1); }
   }
   if (who & 1 && S.say && S.sayA > 0) { const T = sayTex(D, S.say.join(' ')), ch = T.h * .3 / 900, c = add(h.p, [0, .215 * h.s + ch / 2 + .04, 0]); D.card(T, c, D.facing(c), ch, S.sayA, cl((D.t - D.sayT0) / .4)); }
