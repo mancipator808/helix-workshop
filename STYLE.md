@@ -36,7 +36,7 @@ The workshop should feel clean, precise and cinematic. Everything is a floating 
 
 This room is the model for where the others can go. It has no panels.
 
-- The piece stands at about six times life size, in dark metal under strip lights, with thin ice seams. It should fill your view.
+- The piece floats over the hologram pad at a size you can hold, about life size, in dark metal under strip lights with thin ice seams. You can make it bigger, but it never starts that way.
 - A readout is a number, a hairline and a small uppercase name, tied to the part it describes by a thin leader. No box behind it.
 - Controls appear only around the part you're reaching for, and everything else dims. They leave when you do.
 - Hands do the big things: pull apart to open, one hand to turn, throw to send. Light runs from your pinch to what it's moving.
