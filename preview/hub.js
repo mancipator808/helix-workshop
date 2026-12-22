@@ -1,7 +1,7 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=24';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=25';
 export const BOARD_H = .42; // board height in meters
-export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker', 1], ['fab', 'Fabricator', 1]];
+export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker', 1], ['fab', 'Fabricator']];
 export class Hub {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.notes = []; this.queue = { fab: [], suit: [] }; this.go = [0, 1, 2, 3].map(i => ({ id: null, label: 'Go', i, panel: i, hot: 0, press: 0, wait: 0 })); this.items = ROOMS.map(([id, name, locked], i) => ({ name, kind: 'room', id, i, locked: !!locked, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 })); this.want = null; }
   spot(b) { const W = this.W, a = (b.i - (ROOMS.length - 1) / 2) * .52; return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * .42, .2, -Math.cos(a) * .26 + .05])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a * .7)) }; }
