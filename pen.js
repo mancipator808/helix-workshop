@@ -1,5 +1,5 @@
 // The glass pen: sketch mode puts a clear pen in your right hand. Pinch to draw in the air; rough lines and circles snap clean and show their size. Touch the tip to a sticky note to write on it.
-import { add, sub, mul, dot, len, norm, cross, qrot, qinv } from './math.js?v=44';
+import { add, sub, mul, dot, len, norm, cross, qrot, qinv } from './math.js?v=45';
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000);
 export class Pen {
   constructor(emit) { this.emit = emit; this.on = false; this.k = 0; this.lines = []; this.cur = null; this.tip = null; this.dir = [0, -1, 0]; this.ink = 0; this.rev = 0; try { this.lines = JSON.parse(localStorage.sketch || '[]').map(l => ({ ...l, rev: 1 })); } catch {} }
@@ -16,6 +16,7 @@ export class Pen {
     // the other hand pinching a line rubs it out
     const L = bones[0]; if (this.on && L && inp[0].ok && inp[0].pinch && !this.was0) { const p = this.toLocal(dock, mul(add(L[3][1], L[8][1]), .5)); let best = null, bd = .025; for (const l of this.lines) for (const q of l.pts) { const d = len(sub(q, p)); if (d < bd) { bd = d; best = l; } } if (best) { this.lines = this.lines.filter(x => x != best); this.rev++; this.keep(); this.emit('erase'); } } this.was0 = !!(inp[0].ok && inp[0].pinch);
   }
+  near(dock, w) { const p = this.toLocal(dock, w); return this.lines.some(l => l.pts.some(q => len(sub(q, p)) < .04)); } // is this hand reaching for a line to rub out?
   end() { const c = this.cur; if (!c) return; this.cur = null; if (c.pts.length < 3) return; this.snap(c); this.lines.push(c); c.rev = 1; this.rev++; this.keep(); this.emit(c.kind == 'free' ? 'free' : 'snap', c); }
   undo() { if (!this.lines.length) return false; this.lines.pop(); this.rev++; this.keep(); return true; }
   clear() { const n = this.lines.length; this.lines = []; this.rev++; this.keep(); return n; }

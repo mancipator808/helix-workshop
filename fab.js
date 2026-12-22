@@ -1,6 +1,6 @@
 // The Fabricator: pieces sent from Manufacturing print here, layer by layer, under three arms on a halo ring.
 // The print is simulated. The headset can't talk to the real printer, so times and layers are estimates from the piece's size.
-import { add, sub, len, mul, qid, qmul, qaxis, qrot, qinv } from './math.js?v=44';
+import { add, sub, len, mul, qid, qmul, qaxis, qrot, qinv } from './math.js?v=45';
 const LAYER = .2; // mm per layer, shown on the job panel
 export class Fab {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.queue = null; this.items = []; this.box = {}; this.fast = true; this.shelf = []; // finished parts moved off the bed to make room
@@ -23,11 +23,14 @@ export class Fab {
   sync() { this.items = this.job && this.job.prog >= 1 ? [this.part()] : []; }
   part() { if (this.held && this.held.piece == this.job.piece) return this.held; const b = this.bed; return this.held = { name: this.job.name, kind: 'print', piece: this.job.piece, i: 0, p: add(b.p, [0, .03, 0]), q: b.q, s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 }; }
   // parts thrown here from Manufacturing print one after another. A finished one makes room, and comes back to the bed once it's empty
-  auto(dt) { const Q = this.queue?.fab || [], i = Q.findIndex(x => x.auto), b = this.held; if (this.state == 'ready') { this.doneT = (this.doneT || 0) + dt; if (i < 0 || this.doneT < 3 || b && (b.by.length || b.free)) return; this.shelf.push(this.job); this.job = this.held = null; } else this.doneT = 0; if (this.job) return; if (i >= 0) { Q.unshift(...Q.splice(i, 1)); this.start(); } else if (this.shelf.length) { this.job = this.shelf.pop(); this.keep(); this.sync(); } }
-  start() { if (this.job && this.job.prog < 1) return 'busy'; if (this.job && this.job.prog >= 1) return 'full'; const Q = this.queue?.fab; if (!Q || !Q.length) return 'empty'; const n = Q.shift(); this.job = { piece: n.piece, name: n.name, prog: 0, paused: false, min: this.est(n.piece), at: Date.now() }; this.keep(); this.sync(); this.emit('start', this.job); return 'ok'; }
+  auto(dt) { const Q = this.queue?.fab || [], i = Q.findIndex(x => x.auto), b = this.held; if (this.state == 'ready') { this.doneT = (this.doneT || 0) + dt; if (i < 0 || this.doneT < 3 || b && b.by.length) return; this.stow(); } else this.doneT = 0; if (this.job) return; if (i >= 0) { Q.unshift(...Q.splice(i, 1)); this.start(); } else if (this.shelf.length) { this.job = this.shelf.pop(); this.keep(); this.sync(); } }
+  stow() { this.shelf.push(this.job); this.job = this.held = null; }
+  // a finished part you've moved off the bed isn't in the way, so the next one can start
+  start() { if (this.job && this.job.prog < 1) return 'busy'; const Q = this.queue?.fab, aside = this.held && this.held.free && !this.held.by.length; if (this.job && !aside) return 'full'; if (!Q || !Q.length) return 'empty'; if (this.job) this.stow(); const n = Q.shift(); this.job = { piece: n.piece, name: n.name, prog: 0, paused: false, min: this.est(n.piece), at: Date.now() }; this.keep(); this.sync(); this.emit('start', this.job); return 'ok'; }
   act(id) { if (id == 'fstart') return this.start(); if (id == 'fpause') { if (this.state != 'printing' && this.state != 'paused') return 'none'; this.job.paused = !this.job.paused; this.keep(); return this.job.paused ? 'paused' : 'resumed'; }
     if (id == 'fspeed') { this.fast = !this.fast; this.keep(); return this.fast ? 'fast' : 'real'; }
-    if (id == 'fsend') { if (this.state != 'ready') return 'none'; for (const h of [...(this.held?.by || [])]) this.W.drop(h, true); const j = this.job; this.job = null; this.held = null; this.keep(); this.sync(); this.emit('send', j); return 'sent'; } }
+    if (id == 'fsend') { if (this.state != 'ready') return 'none'; if (this.job.piece.includes('/')) return 'part'; // the suit maker fits whole pieces, so a single part would wait there for ever
+      for (const h of [...(this.held?.by || [])]) this.W.drop(h, true); const j = this.job; this.job = null; this.held = null; this.keep(); this.sync(); this.emit('send', j); return 'sent'; } }
   tidy() { for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); b.free = false; } }
   rest(b) { b.rest = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; }
   // how far a point is from the finished part's surface box, so pinching anywhere on it counts, not just its middle

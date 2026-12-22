@@ -1,6 +1,6 @@
 // The Suit maker: fabric is tested in a glass chamber, the loom weaves an undersuit onto a body form, four arms fit the plates and paint them, then the suit goes on you.
 // It is all a preview. Test numbers are placeholders, and the Quest only tracks your head and hands, so the form is sized from your head height.
-import { cl, add, sub, mul, len, norm, dot, qinv, qrot, qmul, qaxis } from './math.js?v=44';
+import { cl, add, sub, mul, len, norm, dot, qinv, qrot, qmul, qaxis } from './math.js?v=45';
 export const STAGES = [['fabric', 'Fabric test'], ['loom', 'Loom'], ['fit', 'Plate fitting'], ['paint', 'Paint booth'], ['wear', 'Suit swap']];
 // three swatches and what the chamber "measures": stretch %, heat °C, rain shed %, thousands of rubs. Placeholders until a real swatch is tested
 export const SWATCH = [{ id: 'graphite', name: 'Graphite knit', sub: 'NYLON / ELASTANE', col: [.15, .17, .2], hex: '#2c333c', r: [38, 180, 92, 20] },
@@ -33,7 +33,7 @@ export class Suit {
   get on() { return this.st.plates.filter(Boolean).length; }
   get allOn() { return this.on == PLATES.length; }
   get hubSub() { const S = this.st; return S.worn ? 'Wearing ' + S.name : !S.yarn ? 'Fabric test next' : !S.woven ? 'Loom ' + Math.round(S.loom * 100) + '%' : !this.allOn ? 'Plates ' + this.on + ' of 9' : 'Ready to suit up'; }
-  open(id) { return id == 'fabric' || id == 'loom' && !!this.st.yarn || id == 'fit' && this.st.woven || (id == 'paint' || id == 'wear') && this.allOn; }
+  open(id) { return id == 'fabric' || id == 'loom' && !!this.st.yarn || id == 'fit' && this.st.woven || (id == 'paint' || id == 'wear') && this.st.woven && this.allOn; }
   // where things sit: the form stands over the dock, facing you
   get base() { const d = this.W.dock; return { p: add(d.p, qrot(d.q, [0, .07, -.05])), q: d.q }; }
   rat(v) { const b = this.base; return add(b.p, qrot(b.q, v)); }
@@ -71,15 +71,15 @@ export class Suit {
   spray(to, name) { const S = this.st; if (this.job) S.fin = this.job.to.slice(); this.job = { from: S.fin.slice(), to: to.slice(), t: 0 }; S.undo = [...S.undo, S.fin.slice()].slice(-8); if (name) S.name = name; this.keep(); }
   act(id) { const S = this.st, n = +id.slice(-1); this.poke = { id, t: 0 };
     if (['sfabric', 'sloom', 'sfit', 'spaint', 'swear'].includes(id)) { const r = this.go(id.slice(1)); if (id == 'swear' && r == 'same' && !S.worn) { this.wearT = 0; return 'again'; } return r; }
-    if (id == 'snew') { this.st = { ...fresh(), def: S.def, fin: S.def[1].slice(), name: S.def[0] }; this.test = { i: -1, t: 0 }; this.job = null; this.carry = this.reach = null; this.stageT = 0; this.keep(); this.emit('new'); return 'ok'; }
+    if (id == 'snew') { this.st = { ...fresh(), def: S.def, fin: S.def[1].slice(), name: S.def[0] }; this.test = { i: -1, t: 0 }; this.job = null; this.carry = this.reach = this.refit = null; this.paused = false; this.stageT = 0; this.keep(); this.emit('new'); return 'ok'; }
     if (!id.startsWith('su:')) return; const k = id.slice(3, -1);
     if (k == 'sw') { if (S.sw == n && this.test.i < 4) return 'same'; S.sw = n; this.test = { i: 0, t: 0 }; this.keep(); this.emit('swatch', n); return 'ok'; }
-    if (id == 'su:send') { if (S.sw < 0 || !S.tested[S.sw]) return 'none'; S.yarn = SWATCH[S.sw].id; S.woven = false; S.loom = 0; this.keep(); this.emit('yarn', S.sw); this.go('loom'); return 'ok'; }
+    if (id == 'su:send') { if (S.sw < 0 || !S.tested[S.sw]) return 'none'; S.yarn = SWATCH[S.sw].id; S.woven = S.worn = false; S.loom = 0; this.paused = false; this.keep(); this.emit('yarn', S.sw); this.go('loom'); return 'ok'; }
     if (k == 'wv') { S.weave = n; this.keep(); this.emit('weave', n); return 'ok'; }
     if (id == 'su:lpause') { if (S.woven) return 'none'; this.paused = !this.paused; this.emit(this.paused ? 'paused' : 'resumed'); return 'ok'; }
     if (id == 'su:lsend') { if (!S.woven) return 'none'; this.go('fit'); return 'ok'; }
     if (k == 'cw') { if (!this.allOn) return 'none'; this.spray(SUITS[n][2], SUITS[n][0]); this.emit('colourway', n); return 'ok'; }
-    if (id == 'su:refit') { this.refit = S.plates.slice(); S.plates = PLATES.map(() => 0); S.worn = false; this.fitT = 0; this.keep(); this.emit('refit'); return 'ok'; }
+    if (id == 'su:refit') { this.refit = S.plates.map((x, i) => x || this.refit?.[i] || 0); S.plates = PLATES.map(() => 0); S.worn = false; this.fitT = 0; this.keep(); this.emit('refit'); return 'ok'; }
     if (id == 'su:next') return this.go('paint');
     if (k == 'pa') { this.target = n; this.emit('target', n); return 'ok'; }
     if (k == 'pf') { const to = (this.job ? this.job.to : S.fin).slice(); to[this.target || 0] = n; this.spray(to); this.emit('spray', { target: this.target || 0, fin: n }); return 'ok'; }
@@ -108,7 +108,7 @@ export class Suit {
     for (const [j, s] of [[0, 1], [1, -1]]) { const T = mirror && hs.length ? (hs.length == 2 ? hs[j] : hs[0][0] * s > 0 ? hs[0] : null) : null, want = T ? ik(s, T) : restArm(s), P = this.pose[j], k = e(T ? 14 : 4); for (const n of ['el', 'wr']) P[n] = add(P[n], mul(sub(want[n], P[n]), k)); }
     // handing a printed part to an arm: hold it out near the form and the nearest arm comes to take it
     const held = this.trayOn && !this.carry && this.items.find(b => b.by.length), c = this.rat([0, 0, 0]);
-    if (held) { const d = sub(held.p, c), r = Math.hypot(d[0], d[2]), y = d[1], k = this.slotFor(held.piece), off = len(sub(held.p, this.traySpot(held.i))) > .06, ok = r < .24 && off && y > .05 && y < this.ring.y + .06 && k >= 0; if (ok) { if (!this.reach || this.reach.b != held) { const arm = this.arms.map((a, i) => [i, len(sub(a.tip || c, held.p))]).sort((a, b) => a[1] - b[1])[0][0]; this.reach = { b: held, arm, t: 0 }; this.emit('reach', held); } } else if (this.reach) this.reach = null; if (!ok && k < 0 && r < .24 && off && !this.full) { this.full = 1; this.emit('full', held); } } else this.reach = null;
+    if (held) { const d = sub(held.p, c), r = Math.hypot(d[0], d[2]), y = d[1], k = this.slotFor(held.piece), off = len(sub(held.p, this.traySpot(held.i))) > .06, ok = r < .24 && off && y > .05 && y < this.ring.y + .06 && k >= 0; if (ok) { if (!this.reach || this.reach.b != held) { const arm = this.arms.map((a, i) => [i, len(sub(a.tip || c, held.p))]).sort((a, b) => a[1] - b[1])[0][0]; this.reach = { b: held, arm, t: 0 }; this.emit('reach', held); } } else if (this.reach) this.reach = null; if (!ok && k < 0 && r < .24 && off && !this.full) { this.full = 1; this.emit('full', held); } } else { this.reach = null; this.full = 0; }
     if (this.reach) { const R = this.reach, a = this.arms[R.arm]; if (a.tip && len(sub(a.tip, R.b.p)) < .03) R.t += dt; if (R.t > .3) { const b = R.b, k = this.slotFor(b.piece); for (const h of [...b.by]) W.drop(h, true); const Q = this.queue.suit, i = Q.indexOf(b.src); if (i >= 0) Q.splice(i, 1); S.plates[k] = 0; this.carry = { b, piece: b.piece, k, arm: R.arm, t: 0, p0: b.p, q0: b.q, s0: this.size(b) }; this.reach = null; this.full = 0; this.sync(); this.keep(); this.emit('took', { name: b.name, slot: PLATES[k][1], k }); } }
     if (this.carry) { const C = this.carry; C.t += dt / 1.4; if (C.t >= 1) { S.plates[C.k] = C.piece; this.carry = null; this.keep(); this.emit('placed', [C.k]); if (this.allOn && st == 'fit') this.emit('fitted'); } }
     for (const b of this.tray) if (!b.by.length && (!this.carry || this.carry.b != b)) { const s = this.traySpot(b.i); b.p = add(b.p, mul(sub(add(s, [0, .004 * Math.sin(this.t * 1.3 + b.i), 0]), b.p), e(6))); b.q = this.base.q; }

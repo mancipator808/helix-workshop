@@ -66,8 +66,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=44');
-      this.work = new Worker('ears/listen.js?v=44', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=45');
+      this.work = new Worker('ears/listen.js?v=45', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -90,7 +90,7 @@ export class Voice {
   // asks again and listens without his name for a few seconds
   ask(line) { this.a.say(line); this.until = performance.now() + 9000 + line.length * 60; this.work?.postMessage({ open: true }); }
   run(o, raw) {
-    const a = this.a, { W, S } = a, [id, arg] = o.id.split(':'), room = r => { if (W.mod != r) a.tap(r); }, inRoom = (r, b) => { if (W.mod != r) W.open(r); a.tap(b); };
+    const a = this.a, { W, S } = a, [id, arg] = o.id.split(':'), show = () => { if (W.out) W.setClear(false); }, room = r => { show(); if (W.mod != r) a.tap(r); }, inRoom = (r, b) => { show(); if (W.mod != r) W.open(r); a.tap(b); };
     if (id != 'help' && id != 'more' && id != 'name' && id != 'huh') { const was = W.cards.hide(); if (was && id == 'never') return a.say('Closed.'); }
     if (W.mod == 'suit') { // a few words mean something else in this room
       const U = W.suit, L = U.stage == 'loom' && !U.st.woven; if (id == 'wear') return this.suit('swear', inRoom); if ((id == 'pause' || id == 'resume') && L) return U.paused == (id == 'pause') ? a.say(U.paused ? 'It is already paused.' : 'It is already weaving.') : a.tap('su:lpause');
@@ -99,9 +99,14 @@ export class Voice {
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
     if (id == 'huh') return this.ask('I heard “' + raw.replace(/[.?!]+$/, '').slice(0, 60) + '”. I do not know that one. Try again, or say help.');
     if (id == 'note') return o.text ? (a.note(o.text), a.say('Noted. ' + o.text + '.')) : this.ask2();
-    if (id == 'go') return W.mod == arg ? a.say('You are already there.') : room(arg);
+    if (id == 'go') return W.mod == arg && !W.out ? a.say('You are already there.') : room(arg);
+    if (id == 'piece' || id == 'apart' || id == 'together') show();
+    if (id == 'undo' && W.mod != 'lab') return S.pen.lines.length || S.inkLast == 'note' ? a.tap('pundo') : a.say('Nothing to undo in here.');
+    if (W.mod == 'shoot' && o.id == 'suit:off') return W.gun.worn < 0 ? a.say('You are not wearing it.') : a.tap('wear');
+    if (id == 'wear' && W.mod == 'shoot' && W.gun.worn >= 0) return a.say('You are already wearing it.');
     if (id == 'piece') { if (W.mod != 'mask') W.open('mask'); return W.project == arg ? a.say('Already on the bench.') : W.setProject(arg) && W.emit('project', arg); }
     if (id == 'apart' || id == 'together') { if (W.mod != 'mask') W.open('mask'); const want = id == 'apart' ? 1 : 0; return !!W.exT == !!want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('pull'); }
+    if (id == 'size' && W.mod == 'mask' && /\b(real|actual|life|true)\b/.test(plain(raw)) && Math.abs(W.mfg.sizeTo - 1) < .02) return a.say('It is already real size.');
     if (['fit', 'stress', 'vers', 'send'].includes(id)) return inRoom('mask', id); if (id == 'size' || id == 'tofab' || id == 'tosuit') return inRoom('mask', id);
     if (id == 'spinneret') { if (W.mod != 'shoot') W.open('shoot'); return W.gun.fit(W.gun.noz.find(n => n.id == 'Spinneret')); }
     if (['check', 'example', 'undo', 'emptya', 'emptyb', 'dose', 'stir', 'spin', 'warm', 'probe', 'labmode', 'auto', 'recipe'].includes(id)) return inRoom('lab', id);
@@ -112,7 +117,8 @@ export class Voice {
     if (id == 'pause' || id == 'resume') { const st = W.fab.state; if (st != (id == 'pause' ? 'printing' : 'paused')) return a.say(st == 'ready' ? 'It is already finished.' : id == 'pause' ? 'Nothing is printing right now.' : 'Nothing is paused.'); return inRoom('fab', 'fpause'); }
     if (id == 'fast' || id == 'real') return W.fab.fast == (id == 'fast') ? a.say(id == 'fast' ? 'That is as fast as it goes.' : 'Already in real time.') : inRoom('fab', 'fspeed');
     if (id == 'print?') return a.say(this.print());
-    if (id == 'keys' || id == 'practice' || id == 'hands' || id == 'pundo' || id == 'reset' || id == 'back') return a.tap(id);
+    if (id == 'keys') { const off = /\b(away|off|down|stop|close|done|hide)\b/.test(plain(raw)); return S.kb.open == !off ? a.say(off ? 'The keyboard is already away.' : 'The keyboard is already open.') : a.tap('keys'); }
+    if (id == 'practice' || id == 'hands' || id == 'pundo' || id == 'reset' || id == 'back') return a.tap(id);
     if (id == 'music') return arg == 'next' ? W.disc.next() : W.disc.toggle(arg == '1') || a.say(arg == '1' ? 'It is already playing.' : 'Nothing is playing.');
     if (id == 'pen') { const off = /\b(away|off|down|stop|close|done)\b/.test(plain(raw)); return S.pen.on == !off ? a.say(off ? 'The pen is already away.' : 'You are holding it.') : a.tap('pen'); }
     if (id == 'bp') { const off = /\b(away|roll|close|store|down)\b/.test(plain(raw)); return off == S.bp.open < 0 ? a.say(off ? 'No blueprint is open.' : 'One is already open.') : a.tap('bp'); }
@@ -139,7 +145,7 @@ export class Voice {
     if (!U.allOn) return a.say(first); if (k == 'off') return st.worn ? inRoom('suit', 'su:wundo') : a.say('It is not on.'); return inRoom('suit', 'su:' + k);
   }
   paint(n, raw, inRoom) { // "paint the trim ice blue"
-    const a = this.a, U = a.W.suit, w = plain(raw); if (!U.allOn) return a.say('Fit the plates first, then I can paint them.'); if (a.W.mod != 'suit') a.W.open('suit'); if (U.stage != 'paint') U.go('paint');
+    const a = this.a, U = a.W.suit, w = plain(raw); if (!U.open('paint')) return a.say(U.allOn ? 'Weave the new undersuit first, then I can paint.' : 'Fit the plates first, then I can paint them.'); if (a.W.mod != 'suit') a.W.open('suit'); if (U.stage != 'paint') U.go('paint');
     const t = /\btrim\b/.test(w) ? 1 : /\b(fabric|undersuit)\b/.test(w) ? 2 : /\b(plates?|armou?r)\b/.test(w) ? 0 : U.target || 0; if (t != (U.target || 0)) a.tap('su:pa' + t); a.tap('su:pf' + n);
   }
   ask2() { this.ask('What should it say? Start with, note.'); }
