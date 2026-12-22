@@ -1,7 +1,7 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=44';
-import { Lab } from './lab.js?v=44'; import { TOOLS } from './station.js?v=44'; import { Hub } from './hub.js?v=44'; import { Disc } from './disc.js?v=44'; import { Fab } from './fab.js?v=44'; import { Suit } from './suit.js?v=44'; import { buildGauntlet, buildChest } from './pieces.js?v=44';
-export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Mfg, SPOT } from './mfg.js?v=44'; import { Shooter } from './shooter.js?v=44';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=45';
+import { Lab } from './lab.js?v=45'; import { TOOLS } from './station.js?v=45'; import { Hub } from './hub.js?v=45'; import { Disc } from './disc.js?v=45'; import { Fab } from './fab.js?v=45'; import { Suit } from './suit.js?v=45'; import { buildGauntlet, buildChest } from './pieces.js?v=45';
+export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Mfg, SPOT } from './mfg.js?v=45'; import { Shooter } from './shooter.js?v=45';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -65,7 +65,7 @@ export class World {
     this.cur = { d, k: 0, out: this.out }; this.emit('curtain', this.dock);
   }
   // carry the whole workshop, just as you left it, to where you are now
-  summon(head, yaw) { if (this.locked) return false; const v = sub(this.dock.p, head), f = [-Math.sin(yaw), 0, -Math.cos(yaw)], l = Math.hypot(v[0], v[2]); if (l < 1.2 && (v[0] * f[0] + v[2] * f[2]) / (l || 1) > .6) return false; const q = qaxis([0, 1, 0], yaw), to = add([head[0], Math.max(.55, head[1] - .5), head[2]], mul(f, .56)), from = this.dock.p, dq = qmul(q, qinv(this.dock.q)); for (const b of [this.mask, this.helix, ...this.parts, this.dock, ...this.lab.items, ...this.gun.items]) { b.p = add(to, qrot(dq, sub(b.p, from))); b.q = qnorm(qmul(dq, b.q)); b.v = [0, 0, 0]; b.w = [0, 0, 0]; } this.yaw = yaw; return true; }
+  summon(head, yaw) { if (this.locked) return false; const v = sub(this.dock.p, head), f = [-Math.sin(yaw), 0, -Math.cos(yaw)], l = Math.hypot(v[0], v[2]); if (l < 1.2 && (v[0] * f[0] + v[2] * f[2]) / (l || 1) > .6) return false; const q = qaxis([0, 1, 0], yaw), to = add([head[0], Math.max(.55, head[1] - .5), head[2]], mul(f, .56)), from = this.dock.p, dq = qmul(q, qinv(this.dock.q)); for (const b of [this.mask, this.helix, ...this.parts, this.dock, ...this.lab.items, ...this.gun.items, ...this.fab.items]) { b.p = add(to, qrot(dq, sub(b.p, from))); b.q = qnorm(qmul(dq, b.q)); b.v = [0, 0, 0]; b.w = [0, 0, 0]; } this.yaw = yaw; return true; }
   helixSpot() { return add(this.dock.p, qrot(this.dock.q, this.mod == 'mask' ? SPOT.helix : [1.12, .44, -.58])); } // set back to the right of the boards, out of reach. HELIX can't be grabbed
   reset(now) { this.mfg.close(); if (this.bench && !now) { this.clearT = 0; this.out = false; this.cur = null; this.bring(); this.helix.glide = true; if (this.helix.s != 1) this.helix.grow = 1; this.bench.tidy(); return; } if (now) this.mod = 'mask'; this.exT = 0; this.clearT = 0; this.out = false; this.cur = null; this.bring(); this.helix.glide = true; this.helix.v = [0, 0, 0]; this.helix.w = [0, 0, 0]; if (this.helix.s != 1) this.helix.grow = 1; if (now) { this.clear = 0; for (const b of [this.mask, this.helix, ...this.parts]) if (b.grow) { b.s = b.grow; b.grow = 0; } } for (const h of this.hands) if (h.hold) this.drop(h, true); for (const p of this.parts) if (p.loose) this.goHome(p); this.mask.docked = true; this.mask.v = [0, 0, 0]; this.mask.w = [0, 0, 0]; if (now) this.mfg.enter(); }
   seat() { return this.mfg.seat(qmul(this.dock.q, qaxis([0, 1, 0], this.mfg.yaw(.38 * Math.sin(this.sway || 0))))); }
@@ -90,7 +90,7 @@ export class World {
     if (this.ex < .5 && !near) aim(this.mask, this.mask.p, .1 * this.mask.s); if (big && !best) { a = .3; aim(this.mask, this.mask.p, .1 * this.mask.s); } if (!this.locked) aim(this.dock, this.dock.p, .08); return best;
   }
   get strip() { return this.mod == 'mask' ? this.desk : !this.known || this.mod == 'lab'; } // the row of buttons under the dock goes once you know the palm menu, except the web lab's tools
-  get live() { const L = !this.strip || this.paused ? [] : this.btnsNow; return [...(this.cards ? this.cards.mix(L) : L), ...(this.paused ? [] : this.mfg.btns), ...(this.menu >= 0 && this.menuA > .6 ? this.tilesNow : [])]; }
+  get live() { const L = this.paused ? [] : this.strip ? this.btnsNow : this.btnsNow.filter(b => b.panel != null); /* buttons drawn on a panel or board always work */ return [...(this.cards ? this.cards.mix(L) : L), ...(this.paused ? [] : this.mfg.btns), ...(this.menu >= 0 && this.menuA > .6 ? this.tilesNow : [])]; }
   grab(h, k) {
     if (k.btn) { this.tap(k.o); return; } let b = k.o; const o2 = this.hands[1 - h.id], part = x => x.d && !x.loose, whole = !k.far && !this.mask.st; h.gt = this.t; h.att = part(b);
     if (this.mfg.big && part(b) && !k.far && o2?.hold == this.mask) b = this.mask;
@@ -102,7 +102,7 @@ export class World {
   }
   drop(h, quiet) {
     const b = h.hold, pk = h.pk || [0, 0, 0]; h.undo = null; h.hold = null; b.by = b.by.filter(x => x != h); b.two = null; if (b.by.length) { b.by[0].lp = b.by[0].p; b.by[0].lq = b.by[0].q; return; } b.far = false; if (b.rail) return; if (b == this.mask && this.mod == 'mask' && !this.practice) { /* it always settles back over the pad */ this.last = len(pk); b.docked = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; if (!quiet) this.emit(this.mfg.big ? 'turned' : 'dock', b); return; }
-    const sp = len(b.v); if (sp < .14) b.v = [0, 0, 0]; else if (sp > 2.6) b.v = mul(b.v, 2.6 / sp); if (len(b.w) < .5) b.w = [0, 0, 0]; if (quiet) return; this.last = len(pk); if (b.d && this.mfg.flick(b, pk)) return; if (this.locked && this.last > HARD && b != this.dock && b.kind != 'goo') { this.keep(b); return; }
+    const sp = len(b.v); if (sp < .14) b.v = [0, 0, 0]; else if (sp > 2.6) b.v = mul(b.v, 2.6 / sp); if (len(b.w) < .5) b.w = [0, 0, 0]; if (quiet) return; this.last = len(pk); if (b.d && !this.practice && this.mfg.flick(b, pk)) return; if (this.locked && this.last > HARD && b != this.dock && !['goo', 'sleeve', 'print'].includes(b.kind)) { this.keep(b); return; }
     if (b.kind && this.bench.drop(b, this.last, HARD, h)) return; if (b.rest) return; if (b.d && this.mod == 'mask' && this.last > HARD && !this.practice) { this.goHome(b); this.emit('kept', b); return; } /* a part thrown anywhere else goes back to its place */ if (this.last > HARD && b != this.dock) { this.toss(b, pk); return; }
     if (b.d && !this.mask.st) { const w = this.home(b); if (len(sub(add(b.p, qrot(b.q, mul(b.d.c, b.s))), this.mfg.center({ ...b, loose: false }))) < .055 * Math.max(1, w.s * .5) && sp < .8) { this.goHome(b); this.emit('click', b); return; } }
     if (b == this.mask && sp < .6) { const d = this.seat(); if (len(sub(b.p, d.p)) < .11) { b.docked = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; this.emit('dock', b); return; } }

@@ -1,7 +1,7 @@
 // The web lab: jars on a shelf, two beakers on the dock, pouring, and pulling a strand to see how it behaves.
-import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix } from './math.js?v=44';
-import { R, fresh, addTo, pour, react, look, pct, mM, setIn, thick, test, snap, SET, POLY, STAGE } from './chem.js?v=44';
-import { Station } from './station.js?v=44'; export { STAGE };
+import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix } from './math.js?v=45';
+import { R, fresh, addTo, pour, react, look, pct, mM, setIn, thick, test, snap, SET, POLY, STAGE } from './chem.js?v=45';
+import { Station } from './station.js?v=45'; export { STAGE };
 // id, label, color, how see-through, fastest pour per second
 export const JARS = [['h2o', 'Water', [.55, .8, .95], .3, 22], ['algp', 'Alginate', [.86, .78, .6], .95, 1.1], ['guar', 'Guar gum', [.93, .9, .8], .95, .5], ['pva', 'PVA 4%', [.7, .86, .95], .35, 16], ['pvas', 'PVA 10%', [.62, .82, .95], .45, 14], ['glue', 'School glue', [.97, .97, .95], .97, 10],
   ['lact', 'Calcium lactate', [.96, .96, 1], .95, 1.6], ['cacl', 'Calcium chloride', [.72, .95, .9], .35, 12], ['bor', 'Borax', [.8, .8, 1], .35, 12], ['ace', 'Vinegar', [.95, .85, .55], .4, 14], ['gly', 'Glycerin', [1, .93, .8], .4, 9], ['lat', 'Latex', [1, .96, .86], .97, 10]];
@@ -50,7 +50,7 @@ export class Lab {
     for (const b of this.items) { if (b.kind == 'goo') continue; if (b.rest && !b.by.length && !b.st && !b.auto) { const s = this.spot(b); b.p = mix(b.p, s.p, e(10)); b.q = qmix(b.q, s.q, e(10)); }
       if (b.away) { b.away -= dt; b.s = cl(b.away / .5, .01); if (b.away <= 0) { this.rest(b); const s = this.spot(b); b.p = s.p; b.q = s.q; b.s = .01; b.grow = 1; } }
       // liquid leans against the way the glass is being pushed
-      const v = b.pv ? mul(sub(b.p, b.pv), dt > 0 ? 1 / dt : 0) : [0, 0, 0]; b.vs = b.vs || v; const ac = dt > 0 ? mul(sub(v, b.vs), 1) : [0, 0, 0]; b.vs = v; b.pv = b.p; b.sv = add(b.sv, add(mul(b.sl, -dt * 130), mul([ac[0], 0, ac[2]], -1.1))); b.sv = mul(b.sv, Math.exp(-dt * 5)); b.sl = add(b.sl, mul(b.sv, dt)); const m = len(b.sl); if (m > .5) b.sl = mul(b.sl, .5 / m);
+      const far = b.pv && len(sub(b.p, b.pv)) > .15, v = b.pv && !far ? mul(sub(b.p, b.pv), dt > 0 ? 1 / dt : 0) : [0, 0, 0]; if (far || !b.vs) b.vs = v; const ac = dt > 0 ? mul(sub(v, b.vs), 1) : [0, 0, 0]; b.vs = v; b.pv = b.p; b.sv = add(b.sv, add(mul(b.sl, -dt * 130), mul([ac[0], 0, ac[2]], -1.1))); b.sv = mul(b.sv, Math.exp(-dt * 5)); b.sl = add(b.sl, mul(b.sv, dt)); const m = len(b.sl); if (m > .5) b.sl = mul(b.sl, .5 / m);
       const u = qrot(qinv(b.q), norm(add([0, 1, 0], b.sl))); b.lean = [u[0] / Math.max(.22, u[1]), u[2] / Math.max(.22, u[1])];
       b.flow = 0; b.into = null; if (b.by.length && !b.st) { const y = up(b), tilt = Math.acos(cl(y[1], -1, 1)), full = b.kind == 'jar' ? 1 : b.v0.vol / BK.max, go = cl((tilt - (1.35 - full * .45)) / .7); if (go > 0 && full > .0005) { const side = norm([y[0], 0, y[2]]), lipDir = sub(side, mul(y, side[0] * y[0] + side[2] * y[2])); b.lip = add(add(b.p, mul(y, b.h / 2)), mul(norm(lipDir), b.r * .9)); const into = this.beakers.filter(x => x != b && !x.st && b.lip[1] > x.p[1] + .01 && up(x)[1] > .7).map(x => [Math.hypot(x.p[0] - b.lip[0], x.p[2] - b.lip[2]), x]).sort((m, n) => m[0] - n[0])[0]; b.into = into && into[0] < .1 ? into[1] : null; b.flow = go ** 1.4; b.end = b.into ? this.surface(b.into) : [b.lip[0], Math.max(0, b.lip[1] - .9), b.lip[2]]; flow = true; this.flowing(b, dt); } }
       if (!b.flow) b.pouring = null; }

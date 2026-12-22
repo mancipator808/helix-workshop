@@ -1,6 +1,6 @@
 // Sticky notes: peel one off a pad, toss it at a real wall and it sticks; pinch it to pull it back; throw it hard to crumple it.
-import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=44';
-import { cross1 } from './shooter.js?v=44';
+import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=45';
+import { cross1 } from './shooter.js?v=45';
 export const KINDS = { idea: [1, .86, .42], problem: [1, .5, .45], todo: [.45, .92, .8] };
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000), R4 = v => v.map(x => Math.round(x * 10000) / 10000);
 export class Notes {
@@ -28,7 +28,7 @@ export class Notes {
       if (!h.ok || !h.pinch || was) return;
       let best = null, bd = .055; for (const o of this.list) { if (o.st == 'gone') continue; const d = len(sub(h.p, o.p)); if (d < bd) { bd = d; best = o; } }
       if (best) { best.st = 'held'; best.vs = null; this.hold[i] = { o: best, off: sub(best.p, h.p) }; used[i] = true; this.emit('grab', best); return; }
-      for (const pd of this.pads(dock)) if (len(sub(h.p, pd.p)) < .04) { const t = text(); this.spawn(t, pd.kind, h.p, this.face(head, h.p), i); used[i] = true; return; } });
+      if (!this.off) for (const pd of this.pads(dock)) if (len(sub(h.p, pd.p)) < .04) { const t = text(); this.spawn(t, pd.kind, h.p, this.face(head, h.p), i); used[i] = true; return; } });
     const walls = planes.filter(P => Math.abs(P.n[1]) < .5);
     // keep notes within reach: never lower than about knee height (the floor is y = 0)
     const low = Math.max(.55, head[1] - 1.05);
