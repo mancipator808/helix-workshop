@@ -1,6 +1,6 @@
 // Sticky notes: peel one off a pad, toss it at a real wall and it sticks; pinch it to pull it back; throw it hard to crumple it.
-import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=28';
-import { cross1 } from './shooter.js?v=28';
+import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=30';
+import { cross1 } from './shooter.js?v=30';
 export const KINDS = { idea: [1, .86, .42], problem: [1, .5, .45], todo: [.45, .92, .8] };
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000), R4 = v => v.map(x => Math.round(x * 10000) / 10000);
 export class Notes {
@@ -8,7 +8,7 @@ export class Notes {
   keep() { try { localStorage.stickies = JSON.stringify(this.list.filter(o => o.st != 'gone').map(({ id, text, kind, p, q, st, ink }) => ({ id, text, kind, p: R3(p), q: R4(q), st, ...(ink && ink.length ? { ink } : {}) }))); } catch {} }
   spawn(text, kind, p, q, held) { const o = { id: ++this.n, text: text || '', kind, p, q, v: [0, 0, 0], st: held != null ? 'held' : 'float', t: 0, wob: Math.random() * 6 }; this.list.push(o); if (held != null) this.hold[held] = { o, off: [0, -.03, 0] }; this.keep(); this.emit('new', o); return o; }
   // pads sit beside the projector: one per color
-  pads(dock) { return Object.keys(KINDS).map((kind, i) => ({ kind, p: add(dock.p, qrot(dock.q, [.3, .035, .1 - i * .07])), q: qmul(dock.q, qaxis([1, 0, 0], -Math.PI / 2)) })); }
+  pads(dock) { return Object.keys(KINDS).map((kind, i) => ({ kind, p: add(dock.p, qrot(dock.q, [.4, .035, .14 - i * .075])), q: qmul(dock.q, qaxis([1, 0, 0], -Math.PI / 2)) })); }
   face(head, p) { const d = sub(head, p); return qaxis([0, 1, 0], Math.atan2(d[0], d[2])); }
   // writing with the glass pen: touch the tip to a note's face and the ink goes onto the paper. Strokes are kept as 0..1 across and down the note
   write(tip, dt) { if (!tip) return this.endInk(); let best = null, bl = null;
