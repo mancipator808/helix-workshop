@@ -1,7 +1,7 @@
 // Draws the Manufacturing room: the floating bench, part labels, the scan and load tests, the version slider and the side panels (see mfg.js).
-import { cl, add, sub, mul, len, mix, norm, cross, qmul, qaxis, qrot, mat } from './math.js?v=34';
-import { Mesh } from './shapes.js?v=34'; import { PANEL, RAIL, SCAN_AT, LOAD_AT, VERSIONS } from './mfg.js?v=34';
-import { ICE, WHITE, BLUE, panelBg, chamfer, flexArm, fabTex, latheMesh, ease2 } from './draw.js?v=34';
+import { cl, add, sub, mul, len, mix, norm, cross, qmul, qaxis, qrot, mat } from './math.js?v=35';
+import { Mesh } from './shapes.js?v=35'; import { PANEL, RAIL, SCAN_AT, LOAD_AT, VERSIONS } from './mfg.js?v=35';
+import { ICE, WHITE, BLUE, panelBg, chamfer, flexArm, fabTex, latheMesh, ease2 } from './draw.js?v=35';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2);
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 // thin see-through lines, and the load map painted straight onto a part
@@ -55,7 +55,7 @@ export function mfgRoom(D, W, S) { const gl = D.gl, F = W.mfg, k = ease2((W.modT
   const L = F.panel(-1), rp = F.panel(1); gl.depthMask(false); D.card(benchPanel(D, W), L.p, L.q, PANEL.H, k * (1 - .7 * F.la)); if (F.show && F.a > .01) D.card(toolPanel(D, W, S), rp.p, rp.q, PANEL.H, k * F.a, cl(F.a * 1.05)); gl.depthMask(true);
   // the scanner arm hangs behind the bench, and comes down to read the chin cup
   const park = F.at([.2, .5, -.2]), sh = F.at([.17, .7, -.28]), c = chin ? P(chin.d.c) : park, aim = add(c, qrot(d.q, [.085, .11, .035])), tip = mix(park, aim, scan), ap = norm(mix(qrot(d.q, [-.15, -1, .1]), norm(sub(c, aim)), scan));
-  flexArm(D, sh, qrot(d.q, [0, -1, -.1]), tip, ap, { col: [.3, .34, .38], rim: mul(ICE, .7), a: .97, gloss: 1.5, form: k }, ICE, scan > .5, 18, .0085); gl.depthMask(false);
+  flexArm(D, sh, qrot(d.q, [0, -1, -.1]), tip, ap, { col: [.3, .34, .38], rim: mul(ICE, .7), a: .97, gloss: 1.5, form: k }, ICE, scan > .5, .0085, 18); gl.depthMask(false);
   if (scan > .6 && F.t > SCAN_AT[0] - .1) { const { lo, hi } = chin.box, x = (lo[0] + hi[0]) / 2 + Math.sin((F.t - SCAN_AT[0]) * 4.5) * hi[0] * .8, z = hi[2] * Math.sqrt(Math.max(0, 1 - (x / hi[0]) ** 2)), a = P([x, hi[1] + .003, z + .002]), b = P([x, lo[1] - .003, z + .002]), A = sub(a, tip), B = sub(b, tip), fan = D.mfgFan || (D.mfgFan = new Mesh().tri([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, 1], [0, 0, 1])); flat(D, fan, new Float32Array([...A, 0, ...B, 0, 0, 0, 0, 0, ...tip, 1]), ICE, .2 * scan); line(D, a, b, .0009, WHITE, scan); dotAt(D, mix(a, b, .5), .02, ICE, .5 * scan); }
   // sizes, once the scan has seen enough
   const nums = fit * cl((F.t - 1.7) * 3); if (nums > .01) { const { lo, hi } = chin.box, y = lo[1] - .02, a = P([lo[0], y, hi[2]]), b = P([hi[0], y, hi[2]]), up = qrot(cw.q, [0, .006 * cw.s, 0]); line(D, a, b, .0007, WHITE, nums); for (const e of [a, b]) line(D, sub(e, up), add(e, up), .0007, WHITE, nums); const m = add(mix(a, b, .5), [0, -.018, 0]); D.card(word(D, ['118 mm']), m, D.facing(m), .022, nums, 1); }
