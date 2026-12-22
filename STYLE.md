@@ -1,0 +1,58 @@
+# HELIX workshop style guide
+
+The workshop should feel clean, precise and cinematic. Everything is a floating hologram over passthrough: no pedestals and no solid furniture. Anything new should follow this guide, so every room feels like the same place.
+
+## Colour
+
+| Use | Colour | Notes |
+|---|---|---|
+| Primary lines, rings, text accents | Ice `#8FE6FF` | Most of the workshop |
+| Highlights, hover, active | White `#F2FBFF` | Use sparingly, for what you're touching |
+| Panel fill | Deep navy `rgba(6,18,26,.82)` | Always translucent |
+| Secondary text | Steel `#8FB4C6` | Subtitles and units |
+| In progress | Amber `#FFA040` | Printing, running, waiting |
+| Done or ready | Mint `#6FF0A0` | Finished, saved, ready to grab |
+| Problem | Coral `#FF8A7A` | Errors and the Problems column only |
+
+- Don't use red and gold together.
+- The HELIX strand keeps its ice and amber pair.
+- Each panel has one accent colour. Don't mix amber and mint on the same element.
+
+## Shapes
+
+- Panels have chamfered (cut) corners, a hairline border at about 45% opacity, and two short bright corner accents. They don't have scanlines, noise or heavy glow.
+- Use thin rings for anything circular, and precise tick rulers for anything that measures.
+- Lines are thin. A thick line should mean something, like progress or selection.
+
+## Type
+
+- Use Saira only.
+- **Labels and headers:** uppercase, weight 600, with wide letter spacing (4–10 px at texture size).
+- **Content:** sentence case, weight 400–500, no letter spacing.
+- Keep text glow small, about 12% of the font size, so letters stay sharp in the headset.
+- Shrink text to fit rather than letting it clip.
+
+## Motion
+
+| Moment | Timing | Feel |
+|---|---|---|
+| Hover | Instant on, about 150 ms off | Fill brightens and the border turns white |
+| Press | Under 100 ms | White flash and a small push in, then settles |
+| Panel appears | 250–400 ms | Draws on top to bottom with a bright scan edge |
+| Room change | 600–900 ms | A ring sweeps out from the dock, then panels draw on in order |
+| Idle | Slow | Rotations at 0.2 rad/s or less, small bobs only |
+
+- Use ease-out (cubic or expo) for everything that arrives.
+- Nothing bounces.
+- Stagger groups by 60–120 ms, so things arrive in order instead of all at once.
+
+## HELIX
+
+- HELIX speaks in short, plain sentences.
+- Captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
+- While listening, the strand tightens and a thin ring pulses at its base. Every heard command gets a visible acknowledgement within 300 ms.
+
+## Honesty
+
+- Anything simulated or estimated says so, for example "Times are estimates."
+- Placeholder numbers are labelled as placeholders.
