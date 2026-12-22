@@ -1,8 +1,8 @@
 // The double clap start. The room goes dark, a bank of overhead lights slams on, a beam strikes the dock,
 // a giant mask builds itself out of plates and opens its eyes, then breaks up into the five rooms.
 // Nothing here comes out of your hands: the whole room answers instead.
-import { cl, add, sub, mul, len, norm, mix, qmul, qaxis, qrot, mat } from './math.js?v=38';
-import { Mesh } from './shapes.js?v=38'; import { BLUE, ICE, HOT, WHITE, ease2 } from './draw.js?v=38';
+import { cl, add, sub, mul, len, norm, mix, qmul, qaxis, qrot, mat } from './math.js?v=39';
+import { Mesh } from './shapes.js?v=39'; import { BLUE, ICE, HOT, WHITE, ease2 } from './draw.js?v=39';
 // every moment of the start, in seconds after the second clap. Sound, light and motion all read from here
 export const CUE = { lamps: .5, lampGap: .17, hit: 1.5, plates: 1.65, eyes: 3.1, burst: 3.95, rooms: 4.15, helix: 4.8, online: 4.9, talk: 5.4, boards: 6.6 };
 const ROWS = 5, PRIME = .85; // PRIME: how long a first clap waits for the second one

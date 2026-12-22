@@ -1,12 +1,12 @@
 // Builds the mask: an original angular design, in separate pieces, at real head size.
-import { cl, add, sub, mul, cross, norm, len } from './math.js?v=38';
-const K = .122; // half the height of the mask, in meters
+import { cl, add, sub, mul, cross, norm, len } from './math.js?v=39';
+export const K = .122; // half the height of the mask, in meters
 const TB = { wx: [.2, .33, .47, .58, .645, .68, .62, .42, .02], zf: [.5, .68, .76, .78, .75, .74, .64, .42, .02], zb: [.2, .28, .36, .52, .74, .86, .82, .56, .02] }, VV = [-1, -.86, -.6, -.3, 0, .3, .6, .87, 1];
 const tab = (t, v) => { let i = 0; while (i < 7 && v > VV[i + 1]) i++; const h = VV[i + 1] - VV[i], k = cl((v - VV[i]) / h), m = j => j <= 0 ? (t[1] - t[0]) / .14 : j >= 8 ? (t[8] - t[7]) * 2.2 / .13 : (t[j + 1] - t[j - 1]) / (VV[j + 1] - VV[j - 1]); return Math.max(.01, t[i] * (1 + 2 * k) * (1 - k) ** 2 + t[i + 1] * k * k * (3 - 2 * k) + h * m(i) * k * (1 - k) ** 2 + h * m(i + 1) * k * k * (k - 1)); };
-const nose = (x, v) => .1 * Math.exp(-(x * x) / .012) * Math.exp(-((v + .2) ** 2) / .035), W = v => tab(TB.wx, v);
-const around = (u, v, o = 0) => { const x = (W(v) + o) * Math.sin(u), c = Math.cos(u); return [x, v, c > 0 ? (tab(TB.zf, v) + o) * c + nose(x, v) : (tab(TB.zb, v) + o) * c]; };
-const face = (x, y, o = 0) => [x, y, tab(TB.zf, y) * Math.sqrt(Math.max(0, 1 - (Math.min(Math.abs(x), W(y) * .985) / W(y)) ** 2)) + nose(x, y) + o];
-const EYE = [[.09, .04], [.2, .13], [.56, .33], [.6, .2], [.5, -.02], [.26, -.1]];
+const nose = (x, v) => .1 * Math.exp(-(x * x) / .012) * Math.exp(-((v + .2) ** 2) / .035); export const W = v => tab(TB.wx, v);
+export const around = (u, v, o = 0) => { const x = (W(v) + o) * Math.sin(u), c = Math.cos(u); return [x, v, c > 0 ? (tab(TB.zf, v) + o) * c + nose(x, v) : (tab(TB.zb, v) + o) * c]; };
+export const face = (x, y, o = 0) => [x, y, tab(TB.zf, y) * Math.sqrt(Math.max(0, 1 - (Math.min(Math.abs(x), W(y) * .985) / W(y)) ** 2)) + nose(x, y) + o];
+export const EYE = [[.09, .04], [.2, .13], [.56, .33], [.6, .2], [.5, -.02], [.26, -.1]];
 const loop = (p, n) => p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return [...Array(n)].map((_, j) => [a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); });
 const path = (p, n) => p.flatMap((a, i) => { const b = p[i + 1]; return b ? [...Array(n)].map((_, j) => a.map((x, k) => x + (b[k] - x) * j / n)) : [a]; });
 const inEye = (x, y) => { x = Math.abs(x); let c = false; for (let i = 0, j = EYE.length - 1; i < EYE.length; j = i++) { const a = EYE[i], b = EYE[j]; if ((a[1] > y) != (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };

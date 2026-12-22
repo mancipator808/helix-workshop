@@ -32,6 +32,17 @@ The workshop should feel clean, precise and cinematic. Everything is a floating 
 - Keep text glow small, about 12% of the font size, so letters stay sharp in the headset.
 - Shrink text to fit rather than letting it clip.
 
+## Manufacturing: the piece is the interface
+
+This room is the model for where the others can go. It has no panels.
+
+- The piece stands at about six times life size, in dark metal under strip lights, with thin ice seams. It should fill your view.
+- A readout is a number, a hairline and a small uppercase name, tied to the part it describes by a thin leader. No box behind it.
+- Controls appear only around the part you're reaching for, and everything else dims. They leave when you do.
+- Hands do the big things: pull apart to open, one hand to turn, throw to send. Light runs from your pinch to what it's moving.
+- Something is always quietly working: gears, irises, HELIX's arm. Slow and small, never in the way.
+- HELIX's line floats under the piece without a box.
+
 ## Motion
 
 | Moment | Timing | Feel |
@@ -50,7 +61,7 @@ The workshop should feel clean, precise and cinematic. Everything is a floating 
 ## HELIX
 
 - HELIX speaks in short, plain sentences.
-- Captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
+- Outside Manufacturing, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
 - While listening, the strand tightens and a thin ring pulses at its base. Every heard command gets a visible acknowledgement within 300 ms.
 
 ## Honesty
