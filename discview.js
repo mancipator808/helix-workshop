@@ -1,6 +1,6 @@
 // Draws the disc player: a floating deck, the spinning disc, five covers and what's playing.
-import { cl, add, mul, mix, qmul, qaxis, qrot, mat, ease } from './math.js?v=43';
-import { Mesh } from './shapes.js?v=43'; import { ALBUMS, SLEEVE, DECK, SWAP } from './disc.js?v=43'; import { ICE, WHITE, BLUE, panelBg } from './draw.js?v=43';
+import { cl, add, mul, mix, qmul, qaxis, qrot, mat, ease } from './math.js?v=44';
+import { Mesh } from './shapes.js?v=44'; import { ALBUMS, SLEEVE, DECK, SWAP } from './disc.js?v=44'; import { ICE, WHITE, BLUE, panelBg } from './draw.js?v=44';
 const AMBER = [1, .63, .25], FONT = 'Saira, sans-serif', UP = qaxis([1, 0, 0], -Math.PI / 2);
 const space = (g, v) => { try { g.letterSpacing = v + 'px'; } catch {} };
 // original cover art, the same five as the render
