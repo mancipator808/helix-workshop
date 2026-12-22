@@ -48,6 +48,7 @@ const SFX = {
 };
 export const play = (n, pan = 0) => { try { SFX[n] && SFX[n](cl(pan, -1, 1)); } catch {} };
 export const isOn = () => sound;
+export const audio = () => sound && ac ? { ac, bus: bus() } : null; // for music.js
 export const canSpeak = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export function setSound(v) { sound = v; if (!v) { try { speechSynthesis.cancel(); } catch {} return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); }
 export function speak(text, done = () => {}) { if (!sound) return; try { const u = new SpeechSynthesisUtterance(text.replace(/HELIX/g, 'Helix')); u.lang = 'en-US'; u.pitch = .75; u.onend = u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} }

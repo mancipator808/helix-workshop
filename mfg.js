@@ -1,7 +1,7 @@
 // The Manufacturing bench's tools: labels when a piece is pulled apart, the chin cup fit check and pull test, the version slider,
 // opening a piece with two hands, and the panel that sends it on. No drawing in here (see mfgdraw.js).
 // Materials, times, measurements, loads and version dates are placeholders, and the panels say so.
-import { cl, add, sub, mul, dot, len, norm, mix, qmul, qnorm, qaxis, qrot, qinv, qmix, qfrom } from './math.js?v=32';
+import { cl, add, sub, mul, dot, len, norm, mix, qmul, qnorm, qaxis, qrot, qinv, qmix, qfrom } from './math.js?v=34';
 // what each label covers: name, the parts it stands for, material, print time
 export const LABELS = {
   mask: [['Fabric mask', ['Fabric mask'], 'TPU 95A', '2 h 40 m'], ['Eye frames', ['Eye frames'], 'PETG', '38 m'], ['Lenses ×2', ['Left lens', 'Right lens'], 'Clear resin'], ['Eyelids ×2', ['Left eyelids', 'Right eyelids'], 'PETG', '22 m'], ['Chin cup', ['Chin cup'], 'PETG-CF', '1 h 25 m'], ['Head straps', ['Head straps'], 'TPU 95A', '55 m']],
@@ -66,7 +66,7 @@ export class Mfg {
     if (id == 'vers') { if (was == 'ver') { this.close(); this.emit('off'); return true; } this.tidy(); this.pick1 = null; W.exT = 0; this.begin('ver'); this.u = 4; this.emit('ver'); return true; }
     if (id == 'send') { if (was == 'send') { this.close(); this.emit('off'); return true; } const loose = W.parts.find(p => p.loose && !p.st); this.pick1 = this.focus ? 'Chin cup' : loose ? loose.name : null; this.begin('send'); this.emit('send'); return true; }
     if (id == 'swhat') { const L = [null, ...W.parts.map(p => p.name)]; this.pick1 = L[(L.indexOf(this.pick1) + 1) % L.length]; this.emit('what'); return true; }
-    if (id == 'tofab' || id == 'tosuit') { if (was != 'send') this.pick1 = null; this.fly = { t: 0, name: this.load.name, to: id == 'tofab' ? 'fab' : 'suit', from: was == 'send' ? this.spot(this.sends[id == 'tofab' ? 0 : 1]).p : W.mask.p }; if (was == 'send') this.sent = 1e-3; return false; }
+    if (id == 'tofab' || id == 'tosuit') { if (was != 'send' || id == 'tosuit') this.pick1 = null; /* the suit maker only fits whole pieces */ this.fly = { t: 0, name: this.load.name, to: id == 'tofab' ? 'fab' : 'suit', from: was == 'send' ? this.spot(this.sends[id == 'tofab' ? 0 : 1]).p : W.mask.p }; if (was == 'send') this.sent = 1e-3; return false; }
     return false;
   }
   // ---------- two hands on the piece: side to side opens it, top and bottom still resizes it ----------

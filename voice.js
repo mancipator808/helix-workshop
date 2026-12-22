@@ -21,6 +21,7 @@ const SAY = [
   ['check', 'check it', 'check mix', 'check the mix', 'check my mix', 'test mix', 'will this work', 'check formula', 'check'], ['example', 'example', 'starter mix', 'show me an example'], ['undo', 'undo', 'undo that', 'and do that'], ['emptya', 'empty a', 'empty beaker a', 'empty first'], ['emptyb', 'empty b', 'empty beaker b', 'empty second'],
   ['fire', 'fire', 'shoot it', 'shoot', 'test fire', 'take a shot'], ['compare', 'compare nozzles|cartridges|shooters', 'compare', 'which is best', 'which one is best'], ['wear', 'put on shooter', 'wear shooter', 'put shooter on', 'put it on', 'wear it', 'suit me up'], ['clean', 'clean up', 'clean wall', 'clean'], ['cnoz', 'nozzle', 'nozzles'], ['ccart', 'cartridge', 'cartridges'], ['scan', 'scan room', 'scan the room', 'scan walls'],
   ['fstart', 'start print', 'start printing', 'start the print', 'begin printing', 'print it'], ['pause', 'pause', 'pause print', 'hold print', 'stop printing', 'stop print'], ['resume', 'resume', 'keep printing', 'continue', 'unpause'], ['fast', 'faster', 'speed up', 'fast preview', 'print faster'], ['real', 'real time', 'slow down', 'slower'], ['print?', 'hows print', 'how is print', 'how long print', 'print status', 'print going|coming|doing', 'print done', 'is it done'],
+  ['music:1', 'play music', 'play song|album', 'music on', 'start music', 'resume music'], ['music:0', 'stop music', 'pause music', 'music off'], ['music:next', 'next song|album|track', 'skip song|album|track', 'change music|song'],
   ['keys', 'keyboard'], ['pen', 'sketch', 'pen', 'draw', 'drawing'], ['pundo', 'undo line', 'undo that line', 'undo stroke'], ['bp', 'blueprint', 'blue print', 'blueprints'],
   ['sound:0', 'sound off', 'mute', 'be quiet', 'quiet', 'shut up', 'silence'], ['sound:1', 'sound on', 'unmute'], ['hands', 'scan hands', 'scan my hands', 'measure hands'], ['practice', 'practice'], ['darker', 'darker', 'dim', 'lights off', 'lights down', 'dim the lights'], ['brighter', 'brighter', 'lights up', 'lights on', 'light up', 'brighten'],
   ['anchor', 'anchor', 'anchor|enter workshop', 'lock in place', 'lock it', 'stay there', 'lock workshop'], ['unanchor', 'unanchor', 'un anchor', 'unlock', 'remove anchor', 'release anchor'],
@@ -55,8 +56,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=1');
-      this.work = new Worker('ears/listen.js?v=1', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=34');
+      this.work = new Worker('ears/listen.js?v=34', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -84,17 +85,19 @@ export class Voice {
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
     if (id == 'huh') return this.ask('I heard “' + raw.replace(/[.?!]+$/, '').slice(0, 60) + '”. I do not know that one. Try again, or say help.');
     if (id == 'note') return o.text ? (a.note(o.text), a.say('Noted. ' + o.text + '.')) : this.ask2();
-    if (id == 'go') { if (arg == 'suit') return a.say('The suit maker is not built yet. It is on the list.'); return W.mod == arg ? a.say('You are already there.') : room(arg); }
+    if (id == 'go') return W.mod == arg ? a.say('You are already there.') : room(arg);
     if (id == 'piece') { if (W.mod != 'mask') W.open('mask'); return W.project == arg ? a.say('Already on the bench.') : W.setProject(arg) && W.emit('project', arg); }
     if (id == 'apart' || id == 'together') { if (W.mod != 'mask') W.open('mask'); const want = id == 'apart' ? 1 : 0; return !!W.exT == !!want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('pull'); }
     if (['fit', 'stress', 'vers', 'send'].includes(id)) return inRoom('mask', id); if (id == 'size' || id == 'tofab' || id == 'tosuit') return inRoom('mask', id);
     if (['check', 'example', 'undo', 'emptya', 'emptyb'].includes(id)) return inRoom('lab', id);
     if (['fire', 'compare', 'wear', 'clean', 'cnoz', 'ccart', 'scan'].includes(id)) return inRoom('shoot', id);
     if (id == 'fstart') return inRoom('fab', id);
+    if (id == 'pause' && W.fab.state != 'printing' && W.disc.toggle(false)) return; // nothing printing, so he means the music
     if (id == 'pause' || id == 'resume') { const st = W.fab.state; if (st != (id == 'pause' ? 'printing' : 'paused')) return a.say(st == 'ready' ? 'It is already finished.' : id == 'pause' ? 'Nothing is printing right now.' : 'Nothing is paused.'); return inRoom('fab', 'fpause'); }
     if (id == 'fast' || id == 'real') return W.fab.fast == (id == 'fast') ? a.say(id == 'fast' ? 'That is as fast as it goes.' : 'Already in real time.') : inRoom('fab', 'fspeed');
     if (id == 'print?') return a.say(this.print());
     if (id == 'keys' || id == 'practice' || id == 'hands' || id == 'pundo' || id == 'reset' || id == 'back') return a.tap(id);
+    if (id == 'music') return arg == 'next' ? W.disc.next() : W.disc.toggle(arg == '1') || a.say(arg == '1' ? 'It is already playing.' : 'Nothing is playing.');
     if (id == 'pen') { const off = /\b(away|off|down|stop|close|done)\b/.test(plain(raw)); return S.pen.on == !off ? a.say(off ? 'The pen is already away.' : 'You are holding it.') : a.tap('pen'); }
     if (id == 'bp') { const off = /\b(away|roll|close|store|down)\b/.test(plain(raw)); return off == S.bp.open < 0 ? a.say(off ? 'No blueprint is open.' : 'One is already open.') : a.tap('bp'); }
     if (id == 'hide') return W.out ? a.say('Already hidden.') : W.setClear(true);
