@@ -2,7 +2,7 @@
 import * as ort from './ort.mjs';
 ort.env.wasm.wasmPaths = { wasm: new URL('./ort-wasm-simd-threaded.wasm', import.meta.url).href, mjs: new URL('./ort-wasm-simd-threaded.mjs', import.meta.url).href }; ort.env.wasm.numThreads = 1;
 const RATE = 16000, LAYERS = 6, HEADS = 8, WIDTH = 36, END = 2, FRAME = 320; // 20 ms frames
-let enc, dec, words, chain = Promise.resolve(), step = 1, pos = 0;
+let enc, dec, words, chain = Promise.resolve(), step = 1, pos = 0, spare = new Float32Array(0);
 const file = n => new URL('./' + n, import.meta.url).href;
 async function load() {
   const o = { executionProviders: ['wasm'] }; const b = new Uint8Array(await (await fetch(file('words.bin'))).arrayBuffer());
@@ -36,7 +36,7 @@ async function rest(H, s, had, lean) {
 }
 async function write(wave, open) {
   const H = await hearing(wave); let a = await fits(H, NAME), hey = false; if (a.gap > 1) { const b = await fits(H, HEY); if (b.gap < a.gap) { a = b; hey = true; } }
-  if (a.gap < FAR) return { text: 'Helix, ' + await rest(H, a.s, 4, LEAN), gap: a.gap };
+  if (a.gap < (open ? FAR * .7 : FAR)) return { text: 'Helix, ' + await rest(H, a.s, 4, LEAN), gap: a.gap };
   return { text: open ? await rest(H, H.first, 0, LEAN) : '', gap: a.gap }; // not for him, so it isn't even written down
 }
 let FAR = 12, LEAN = 1.5; // tuned on spoken test recordings
@@ -57,6 +57,7 @@ onmessage = async ({ data: d }) => {
   if (d.open != null) { all = d.open; return; } if (d.tune) { ({ FAR = FAR, LEAN = LEAN } = d.tune); return; }
   if (d.rate) { step = d.rate / RATE; try { await load(); learn(d.words || []); postMessage({ ready: true }); } catch (e) { postMessage({ fail: String(e.message || e) }); } return; }
   if (!words || !dec) return; let x = d;
-  if (step != 1) { const n = Math.floor((d.length - pos) / step), y = new Float32Array(Math.max(0, n)); for (let i = 0; i < n; i++) { const a = Math.floor(pos + i * step), b = Math.max(a + 1, Math.floor(pos + (i + 1) * step)); let s = 0; for (let k = a; k < b; k++) s += d[Math.min(k, d.length - 1)]; y[i] = s / (b - a); } pos = pos + n * step - d.length; x = y; }
+  if (step != 1) { const D = new Float32Array(spare.length + d.length); D.set(spare); D.set(d, spare.length); const n = Math.max(0, Math.floor((D.length - pos) / step)), y = new Float32Array(n); // average down to the model's rate, keeping the odd samples for next time
+    for (let i = 0; i < n; i++) { const a = Math.floor(pos + i * step), b = Math.max(a + 1, Math.floor(pos + (i + 1) * step)); let t = 0; for (let k = a; k < b; k++) t += D[k]; y[i] = t / (b - a); } const end = pos + n * step, cut = Math.floor(end); spare = D.slice(cut); pos = end - cut; x = y; }
   const q = new Float32Array(left.length + x.length); q.set(left); q.set(x, left.length); let i = 0; for (; i + FRAME <= q.length; i += FRAME) frame(q.slice(i, i + FRAME)); left = q.slice(i);
 };

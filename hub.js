@@ -1,5 +1,5 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=26';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=28';
 export const BOARD_H = .42; // board height in meters
 export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker', 1], ['fab', 'Fabricator']];
 export class Hub {
@@ -18,7 +18,10 @@ export class Hub {
   tips() { const W = this.W, L = [], n = this.notes.length, Q = this.queue, mix = W.lab.text?.[0]?.[0], has = mix && mix != 'Empty';
     L.push(has ? ['Test Mix A on the range', mix + ' is in beaker A.', 'shoot'] : ['Make a mix in the web lab', 'Nothing is loaded in beaker A yet.', 'lab']);
     L.push(['Keep going on the ' + String(W.mask.name || 'mask').toLowerCase(), W.parts.length + ' parts on the bench in Manufacturing.', 'mask']);
-    if (Q.fab.length) L.push([Q.fab.length + (Q.fab.length > 1 ? ' jobs are' : ' job is') + ' waiting to print', 'Newest: ' + Q.fab.at(-1).name + '. The Fabricator room is coming soon.', null]);
+    const F = W.fab, j = F?.job, nm = j && j.name.toLowerCase(), more = Q.fab.length ? Q.fab.length + ' more waiting after it.' : 'Nothing else in the queue.';
+    if (j && F.state == 'ready') L.unshift(['The ' + nm + ' is ready to grab', 'It finished printing. Pick it up in the Fabricator.', 'fab']);
+    else if (j) L.push(['The ' + nm + ' is ' + (F.state == 'paused' ? 'paused at ' : 'printing, ') + Math.round(j.prog * 100) + '%', more, 'fab']);
+    else if (Q.fab.length) L.push([Q.fab.length + (Q.fab.length > 1 ? ' jobs are' : ' job is') + ' waiting to print', 'Next up: ' + Q.fab[0].name + '. Pinch Go, then Start.', 'fab']);
     if (n) { const o = this.notes.reduce((a, b) => (a.id < b.id ? a : b)); L.push([n + (n > 1 ? ' sticky notes are' : ' sticky note is') + ' still open', o.text ? 'Oldest: “' + o.text.slice(0, 40) + (o.text.length > 40 ? '…' : '') + '”' : 'The oldest one is handwritten.', null]); }
     if (Q.suit.length && L.length < 4) L.push([Q.suit.length + (Q.suit.length > 1 ? ' parts are' : ' part is') + ' waiting for the suit maker', 'The Suit maker room is coming soon.', null]);
     return L.slice(0, 4); }

@@ -1,6 +1,6 @@
 // The Fabricator: pieces sent from Manufacturing print here, layer by layer, under three arms on a halo ring.
 // The print is simulated. The headset can't talk to the real printer, so times and layers are estimates from the piece's size.
-import { add, sub, len, mul, qid, qmul, qaxis, qrot } from './math.js?v=26';
+import { add, sub, len, mul, qid, qmul, qaxis, qrot, qinv } from './math.js?v=28';
 const LAYER = .2; // mm per layer, shown on the job panel
 export class Fab {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.queue = null; this.items = []; this.box = {}; this.fast = true;
@@ -22,16 +22,18 @@ export class Fab {
   act(id) { if (id == 'fstart') return this.start(); if (id == 'fpause') { if (this.state != 'printing' && this.state != 'paused') return 'none'; this.job.paused = !this.job.paused; this.keep(); return this.job.paused ? 'paused' : 'resumed'; }
     if (id == 'fspeed') { this.fast = !this.fast; this.keep(); return this.fast ? 'fast' : 'real'; }
     if (id == 'fsend') { if (this.state != 'ready') return 'none'; for (const h of [...(this.held?.by || [])]) this.W.drop(h, true); const j = this.job; this.job = null; this.held = null; this.keep(); this.sync(); this.emit('send', j); return 'sent'; } }
-  tidy() { for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); } }
+  tidy() { for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); b.free = false; } }
   rest(b) { b.rest = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; }
-  pick(h, see) { for (const b of this.items) { const l = len(sub(h.p, b.p)); if (l < .09) see(b, l - .04); } }
-  aim(f) { for (const b of this.items) f(b, b.p, .05); }
+  // how far a point is from the finished part's surface box, so pinching anywhere on it counts, not just its middle
+  gap(b, p) { const x = this.bounds(b.piece), l = qrot(qinv(b.q), sub(p, b.p)); let d = 0; for (let k = 0; k < 3; k++) { const o = Math.abs(l[k]) - x.ext[k] * x.s / 2; if (o > 0) d += o * o; } return Math.sqrt(d); }
+  pick(h, see) { for (const b of this.items) { const d = this.gap(b, h.p); if (d < .06) see(b, d - .03); } }
+  aim(f) { for (const b of this.items) { const x = this.bounds(b.piece); f(b, b.p, Math.max(.05, Math.max(...x.ext) * x.s * .45)); } }
   grabbed(b) { this.emit('grab', b); }
-  drop(b) { this.rest(b); return true; }
+  drop(b) { this.rest(b); b.free = len(sub(b.p, add(this.bed.p, [0, .03, 0]))) > .12; if (b.free) this.emit('place', b); return true; }
   step(dt) { this.t += dt; const j = this.job;
     // a fast print takes about a minute so you can watch it; real time follows the estimate, and keeps going while you're away
     if (j && j.prog < 1 && !j.paused) { const was = j.prog; j.prog = Math.min(1, j.prog + dt / (this.fast ? 60 : j.min * 60)); if (j.prog >= 1) { this.sync(); this.keep(); this.emit('done', j); } else if (Math.floor(was * 20) != Math.floor(j.prog * 20)) this.keep(); }
-    const b = this.bed; for (const o of this.items) if (!o.by.length) { o.p = add(b.p, [0, .03 + .004 * Math.sin(this.t * 1.4), 0]); o.q = qmul(b.q, qaxis([0, 1, 0], this.t * .25)); } }
+    const b = this.bed; for (const o of this.items) if (!o.by.length && !o.free) { o.p = add(b.p, [0, .03 + .004 * Math.sin(this.t * 1.4), 0]); o.q = qmul(b.q, qaxis([0, 1, 0], this.t * .25)); } }
   // time spent away counts too when printing in real time
   away(ms) { const j = this.job; if (j && j.prog < 1 && !j.paused && !this.fast) { j.prog = Math.min(1, j.prog + ms / 6e4 / j.min); this.sync(); this.keep(); } }
 }

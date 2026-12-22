@@ -14,11 +14,11 @@ const SAY = [
   ['go:hub', 'hub', 'go home', 'home base', 'main room', 'go back', 'take me home'], ['go:mask', 'manufacturing', 'workbench', 'manufacture'], ['go:lab', 'web lab', 'weblab', 'the lab', 'to lab', 'open lab', 'chemistry'],
   ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'],
   ['piece:gauntlet', 'gauntlet'], ['piece:chest', 'chest plate', 'chestplate', 'chest piece'], ['piece:mask', 'the mask', 'show mask', 'my mask', 'load mask', 'helmet'],
-  ['apart', 'pull apart', 'take apart', 'pull it|mask|that|this apart', 'take it|mask|that|this apart', 'explode', 'disassemble', 'break it down', 'apart'], ['together', 'back together', 'put it together', 'assemble', 'reassemble', 'close it up'],
+  ['apart', 'pull apart', 'political part', 'take apart', 'pull it|mask|that|this apart', 'take it|mask|that|this apart', 'explode', 'disassemble', 'break it down', 'apart'], ['together', 'back together', 'put it together', 'assemble', 'reassemble', 'close it up'],
   ['size', 'real size', 'actual size', 'life size', 'true size', 'full size'], ['reset', 'reset', 'tidy up', 'tidy', 'start over', 'put everything back'], ['back', 'bring back', 'bring it back', 'bring everything back', 'show everything', 'come back'], ['hide', 'hide everything', 'clear the room', 'clear everything', 'move everything', 'hide the workshop'],
   ['tofab', 'send to fabricator', 'send fabricator', 'send to printer', 'send print', 'print this', 'queue this'], ['tosuit', 'send suit maker', 'send suitmaker', 'send to suit'],
   ['check', 'check it', 'check mix', 'check the mix', 'check my mix', 'test mix', 'will this work', 'check formula', 'check'], ['example', 'example', 'starter mix', 'show me an example'], ['undo', 'undo', 'undo that', 'and do that'], ['emptya', 'empty a', 'empty beaker a', 'empty first'], ['emptyb', 'empty b', 'empty beaker b', 'empty second'],
-  ['fire', 'fire', 'shoot it', 'shoot', 'test fire', 'take a shot'], ['compare', 'compare nozzles|cartridges|shooters', 'compare', 'which is best', 'which one is best'], ['wear', 'put on shooter', 'wear shooter', 'put it on', 'wear it', 'suit me up'], ['clean', 'clean up', 'clean wall', 'clean'], ['cnoz', 'nozzle', 'nozzles'], ['ccart', 'cartridge', 'cartridges'], ['scan', 'scan room', 'scan the room', 'scan walls'],
+  ['fire', 'fire', 'shoot it', 'shoot', 'test fire', 'take a shot'], ['compare', 'compare nozzles|cartridges|shooters', 'compare', 'which is best', 'which one is best'], ['wear', 'put on shooter', 'wear shooter', 'put shooter on', 'put it on', 'wear it', 'suit me up'], ['clean', 'clean up', 'clean wall', 'clean'], ['cnoz', 'nozzle', 'nozzles'], ['ccart', 'cartridge', 'cartridges'], ['scan', 'scan room', 'scan the room', 'scan walls'],
   ['fstart', 'start print', 'start printing', 'start the print', 'begin printing', 'print it'], ['pause', 'pause', 'pause print', 'hold print', 'stop printing', 'stop print'], ['resume', 'resume', 'keep printing', 'continue', 'unpause'], ['fast', 'faster', 'speed up', 'fast preview', 'print faster'], ['real', 'real time', 'slow down', 'slower'], ['print?', 'hows print', 'how is print', 'how long print', 'print status', 'print going|coming|doing', 'print done', 'is it done'],
   ['keys', 'keyboard'], ['pen', 'sketch', 'pen', 'draw', 'drawing'], ['pundo', 'undo line', 'undo that line', 'undo stroke'], ['bp', 'blueprint', 'blue print', 'blueprints'],
   ['sound:0', 'sound off', 'mute', 'be quiet', 'quiet', 'shut up', 'silence'], ['sound:1', 'sound on', 'unmute'], ['hands', 'scan hands', 'scan my hands', 'measure hands'], ['practice', 'practice'], ['darker', 'darker', 'dim', 'lights off', 'lights down', 'dim the lights'], ['brighter', 'brighter', 'lights up', 'lights on', 'light up', 'brighten'],
@@ -47,6 +47,7 @@ export class Voice {
   // api: what the workshop lets him do (see app.js)
   constructor(api) { this.a = api; this.state = 'off'; this.until = 0; this.log = []; }
   get on() { return this.state == 'on'; }
+  get listening() { return this.on && (!!this.talk || performance.now() < this.until); } // someone is mid-sentence, or he is waiting for an answer
   async start() {
     if (this.state == 'on' || this.state == 'loading') return; this.state = 'loading'; const a = this.a;
     try {
@@ -62,9 +63,9 @@ export class Voice {
       this.state = 'on'; a.changed(true); a.status('HELIX can hear you. Try: “HELIX, take me to the web lab.”' + (a.mute() ? ' This browser has no built-in voice, so he answers in captions.' : ''));
     } catch (e) { this.stop(); a.status(e.message); }
   }
-  stop() { this.state = 'off'; for (const t of this.mic?.getTracks() || []) { t.onended = null; t.stop(); } this.work?.terminate(); this.ac?.close().catch(() => {}); this.mic = this.work = this.ac = null; this.a.changed(false); }
+  stop() { this.state = 'off'; for (const t of this.mic?.getTracks() || []) { t.onended = null; t.stop(); } this.work?.terminate(); this.ac?.close().catch(() => {}); this.mic = this.work = this.ac = null; this.talk = false; this.until = 0; this.a.changed(false); }
   got(d) {
-    if (d.on) { this.heardAt = performance.now(); this.over = this.a.talking(); this.follow = performance.now() < this.until; if (this.until && !this.follow) { this.until = 0; this.work?.postMessage({ open: false }); } if (this.follow) this.a.cue(); return; }
+    this.talk = !!d.on; if (d.on) { this.over = this.a.talking(); this.follow = performance.now() < this.until; if (this.until && !this.follow) { this.until = 0; this.work?.postMessage({ open: false }); } if (this.follow) this.a.cue(); return; }
     if (d.fail) { console.warn('HELIX ears:', d.fail); return; } if (d.text) this.hear(d.text, d);
   }
   hear(text, d = {}) {
@@ -72,7 +73,7 @@ export class Voice {
     const o = c ? parse(c.rest, c.raw) : parse(text, text); this.until = 0; this.follow = false; this.work?.postMessage({ open: false });
     if (!this.a.awake() && !['wake', 'hi', 'name', 'deaf'].includes(o.id)) { if (c) this.a.say('I am asleep. Say, HELIX, wake up.'); return o; }
     if (o.id == 'huh' && (!c || d.gap > 4) || o.one && d.gap > 6) return o; // unless he clearly heard his name, he only acts on something he is sure of
-    this.a.cue(); this.run(o, c ? c.raw : text); return o;
+    if (o.id != 'huh' && o.id != 'name') this.a.acted(c ? c.raw : text); this.a.cue(); this.run(o, c ? c.raw : text); return o;
   }
   // asks again and listens without his name for a few seconds
   ask(line) { this.a.say(line); this.until = performance.now() + 9000 + line.length * 60; this.work?.postMessage({ open: true }); }
