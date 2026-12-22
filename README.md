@@ -18,7 +18,7 @@ The piece floats over the hologram pad, about life size, within reach.
 | Pinch the piece with one hand | You pick it up. Let go and it settles back over the pad |
 | Point at a part, or touch it | Its size and controls appear around it |
 | Pinch a part | It comes to your hand at life size |
-| Throw a part at the Fabricator, on your right | A copy prints there, and the part flies back to its place. Throw as many as you like and they print in order |
+| Throw a part at the Fabricator, on your right | A copy prints there, and the part flies back to its place. Throw as many as you like and they wait in a line beside the Fabricator, next one first |
 
 On a computer, drag the piece to move it, drag empty space to look around, and use the buttons under it.
 

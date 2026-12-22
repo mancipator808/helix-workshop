@@ -1,5 +1,5 @@
 // The disc player's music. Every album is a short loop played live from code, so there are no audio files and no real songs.
-import { audio } from './sound.js?v=42';
+import { audio } from './sound.js?v=43';
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 // chords are MIDI notes, one bar each; patterns are 16 steps
 const SETS = {
