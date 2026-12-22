@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=25';
-import { Mesh, circle, ticks } from './shapes.js?v=25'; import { BOARD_H } from './hub.js?v=25'; import { BK, JR, STAGE } from './lab.js?v=25'; import { buildGear } from './gear.js?v=25'; import { HALF, HW, HD, KP, KS } from './kb.js?v=25'; import { PIECES } from './world.js?v=25'; import { KINDS } from './notes.js?v=25'; import { BW, BH } from './bp.js?v=25';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=26';
+import { Mesh, circle, ticks } from './shapes.js?v=26'; import { BOARD_H } from './hub.js?v=26'; import { BK, JR, STAGE } from './lab.js?v=26'; import { buildGear } from './gear.js?v=26'; import { HALF, HW, HD, KP, KS } from './kb.js?v=26'; import { PIECES } from './world.js?v=26'; import { KINDS } from './notes.js?v=26'; import { BW, BH } from './bp.js?v=26';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -100,6 +100,7 @@ export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tigh
   if (S.sent && S.sent.t < 1.6 && W.mod == 'mask' && S.power > .5) sendFx(D, W, S.sent);
   if (W.mod == 'mask' && S.power > .5) lineup(D, W, S);
   if (S.power > .05) sweepRoom(D, W, S);
+  if ((S.listen != null && S.power < .6) || S.boot < 10) wakeFx(D, W, S);
   if (W.mod == 'shoot' && S.power > .05) webs(D, W, S);
   if (W.cur && S.power > .5) { const [a, b] = W.hands; gl.depthMask(false); for (let i = 0; i <= 24; i++) { const p = mix(a.p, b.p, i / 24), e = i % 24 == 0; D.glow(p, D.facing(p), e ? .035 : .006 + .006 * W.cur.k, W.cur.k > .4 ? WHITE : ICE, e ? 1 : .8); } gl.depthMask(true); }
   gl.depthMask(false); if (W.menuA > .03 && W.anchor && S.power > .5) { const m = W.anchor; D.glow(add(m.p, qrot(m.q, [0, 0, -.01])), m.q, .2, ICE, .16 * W.menuA); for (const b of W.tilesNow) tile(D, W, S, b, W.menuA); }
@@ -237,6 +238,27 @@ function lineup(D, W, S) { const t = D.t, k0 = ease2((W.modT - .3) / .6); if (k0
     if (!cur) { const defs = W.piece(id), b = pbox(defs), f = b.f * sp.s; pieceMini(D, defs, sub(sp.p, qrot(q, mul(b.c, f))), q, f, k, mid ? .5 : 0); } else { D.gl.depthMask(false); for (let j = 0; j < 6; j++) { const y = ((t * .6 + j / 6) % 1); D.glow(add(base, [0, .002 + y * .06, 0]), qmul(W.dock.q, qaxis([1, 0, 0], -Math.PI / 2)), .035 * sp.s * (1 - y * .5), [.5, .85, 1], .16 * (1 - y) * k); } D.gl.depthMask(true); }
     if (mid || sp.a > .5) { const L = mid ? [name, cur ? 'On the bench' : 'Pinch to load'] : [name], c = add(base, qrot(W.dock.q, [0, -.008, .06])); D.card(D.text('pl' + L.join('|'), L, { w: 560, h: mid ? 190 : 110, size: 58, bg: mid ? 'rgba(30,80,98,.8)' : 'rgba(6,20,28,.6)', edge: 'rgba(165,226,242,.7)' }), c, qmul(W.dock.q, qaxis([1, 0, 0], -.4)), (mid ? .03 : .016) * sp.s, k); } });
 }
+// ---------- waking up: listening for a double clap, the clap burst, the boot readout and WORKSHOP ONLINE ----------
+function wakeFx(D, W, S) { const gl = D.gl, B = S.boot, R = D.rings, dk = W.dock, at = v => add(dk.p, qrot(dk.q, v)), flat = qmul(dk.q, qaxis([1, 0, 0], -Math.PI / 2)), spaced = (key, lines, o = {}) => D.paint(key, o.w || 1400, o.h || 200, (g, w, h) => { g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach(([t, z, c, sp, y], i) => { g.font = `600 ${z}px Saira, sans-serif`; try { g.letterSpacing = sp + 'px'; } catch {} g.fillStyle = c; g.shadowColor = 'rgba(120,210,255,.9)'; g.shadowBlur = o.glow ?? 14; g.fillText(t, w / 2, y); }); });
+  const lp = at([0, .36, 0]); gl.depthMask(false);
+  const dots = (on1, on2, a) => [-1, 1].forEach((sx, i) => { const p = add(lp, qrot(D.facing(lp), [sx * .02, -.04, 0])), lit = i ? on2 : on1; if (lit) { D.glow(p, D.facing(p), .012, WHITE, .95 * a); D.glow(p, D.facing(p), .03, [.5, .8, 1], .3 * a); } else D.surf(R.bold, mat(p, D.facing(p), .0085), { glow: 1, a: 0, rim: mul([.85, .93, 1], a) }); });
+  // asleep: faint outlines where the rooms will be, and two dots that light with each clap
+  if (S.listen != null && !S.on && S.power < .6) { const a = ease2(S.listen / 1.2) * (1 - S.power * 1.6);
+    if (a > .01) { for (const b of W.hub.items) { const s = W.hub.spot(b); const M = mat(add(s.p, [0, -.075, 0]), qmul(s.q, qaxis([1, 0, 0], -Math.PI / 2)), .062); D.surf(R.disc, M, { col: [.16, .18, .2], a: .5 * a, rim: [0, 0, 0] }); D.surf(R.thin, M, { glow: 1, a: 0, rim: mul([.32, .38, .44], a) }); }
+      const one = S.clapAgo < .85; D.card(spaced('lsn' + (S.listen > 8), [['LISTENING FOR DOUBLE CLAP', 60, '#d6ecf7', 10, 70], ...(S.listen > 8 ? [['or pinch with both hands', 44, '#8fb4c6', 3, 150]] : [])], { w: 1100, glow: 8 }), lp, D.facing(lp), .062, a); dots(one, false, a); } }
+  // the clap: a ring bursts out from between your hands
+  if (S.wake && B < 1.6) { const e = cl(B / .8), w = S.wake, q = D.facing(w); D.surf(R.bold, mat(w, q, .03 + .17 * ease2(e)), { glow: 1, a: 0, rim: mul(WHITE, 1 - e) }); D.surf(R.thin, mat(w, q, .03 + .26 * ease2(cl(B / 1.1))), { glow: 1, a: 0, rim: mul(ICE, 1 - cl(B / 1.1)) }); D.glow(w, q, .06, [.6, .85, 1], .7 * (1 - e));
+    const a = 1 - ease2(cl((B - .6) / .8)); D.card(spaced('wkg', [['DOUBLE CLAP \u00b7 WAKING WORKSHOP', 60, '#d6ecf7', 10, 70]], { w: 1500, glow: 8 }), lp, D.facing(lp), .062, a); dots(true, true, a); }
+  // boot readout beside the dock: each line checks off as its part of the workshop comes up
+  if (S.on && B > .8 && B < 7 && W.mod == 'hub') { const a = ease2((B - .8) / .4) * (1 - ease2((B - 6) / .7)), lit = W.hub.items.filter(b => B > .9 + b.i * .42 + .3).length, hs = S.hands.filter(h => h.ok).length, j = W.fab?.job, n = S.notes ? S.notes.list.filter(o => o.st != 'gone').length : 0;
+    const rows = [['HANDS', B > 1.2 ? (hs == 2 ? 'TRACKED' : hs ? 'ONE HAND' : 'NOT SEEN') : '---', B > 1.2 && hs > 0], ['ROOMS', lit + ' / ' + W.hub.items.length, lit == W.hub.items.length], ['PRINTER', B > 3.2 ? (j ? (j.prog >= 1 ? 'PIECE READY' : 'PRINTING ' + Math.round(j.prog * 100) + '%') : 'IDLE') : '---', B > 3.2], ['NOTES', B > 3.8 ? n + ' OPEN' : '---', B > 3.8]], key = 'bootR|' + rows.map(r => r.join(',')).join('|');
+    const t = fabTex(D, key, 'boot', 760, 400, (g, w, h) => { g.textBaseline = 'middle'; g.font = '600 34px Saira, sans-serif'; try { g.letterSpacing = '5px'; } catch {} g.fillStyle = '#8fe6ff'; g.fillText('HELIX \u00b7 BOOT', 30, 46); g.fillStyle = 'rgba(143,230,255,.6)'; g.fillRect(30, 76, 520, 3); try { g.letterSpacing = '3px'; } catch {}
+      rows.forEach(([k, v, ok], r) => { const y = 130 + r * 66; g.font = '500 30px Saira, sans-serif'; g.fillStyle = '#9fb8c6'; g.fillText(k, 30, y); g.font = '600 32px Saira, sans-serif'; g.fillStyle = v == '---' ? '#5f7c8c' : '#eef8ff'; g.fillText(v, 250, y); if (ok) { g.fillStyle = '#6ff0a0'; g.fillText('\u2713', 640, y); } }); });
+    const bp = at([-.5, .36, .1]); D.card(t, bp, D.facing(bp), .19, a); }
+  // WORKSHOP ONLINE, with brackets that slide open
+  if (S.on && B > 4.1 && B < 7 && W.mod == 'hub') { const a = ease2((B - 4.1) / .4) * (1 - ease2((B - 6) / .7)), op = ease2((B - 4.2) / .6), tp = at([0, .4, -.05]), q = D.facing(tp); D.card(spaced('online', [['WORKSHOP ONLINE', 110, '#f2fbff', 20, 100]], { glow: 18 }), tp, q, .07 * (.9 + .1 * op), a);
+    for (const sx of [-1, 1]) { const x = sx * (.05 + .22 * op), c = add(tp, qrot(q, [x, 0, 0])), top = add(c, qrot(q, [0, .03, 0])), bot = add(c, qrot(q, [0, -.03, 0])), o = { glow: 1, a: 0, rim: mul(WHITE, a) }; D.line(top, bot, .0012, o); D.line(top, add(top, qrot(q, [-sx * .018, 0, 0])), .0012, o); D.line(bot, add(bot, qrot(q, [-sx * .018, 0, 0])), .0012, o); } }
+  gl.depthMask(true); }
 // ---------- fabricator: glass chamber, halo ring, three arms, the piece printing layer by layer ----------
 const latheMesh = (prof, n = 32) => { const m = new Mesh(); m.grid(prof.map(([r, y]) => [...Array(n)].map((_, j) => { const w = j / n * 6.2832; return [r * Math.cos(w), y, r * Math.sin(w)]; })), true); return m; };
 function piecePrint(D, defs, M, cut, k, printing) { const gl = D.gl; for (const P of defs) for (const m of P.subs) { const o = { cut, form: Math.min(1, k) }; if (m.look == 'solid') D.surf(m.m, M, { ...o, col: [.17, .23, .28], rim: printing ? [1, .62, .32] : ICE, a: .95, gloss: 1.25 }); else if (m.look == 'lens') D.surf(m.m, M, { ...o, col: [1.1, 1.2, 1.3], rim: ICE, a: .85, gloss: .6 }); else if (m.look == 'glass') { gl.depthMask(false); D.surf(m.m, M, { ...o, col: [.06, .12, .16], rim: ICE, a: .4, gloss: 1.2 }); gl.depthMask(true); } else D.surf(m.m, M, { ...o, glow: 1, a: 0, rim: m.look == 'hot' ? RED : ICE }); } }
@@ -258,6 +280,14 @@ function fabPanel(D, W, S, side) { const F = W.fab, j = F.job, st = F.state, Q =
       font(g, 400, 28); g.fillStyle = st == 'ready' ? '#6ff0a0' : '#cfe4ee'; g.fillText(st == 'ready' ? 'Ready. Grab it, or send it to the Suit maker.' : st == 'paused' ? 'Paused. Press Resume to carry on.' : 'Printing true to size.', 40, 540); }
     font(g, 400, 24); g.fillStyle = '#7f9fb0'; g.fillText('Times are estimates. Not connected to your printer.', 40, h - 40); }); }
 const LAYER_MM = .2;
+// a flexible arm: a chain of collars along a smooth curve, no elbows, so it bends like a trunk and never flips. Glowing bands every few collars and a nozzle at the end
+function flexArm(D, sh, exit, tip, ap, o, col, hot) { const n = 14, r = .0068, tl = .014, Wp = sub(tip, mul(ap, tl)), d = len(sub(Wp, sh)), P1 = add(sh, mul(exit, Math.max(.03, d * .45))), P2 = sub(Wp, mul(ap, Math.max(.03, d * .4))), bz = u => { const v = 1 - u; return add(add(mul(sh, v * v * v), mul(P1, 3 * v * v * u)), add(mul(P2, 3 * v * u * u), mul(Wp, u * u * u))); };
+  const pts = [], cum = [0]; for (let k = 0; k <= 40; k++) { pts.push(bz(k / 40)); if (k) cum.push(cum[k - 1] + len(sub(pts[k], pts[k - 1]))); } const L = cum[40], at = s => { let k = 1; while (k < 40 && cum[k] < s) k++; const f = (s - cum[k - 1]) / Math.max(1e-6, cum[k] - cum[k - 1]); return [add(pts[k - 1], mul(sub(pts[k], pts[k - 1]), f)), norm(sub(pts[k], pts[k - 1]))]; };
+  const cm = D.collar || (D.collar = latheMesh([[.7, -.5], [.97, -.42], [1, -.3], [1, .3], [.97, .42], [.7, .5]], 20)), spine = { ...o, col: [.05, .06, .08], rim: mul(col, .3) }, seg = L / n;
+  for (let k = 0; k < 4; k++) D.line(pts[k * 10], pts[k * 10 + 10], r * .72, spine);
+  for (let k = 0; k < n; k++) { const [p, tg] = at((k + .5) * seg), rr = r * (1 - .35 * k / (n - 1)); D.surf(cm, mat(p, qfrom([0, 1, 0], tg), [rr, seg * .86, rr]), o); if (k % 4 == 2) D.surf(D.rings.thin, mat(p, qfrom([0, 0, 1], tg), rr * 1.08), { glow: 1, a: 0, rim: col }); }
+  const nz = D.nozzle || (D.nozzle = latheMesh([[1, 0], [1, .25], [.35, 1]], 20)), tq = qfrom([0, 1, 0], ap); D.surf(cm, mat(Wp, tq, [r * .72, .006, r * .72]), spine); D.surf(nz, mat(Wp, tq, [r * .62, tl, r * .62]), spine);
+  D.gl.depthMask(false); D.glow(tip, D.facing(tip), hot ? .006 : .004, hot ? [1, .6, .3] : col, .9); D.gl.depthMask(true); }
 function fabRoom(D, W, S) { const gl = D.gl, t = D.t, F = W.fab, R = D.rings, k = ease2((W.modT - .1) / .8), B = F.bed, j = F.job, st = F.state, ready = st == 'ready', printing = st == 'printing', up = qmul(B.q, qaxis([1, 0, 0], -Math.PI / 2)), at = v => add(B.p, qrot(B.q, v)), H = .26, r0 = .16, col = ready ? [.45, 1, .62] : ICE;
   if (k <= 0) return; pad(D, B.p, B.q, .13, k, ready ? 1 : 0, false, t);
   // the piece: cut at the current layer while printing; floating and turning once it's done
@@ -266,9 +296,9 @@ function fabRoom(D, W, S) { const gl = D.gl, t = D.t, F = W.fab, R = D.rings, k 
     else for (const o of F.items) { const cc = [c[0], (bx.lo[1] + bx.hi[1]) / 2, c[2]]; piecePrint(D, defs, mat(sub(o.p, qrot(o.q, mul(cc, s))), o.q, s), 99, k, false); } }
   // three arms hang from the halo ring and meet over the piece
   const bx = j && F.bounds(j.piece), lay = j ? .006 + bx.ext[1] * bx.s * j.prog : .1, E = printing && bx ? at([.45 * bx.ext[0] * bx.s * Math.sin(t * 2.3), lay + .004, .45 * bx.ext[2] * bx.s * Math.sin(t * 3.1 + 1)]) : at([.012 * Math.sin(t * .7), (ready ? .17 : .13) + .006 * Math.sin(t * 1.1), .012 * Math.cos(t * .9)]);
-  const metal = { col: [.08, .1, .13], rim: mul(col, .9), a: .95, gloss: 1.4, hot: .15, form: k }, Lg = .16;
-  for (let i = 0; i < 3; i++) { const a = i * 2.0944 + .52, sh = at([Math.cos(a) * r0 * .92, H, Math.sin(a) * r0 * .92]), tip = add(E, qrot(B.q, [Math.cos(a) * .016, .012, Math.sin(a) * .016])), d = sub(tip, sh), l = len(d), out = qrot(B.q, [Math.cos(a), .35, Math.sin(a)]), pd = sub(out, mul(d, dot(out, d) / (l * l))), el = add(add(sh, mul(d, .5)), mul(norm(pd), Math.sqrt(Math.max(0, Lg * Lg - l * l / 4))));
-    D.line(sh, el, .0055, metal); D.line(el, tip, .0045, metal); D.surf(D.rings.ball, mat(el, B.q, .009), metal); gl.depthMask(false); D.glow(el, D.facing(el), .011, col, .55); D.glow(sh, D.facing(sh), .012, col, .5); gl.depthMask(true); }
+  const metal = { col: [.3, .34, .38], rim: mul(col, .7), a: .97, gloss: 1.6, hot: .1, form: k };
+  for (let i = 0; i < 3; i++) { const a = i * 2.0944 + .52, sh = at([Math.cos(a) * r0 * .9, H - .012, Math.sin(a) * r0 * .9]), tip = add(E, qrot(B.q, [Math.cos(a) * .02, .002, Math.sin(a) * .02])), down = qrot(B.q, [0, -1, 0]), exit = norm(qrot(B.q, [-Math.cos(a) * .3, -1, -Math.sin(a) * .3]));
+    flexArm(D, sh, exit, tip, down, metal, col, printing); gl.depthMask(false); D.glow(sh, D.facing(sh), .012, col, .5); gl.depthMask(true); }
   gl.depthMask(false); if (printing) { D.glow(E, D.facing(E), .018 + .004 * Math.sin(t * 20), [1, .55, .25], .95); D.glow(at([0, lay, 0]), up, r0 * .8, [1, .45, .2], .1); } else D.glow(E, D.facing(E), .01, col, .6);
   // glass chamber under the halo ring
   const cyl = D.fabCyl || (D.fabCyl = latheMesh([[1, 0], [1, 1]], 48)); D.surf(cyl, mat(B.p, B.q, [r0 * k, H * k, r0 * k]), { col: [.02, .05, .07], a: .045, rim: mul(col, .55), gloss: .9, scan: .12 });
@@ -308,13 +338,13 @@ function boardTex(D, W, S, i) { const H = W.hub, now = new Date(), notes = H.not
   }); }
 function hub(D, W, S) {
   const t = D.t, gl = D.gl;
-  for (const b of W.hub.items) { const k = ease2((W.modT - .15 - b.i * .09) / .55); if (k <= 0) continue; const hi = W.hands.some(h => h.over && h.over.o == b) || b.by.length ? 1 : 0; b.lift = (b.lift || 0) + (hi - (b.lift || 0)) * .15; const lk = b.locked, up = .012 * b.lift, base = add(b.p, [0, -.075, 0]), c = add(b.p, [0, -.04 + up, 0]), q = qmul(b.q, qaxis([0, 1, 0], Math.sin(t * .4 + b.i) * .25 + (hi ? t * .6 : 0)));
+  for (const b of W.hub.items) { const k = Math.min(ease2((W.modT - .15 - b.i * .09) / .55), ease2((S.boot - .9 - b.i * .42) / .5)); if (k <= 0) continue; const hi = W.hands.some(h => h.over && h.over.o == b) || b.by.length ? 1 : 0; b.lift = (b.lift || 0) + (hi - (b.lift || 0)) * .15; const lk = b.locked, up = .012 * b.lift, base = add(b.p, [0, -.075, 0]), c = add(b.p, [0, -.04 + up, 0]), q = qmul(b.q, qaxis([0, 1, 0], Math.sin(t * .4 + b.i) * .25 + (hi ? t * .6 : 0)));
     pad(D, base, b.q, .062, k, b.lift, lk, t + b.i);
     if (b.id == 'mask') miniMask(D, W, add(c, [0, .04, 0]), q, .3 * k, k, b.lift); else if (b.id == 'lab') miniLab(D, W, add(c, [0, -.004, 0]), q, k * 1.35, b.lift); else if (b.id == 'shoot') miniShooter(D, W, add(c, [0, .02, 0]), q, k, b.lift, t); else if (b.id == 'suit') miniSuit(D, add(c, [0, .005, 0]), q, k * 1.3); else miniFab(D, add(c, [0, .01, 0]), q, k, t);
     if (!lk) { gl.depthMask(false); const sy = base[1] + ((t * .35 + b.i * .2) % 1) * .1, sp = [base[0], sy, base[2]]; D.glow(sp, qmul(b.q, qaxis([1, 0, 0], -Math.PI / 2)), .05 * k, [.5, .85, 1], .1 * (1 - ((t * .35 + b.i * .2) % 1)) * (1 + b.lift)); gl.depthMask(true); }
     const fj = b.id == 'fab' && W.fab.job, qn = b.id == 'fab' || b.id == 'suit' ? (S.queue?.[b.id] || []).length + (fj ? 1 : 0) : 0, sub = fj ? (W.fab.state == 'ready' ? 'Ready to grab' : W.fab.state == 'paused' ? 'Paused' : 'Printing ' + Math.round(fj.prog * 100) + '%') : qn ? qn + (b.id == 'fab' ? (qn > 1 ? ' jobs' : ' job') : (qn > 1 ? ' parts' : ' part')) + ' waiting' : b.id == 'mask' ? PIECES.find(p => p[0] == W.project)[1] + ', ' + W.parts.length + ' parts' : b.id == 'lab' ? (W.lab.text?.[0]?.[0] && W.lab.text[0][0] != 'Empty' ? 'Mix A: ' + W.lab.text[0][0] : 'No mix yet') : b.id == 'shoot' ? (W.gun.fitN.cfg.name + ' nozzle') : 'Coming soon', L = [b.name, sub], lc = add(base, qrot(b.q, [0, -.016, .085]));
     D.card(stationTex(D, b.name, sub, lk, qn > 0, b.lift > .5), lc, qmul(b.q, qaxis([1, 0, 0], -.55)), .034 * k, k * (lk ? .7 : 1)); }
-  const f = ease2((W.modT - .35) / .8); if (f > .01) { gl.depthMask(false); for (let i = 0; i < 3; i++) { const B = W.hub.board(i); D.glow(add(B.p, qrot(B.q, [0, 0, -.01])), B.q, .5, i == 2 ? [1, .63, .25] : BLUE, .05 * f); D.card(boardTex(D, W, S, i), B.p, B.q, BOARD_H, f); } gl.depthMask(true); }
+  const f = Math.min(ease2((W.modT - .35) / .8), ease2((S.boot - 6.3) / .9)); if (f > .01) { gl.depthMask(false); for (let i = 0; i < 3; i++) { const B = W.hub.board(i); D.glow(add(B.p, qrot(B.q, [0, 0, -.01])), B.q, .5, i == 2 ? [1, .63, .25] : BLUE, .05 * f); D.card(boardTex(D, W, S, i), B.p, B.q, BOARD_H, f); } gl.depthMask(true); }
 }
 function lab(D, W, S) {
   const gl = D.gl, t = D.t, L = W.lab, R = D.rings, pop = i => ease2((W.modT - .1 - i * .05) / .5), pipe = (a, b, r, o) => { const d = sub(b, a), l = len(d); if (l > 1e-4) D.surf(R.pipe, mat(a, qfrom([0, 0, 1], d), [r, r, l * 1.06]), o); }, strand = (pts, r, o) => { for (let i = 1; i < pts.length; i++) pipe(pts[i - 1], pts[i], r[i - 1], o); };
@@ -410,8 +440,8 @@ function workshop(D, W, S, who) { // who: 1 HELIX, 2 everything else, 3 both
   gl.enable(gl.CULL_FACE); each((p, w, b) => { for (const s of p.d.subs) if (s.look == 'glass') { const M = mat(w.p, w.q, w.s), o = { form: b, col: [.11, .17, .23], a: W.ex > .05 || p.loose ? .62 : .84, hot: hot(p), scan: .35, gloss: 1.25, cut: build < 1 ? -.125 + build * .25 : 99 }; gl.depthMask(false); gl.cullFace(gl.BACK); D.surf(s.m, M, { ...o, a: .3, col: [.02, .05, .07], gloss: .2 }); gl.depthMask(true); gl.cullFace(gl.FRONT); D.surf(s.m, M, o); } }); gl.disable(gl.CULL_FACE); }
   }
   // HELIX
-  const r = .135 * h.s * ease2((B - .3) / 1.1) * (1 + S.tight * .06 + h.hot * .05);
-  if (who & 1 && r > .001) { const gr = ease2((B - .5) / 1.3), top = add(h.p, qrot(h.q, [0, (gr * 2 - 1) * 1.63 * r * 1.02, 0])); gl.depthMask(false); D.glow(h.p, D.facing(h.p), r * 2.2, ICE, .12 + S.talk * .2 + S.tight * .14 + h.hot * .12); gl.depthMask(true);
+  const r = .135 * h.s * ease2((B - 4.2) / 1.1) * (1 + S.tight * .06 + h.hot * .05);
+  if (who & 1 && r > .001) { const gr = ease2((B - 4.6) / 1.4), top = add(h.p, qrot(h.q, [0, (gr * 2 - 1) * 1.63 * r * 1.02, 0])); gl.depthMask(false); D.glow(h.p, D.facing(h.p), r * 2.2, ICE, .12 + S.talk * .2 + S.tight * .14 + h.hot * .12); gl.depthMask(true);
     const u = D.use(D.strand); gl.uniformMatrix4fv(u.M, false, mat(h.p, h.q, r * 1.02)); gl.uniform1f(u.t, S.phase); gl.uniform1f(u.tight, S.tight); gl.uniform1f(u.talk, S.talk); gl.uniform1f(u.grow, gr); gl.uniform3fv(u.A, [.56, .9, 1]); gl.uniform3fv(u.B, [1, .63, .25]); gl.depthMask(false); gl.uniform1f(u.fat, 2); gl.uniform1f(u.a, .08 + S.talk * .1); D.go(D.sv); gl.depthMask(true); gl.uniform1f(u.a, 1); gl.uniform1f(u.fat, 1); D.go(D.sv);
     gl.depthMask(false); D.glow(top, D.facing(top), r * (.34 + .1 * Math.sin(t * 5)), WHITE, .7 + S.talk * .3); D.glow(top, D.facing(top), r * .11, WHITE, 1); gl.depthMask(true); }
   // soft light, pointers, buttons and words last, without writing depth
