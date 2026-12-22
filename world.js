@@ -1,7 +1,7 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=31';
-import { Lab } from './lab.js?v=31'; import { Hub } from './hub.js?v=31'; import { Fab } from './fab.js?v=31'; import { buildGauntlet, buildChest } from './pieces.js?v=31';
-export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Shooter } from './shooter.js?v=31';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=32';
+import { Lab } from './lab.js?v=32'; import { Hub } from './hub.js?v=32'; import { Disc } from './disc.js?v=32'; import { Fab } from './fab.js?v=32'; import { buildGauntlet, buildChest } from './pieces.js?v=32';
+export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Shooter } from './shooter.js?v=32';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -16,7 +16,7 @@ export class World {
     this.labTiles = [['up', '‹ Back'], ['check', 'Check it'], ['example', 'Example'], ['undo', 'Undo'], ['reset', 'Tidy up'], ['emptya', 'Empty A'], ['emptyb', 'Empty B']].map(btns(true));
     this.gunButtons = [['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['hub', 'Hub']].map(btns(false));
     this.gunTiles = [['up', '‹ Back'], ['fire', 'Fire'], ['compare', 'Compare'], ['wear', 'Put on'], ['clean', 'Clean up'], ['scan', 'Scan room'], ['cnoz', 'Nozzles'], ['ccart', 'Cartridges']].map(btns(true));
-    this.mod = 'mask'; this.lab = new Lab(this, (e, b) => this.emit('lab:' + e, b)); this.gun = new Shooter(this, this.lab, (e, b) => this.emit('gun:' + e, b)); this.hub = new Hub(this, (e, b) => this.emit('hub:' + e, b)); this.fab = new Fab(this, (e, b) => this.emit('fab:' + e, b));
+    this.mod = 'mask'; this.lab = new Lab(this, (e, b) => this.emit('lab:' + e, b)); this.gun = new Shooter(this, this.lab, (e, b) => this.emit('gun:' + e, b)); this.hub = new Hub(this, (e, b) => this.emit('hub:' + e, b)); this.fab = new Fab(this, (e, b) => this.emit('fab:' + e, b)); this.disc = new Disc(this, (e, b) => this.emit('disc:' + e, b));
     this.tiles = [['up', '‹ Back'], ['pull', 'Pull apart'], ['size', 'Real size'], ['back', 'Bring back'], ['reset', 'Reset'], ['tofab', 'To Fabricator'], ['tosuit', 'To Suit maker']]
     this.hubTiles = [['up', '‹ Back'], ['back', 'Bring back']].map(btns(true));
     this.pages = { top: [['p:rooms', 'Rooms ›'], ['p:bench', 'This room ›'], ['p:tools', 'Tools ›'], ['p:settings', 'Settings ›'], ['lock', 'Anchor']], rooms: [['up', '‹ Back'], ['hub', 'Hub'], ['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter'], ['fab', 'Fabricator']], tools: [['up', '‹ Back'], ['keys', 'Keyboard'], ['pen', 'Sketch'], ['pundo', 'Undo line'], ['sticky', 'Sticky note'], ['bp', 'Blueprint']], settings: [['up', '‹ Back'], ['sound', 'Sound'], ['hands', 'Scan hands'], ['practice', 'Practice'], ['dim', 'Dim room']] }; for (const k in this.pages) this.pages[k] = this.pages[k].map(btns(true)); this.page = null; this.hubButtons = [['sound', 'Sound']].map(btns(false)); this.fabButtons = [['fstart', 'Start'], ['fpause', 'Pause'], ['fspeed', 'Speed'], ['fsend', 'To Suit maker'], ['hub', 'Hub']].map(btns(false)); this.fabTiles = [['up', '‹ Back'], ['fstart', 'Start print'], ['fpause', 'Pause'], ['fspeed', 'Speed'], ['fsend', 'To Suit maker'], ['back', 'Bring back']].map(btns(true));
@@ -30,7 +30,7 @@ export class World {
     this.yaw = yaw; this.reset(true);
   }
   // things thrown hard fly off, then shrink into a dot beside the dock
-  get things() { return this.bench ? this.bench.items : [this.mask, ...this.parts]; } // only one module is out at a time
+  get things() { return this.bench ? this.mod == 'hub' ? [...this.hub.items, ...this.disc.things] : this.bench.items : [this.mask, ...this.parts]; } // only one module is out at a time
   get bench() { return this.mod == 'lab' ? this.lab : this.mod == 'shoot' ? this.gun : this.mod == 'hub' ? this.hub : this.mod == 'fab' ? this.fab : null; }
   get btnsNow() { return this.mod == 'lab' ? this.labButtons : this.mod == 'shoot' ? this.gunButtons : this.mod == 'hub' ? [...this.hubButtons, ...this.hub.go.filter(b => b.id)] : this.mod == 'fab' ? this.fabButtons : this.buttons; }
   get tilesNow() { if (!this.page) return this.pages.top; if (this.page != 'bench') return this.pages[this.page]; return this.mod == 'lab' ? this.labTiles : this.mod == 'shoot' ? this.gunTiles : this.mod == 'hub' ? this.hubTiles : this.mod == 'fab' ? this.fabTiles : this.tiles; }
@@ -144,7 +144,7 @@ export class World {
     for (const p of this.parts) if (p.back) { p.back -= dt * 3.2; const w = this.home(p), k = 1 - Math.max(0, p.back), z = k * k * (3 - 2 * k); if (p.back <= 0) { p.back = 0; p.loose = false; this.emit('lock', p); } else { p.p = mix(p.from.p, w.p, z); p.q = qmix(p.from.q, w.q, z); p.s = p.from.s + (w.s - p.from.s) * z; } }
     // pulling the chin cup down works the eyelids, just like opening your jaw
     let j = 0; const c = this.chin || {}; if (c.loose && this.ex < .1) { const w = this.home(c), d = mul(qrot(qinv(w.q), sub(c.p, w.p)), 1 / w.s); if (len(d) < .075) j = cl(-d[1] / .026); } this.sq += (j - this.sq) * e(16);
-    if (this.mod == 'lab') this.lab.step(dt); if (this.mod == 'shoot') this.gun.step(dt); if (this.mod == 'hub') this.hub.step(dt); this.fab.step(dt);
+    if (this.mod == 'lab') this.lab.step(dt); if (this.mod == 'shoot') this.gun.step(dt); if (this.mod == 'hub') this.hub.step(dt); this.fab.step(dt); this.disc.step(dt);
     if (this.mod == 'mask' && !this.off) { // pieces lineup above the bench: swipe with a fingertip, pinch the middle one to load it
       const c = add(this.dock.p, qrot(this.dock.q, [0, .5, -.13])), iq = qinv(this.dock.q), P = this.proj; let sw = null;
       for (const h of this.hands) { if (!h.ok || h.hold || !h.tip0) continue; const l = qrot(iq, sub(h.tip0, c)); if (Math.abs(l[0]) < .32 && Math.abs(l[1]) < .08 && Math.abs(l[2]) < .12 && sw == null) sw = l[0]; if (h.pinch && !h.pin0 && len(sub(h.p, this.projSpot(Math.round(P.pos)).p)) < .07) { const id = PIECES[cl(Math.round(P.pos), 0, PIECES.length - 1)][0]; if (id != this.project) { this.setProject(id); this.emit('project', id); } } h.pin0 = h.pinch; }

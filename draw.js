@@ -1,6 +1,7 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=31';
-import { Mesh, circle, ticks } from './shapes.js?v=31'; import { BOARD_H } from './hub.js?v=31'; import { BK, JR, STAGE } from './lab.js?v=31'; import { buildGear } from './gear.js?v=31'; import { HALF, HW, HD, KP, KS } from './kb.js?v=31'; import { PIECES } from './world.js?v=31'; import { KINDS } from './notes.js?v=31'; import { BW, BH } from './bp.js?v=31';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=32';
+import { Mesh, circle, ticks } from './shapes.js?v=32'; import { BOARD_H } from './hub.js?v=32'; import { BK, JR, STAGE } from './lab.js?v=32'; import { buildGear } from './gear.js?v=32'; import { HALF, HW, HD, KP, KS } from './kb.js?v=32'; import { PIECES } from './world.js?v=32'; import { KINDS } from './notes.js?v=32'; import { BW, BH } from './bp.js?v=32';
+import { discPlayer } from './discview.js?v=32';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -363,6 +364,7 @@ function boardTex(D, W, S, i) { const H = W.hub, now = new Date(), notes = H.not
         if (id) { g.fillStyle = on ? 'rgba(165,226,242,.9)' : 'rgba(8,30,40,.9)'; g.strokeStyle = 'rgba(165,226,242,.9)'; g.lineWidth = 3; g.beginPath(); g.roundRect(1055, y - 28, 110, 56, 28); g.fill(); g.stroke(); font(600, 28); g.fillStyle = on ? '#06202a' : '#dff6ff'; g.textAlign = 'center'; g.fillText('Go \u203a', 1110, y + 1); g.textAlign = 'left'; } }); }
   }); }
 function hub(D, W, S) {
+  discPlayer(D, W);
   const t = D.t, gl = D.gl;
   for (const b of W.hub.items) { const k = Math.min(ease2((W.modT - .15 - b.i * .09) / .55), ease2((S.boot - .9 - b.i * .42) / .5)); if (k <= 0) continue; const hi = W.hands.some(h => h.over && h.over.o == b) || b.by.length ? 1 : 0; b.lift = (b.lift || 0) + (hi - (b.lift || 0)) * .15; const lk = b.locked, up = .012 * b.lift, base = add(b.p, [0, -.075, 0]), c = add(b.p, [0, -.04 + up, 0]), q = qmul(b.q, qaxis([0, 1, 0], Math.sin(t * .4 + b.i) * .25 + (hi ? t * .6 : 0)));
     pad(D, base, b.q, .062, k, b.lift, lk, t + b.i);
