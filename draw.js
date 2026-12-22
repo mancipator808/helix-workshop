@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=29';
-import { Mesh, circle, ticks } from './shapes.js?v=29'; import { BOARD_H } from './hub.js?v=29'; import { BK, JR, STAGE } from './lab.js?v=29'; import { buildGear } from './gear.js?v=29'; import { HALF, HW, HD, KP, KS } from './kb.js?v=29'; import { PIECES } from './world.js?v=29'; import { KINDS } from './notes.js?v=29'; import { BW, BH } from './bp.js?v=29';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=30';
+import { Mesh, circle, ticks } from './shapes.js?v=30'; import { BOARD_H } from './hub.js?v=30'; import { BK, JR, STAGE } from './lab.js?v=30'; import { buildGear } from './gear.js?v=30'; import { HALF, HW, HD, KP, KS } from './kb.js?v=30'; import { PIECES } from './world.js?v=30'; import { KINDS } from './notes.js?v=30'; import { BW, BH } from './bp.js?v=30';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {

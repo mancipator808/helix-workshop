@@ -1,0 +1,114 @@
+// HELIX's ears. Say his name, then what you want. Speech becomes text inside the headset (see ears/), and this file decides what it means.
+const NAMES = ['helix', 'helux', 'heelix', 'helex', 'helics', 'healix', 'hillix', 'helixs', 'elix', 'felix', 'halix', 'hilix', 'helicks', 'helic', 'helixes'];
+const near = (a, b) => { if (a == b) return 0; const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] != b[j - 1])); d = t; } } return p[b.length]; };
+export const plain = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+// splits off his name: null if he wasn't called, otherwise what came after it
+export function called(text) {
+  const w = plain(text).split(' '); for (let i = 0; i < Math.min(4, w.length); i++) { for (const n of [2, 1]) { const x = w.slice(i, i + n).join(''); if (i + n <= w.length && (NAMES.includes(x) || n == 1 && x.length > 3 && near(x, 'helix') < 2 || n == 2 && ['helix', 'heelix', 'helics', 'helicks', 'healix', 'healicks', 'hellicks', 'helick', 'hesalex'].includes(x))) { let k = i + n; return { rest: w.slice(k).join(' '), raw: after(text, k) }; } } if (!/^(hey|ok|okay|hi|yo|hello|a|so|and|um|uh|alright)$/.test(w[i])) break; }
+  return null;
+}
+const after = (text, k) => { let n = 0; const m = text.trim().split(/\s+/); let i = 0; for (; i < m.length && n < k; i++) n += plain(m[i]) ? plain(m[i]).split(' ').length : 0; return m.slice(i).join(' '); };
+// Every command: what it does, and the ways people say it. A phrase matches when all of its words are heard, in order. Longer matches win.
+// In a phrase, a|b means either word, and ? marks a word that helps but isn't needed.
+const SAY = [
+  ['go:hub', 'hub', 'go home', 'home base', 'main room', 'go back', 'take me home'], ['go:mask', 'manufacturing', 'workbench', 'manufacture'], ['go:lab', 'web lab', 'weblab', 'the lab', 'to lab', 'open lab', 'chemistry'],
+  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'],
+  ['piece:gauntlet', 'gauntlet'], ['piece:chest', 'chest plate', 'chestplate', 'chest piece'], ['piece:mask', 'the mask', 'show mask', 'my mask', 'load mask', 'helmet'],
+  ['apart', 'pull apart', 'political part', 'take apart', 'pull it|mask|that|this apart', 'take it|mask|that|this apart', 'explode', 'disassemble', 'break it down', 'apart'], ['together', 'back together', 'put it together', 'assemble', 'reassemble', 'close it up'],
+  ['size', 'real size', 'actual size', 'life size', 'true size', 'full size'], ['reset', 'reset', 'tidy up', 'tidy', 'start over', 'put everything back'], ['back', 'bring back', 'bring it back', 'bring everything back', 'show everything', 'come back'], ['hide', 'hide everything', 'clear the room', 'clear everything', 'move everything', 'hide the workshop'],
+  ['tofab', 'send to fabricator', 'send fabricator', 'send to printer', 'send print', 'print this', 'queue this'], ['tosuit', 'send suit maker', 'send suitmaker', 'send to suit'],
+  ['check', 'check it', 'check mix', 'check the mix', 'check my mix', 'test mix', 'will this work', 'check formula', 'check'], ['example', 'example', 'starter mix', 'show me an example'], ['undo', 'undo', 'undo that', 'and do that'], ['emptya', 'empty a', 'empty beaker a', 'empty first'], ['emptyb', 'empty b', 'empty beaker b', 'empty second'],
+  ['fire', 'fire', 'shoot it', 'shoot', 'test fire', 'take a shot'], ['compare', 'compare nozzles|cartridges|shooters', 'compare', 'which is best', 'which one is best'], ['wear', 'put on shooter', 'wear shooter', 'put shooter on', 'put it on', 'wear it', 'suit me up'], ['clean', 'clean up', 'clean wall', 'clean'], ['cnoz', 'nozzle', 'nozzles'], ['ccart', 'cartridge', 'cartridges'], ['scan', 'scan room', 'scan the room', 'scan walls'],
+  ['fstart', 'start print', 'start printing', 'start the print', 'begin printing', 'print it'], ['pause', 'pause', 'pause print', 'hold print', 'stop printing', 'stop print'], ['resume', 'resume', 'keep printing', 'continue', 'unpause'], ['fast', 'faster', 'speed up', 'fast preview', 'print faster'], ['real', 'real time', 'slow down', 'slower'], ['print?', 'hows print', 'how is print', 'how long print', 'print status', 'print going|coming|doing', 'print done', 'is it done'],
+  ['keys', 'keyboard'], ['pen', 'sketch', 'pen', 'draw', 'drawing'], ['pundo', 'undo line', 'undo that line', 'undo stroke'], ['bp', 'blueprint', 'blue print', 'blueprints'],
+  ['sound:0', 'sound off', 'mute', 'be quiet', 'quiet', 'shut up', 'silence'], ['sound:1', 'sound on', 'unmute'], ['hands', 'scan hands', 'scan my hands', 'measure hands'], ['practice', 'practice'], ['darker', 'darker', 'dim', 'lights off', 'lights down', 'dim the lights'], ['brighter', 'brighter', 'lights up', 'lights on', 'light up', 'brighten'],
+  ['anchor', 'anchor', 'anchor|enter workshop', 'lock in place', 'lock it', 'stay there', 'lock workshop'], ['unanchor', 'unanchor', 'un anchor', 'unlock', 'remove anchor', 'release anchor'],
+  ['here', 'come here', 'over here', 'bring workshop', 'follow me'], ['sleep', 'go to sleep', 'sleep', 'shut down', 'shutdown', 'power down', 'power off', 'good night', 'goodnight', 'turn off'], ['wake', 'wake up', 'wake', 'power up', 'power on', 'im home', 'daddys home', 'boot up', 'turn on'],
+  ['time', 'what time', 'whats the time'], ['notes?', 'how many notes', 'read notes', 'read my notes', 'my notes', 'whats on my list'], ['status', 'status', 'whats going on', 'whats waiting', 'catch me up', 'report'], ['help', 'help', 'what can you do', 'what can i say', 'commands'], ['deaf', 'stop listening', 'microphone off', 'mic off'],
+  ['hi', 'hello', 'hi', 'hey', 'good morning', 'good evening', 'you there', 'are you there', 'can you hear me'], ['thanks', 'thank you', 'thanks', 'good job', 'nice work', 'good work'], ['never', 'never mind', 'nevermind', 'cancel', 'forget it'],
+].flatMap(([id, ...L]) => L.map(p => ({ id, w: p.split(' ').map(x => x.split('|')) })));
+// the words worth listening for
+export const WORDS = [...new Set(SAY.flatMap(c => c.w.flat()))].filter(w => w.length > 2);
+const same = (a, b) => a == b || b.length > 5 && a.length > 4 && near(a, b) <= (b.length > 7 ? 2 : 1);
+const NOTE = /^(?:please )?(?:can you |could you )?(?:make|maker|makin|making|take|write|add|leave|create|new|put|stick)?\s*(?:me )?(?:down )?(?:a |an |up a |another )?(?:new )?(?:sticky )?(?:note|reminder)\b(?: that says| saying| to self| that| about| to|,|:)?\s*(.*)$|^(?:please )?remind me (?:to|about) (.+)$|^(?:write|jot) (?:this )?down\s*(.*)$/;
+export function parse(rest, raw = rest) {
+  const s = plain(rest); if (!s) return { id: 'name' }; const m = s.match(NOTE);
+  if (m && !/\bnotes\b/.test(s)) { const t = m[1] ?? m[2] ?? m[3] ?? '', n = t ? t.split(' ').length : 0; let body = n ? raw.trim().split(/\s+/).slice(-n).join(' ') : ''; if (n && plain(body) != t) body = t; body = body.replace(/[.,]+$/, ''); return { id: 'note', text: body && body[0].toUpperCase() + body.slice(1) }; }
+  if (/\b(dont|do not|not|never)\b/.test(s) && !/^never ?mind/.test(s)) return { id: 'huh' };
+  const w = s.split(' '); let best = null, tie = false;
+  for (const c of SAY) { let i = 0, hit = 0, gap = 0, exact = 0; for (const alt of c.w) { let k = i; while (k < w.length && !alt.some(a => same(w[k], a))) k++; if (k == w.length) { hit = -1; break; } if (hit) gap += k - i; hit += Math.max(...alt.filter(a => same(w[k], a)).map(a => a.length)); exact += alt.includes(w[k]) ? 1 : 0; i = k + 1; }
+    if (hit < 0 || gap > 3) continue; const sc = c.w.length * 4 + hit + exact * 2 - gap; if (!best || sc > best.sc) { best = { id: c.id, sc, n: c.w.length }; tie = false; } else if (sc == best.sc && c.id != best.id) tie = true; }
+  // a lone word buried in a long sentence is more likely a story than an order
+  if (!best || tie || best.n == 1 && w.length > 8) return { id: 'huh' }; return { id: best.id, one: best.n == 1 && w.length > 2 };
+}
+// ---------- doing it ----------
+const pick = L => L[Math.random() * L.length | 0];
+export class Voice {
+  // api: what the workshop lets him do (see app.js)
+  constructor(api) { this.a = api; this.state = 'off'; this.until = 0; this.log = []; }
+  get on() { return this.state == 'on'; }
+  get listening() { return this.on && (!!this.talk || performance.now() < this.until); } // someone is mid-sentence, or he is waiting for an answer
+  async start() {
+    if (this.state == 'on' || this.state == 'loading') return; this.state = 'loading'; const a = this.a;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
+      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
+      a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=1');
+      this.work = new Worker('ears/listen.js?v=1', { type: 'module' });
+      await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate }); });
+      if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
+      const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
+      for (const t of this.mic.getTracks()) t.onended = () => { this.stop(); a.status('The microphone stopped. Press Turn on voice to start it again.'); };
+      this.state = 'on'; a.changed(true); a.status('HELIX can hear you. Try: “HELIX, take me to the web lab.”' + (a.mute() ? ' This browser has no built-in voice, so he answers in captions.' : ''));
+    } catch (e) { this.stop(); a.status(e.message); }
+  }
+  stop() { this.state = 'off'; for (const t of this.mic?.getTracks() || []) { t.onended = null; t.stop(); } this.work?.terminate(); this.ac?.close().catch(() => {}); this.mic = this.work = this.ac = null; this.talk = false; this.until = 0; this.a.changed(false); }
+  got(d) {
+    this.talk = !!d.on; if (d.on) { this.over = this.a.talking(); this.follow = performance.now() < this.until; if (this.until && !this.follow) { this.until = 0; this.work?.postMessage({ open: false }); } if (this.follow) this.a.cue(); return; }
+    if (d.fail) { console.warn('HELIX ears:', d.fail); return; } if (d.text) this.hear(d.text, d);
+  }
+  hear(text, d = {}) {
+    const c = called(text), open = !c && this.follow && !this.over; this.log.push({ text, ms: d.ms, called: !!c }); if (this.log.length > 30) this.log.shift(); if (!c && !open) return null;
+    const o = c ? parse(c.rest, c.raw) : parse(text, text); this.until = 0; this.follow = false; this.work?.postMessage({ open: false });
+    if (!this.a.awake() && !['wake', 'hi', 'name', 'deaf'].includes(o.id)) { if (c) this.a.say('I am asleep. Say, HELIX, wake up.'); return o; }
+    if (o.id == 'huh' && (!c || d.gap > 4) || o.one && d.gap > 6) return o; // unless he clearly heard his name, he only acts on something he is sure of
+    if (o.id != 'huh' && o.id != 'name') this.a.acted(c ? c.raw : text); this.a.cue(); this.run(o, c ? c.raw : text); return o;
+  }
+  // asks again and listens without his name for a few seconds
+  ask(line) { this.a.say(line); this.until = performance.now() + 9000 + line.length * 60; this.work?.postMessage({ open: true }); }
+  run(o, raw) {
+    const a = this.a, { W, S } = a, [id, arg] = o.id.split(':'), room = r => { if (W.mod != r) a.tap(r); }, inRoom = (r, b) => { if (W.mod != r) W.open(r); a.tap(b); };
+    if (id == 'name' && !a.awake()) return a.say('I am asleep. Say, HELIX, wake up.'); if (id == 'hi' && !a.awake()) return a.say('Still here. Say, HELIX, wake up.');
+    if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
+    if (id == 'huh') return this.ask('I heard “' + raw.replace(/[.?!]+$/, '').slice(0, 60) + '”. I do not know that one. Try again, or say help.');
+    if (id == 'note') return o.text ? (a.note(o.text), a.say('Noted. ' + o.text + '.')) : this.ask2();
+    if (id == 'go') { if (arg == 'suit') return a.say('The suit maker is not built yet. It is on the list.'); return W.mod == arg ? a.say('You are already there.') : room(arg); }
+    if (id == 'piece') { if (W.mod != 'mask') W.open('mask'); return W.project == arg ? a.say('Already on the bench.') : W.setProject(arg) && W.emit('project', arg); }
+    if (id == 'apart' || id == 'together') { if (W.mod != 'mask') W.open('mask'); const want = id == 'apart' ? 1 : 0; return W.exT == want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('pull'); }
+    if (id == 'size' || id == 'tofab' || id == 'tosuit') return inRoom('mask', id);
+    if (['check', 'example', 'undo', 'emptya', 'emptyb'].includes(id)) return inRoom('lab', id);
+    if (['fire', 'compare', 'wear', 'clean', 'cnoz', 'ccart', 'scan'].includes(id)) return inRoom('shoot', id);
+    if (id == 'fstart') return inRoom('fab', id);
+    if (id == 'pause' || id == 'resume') { const st = W.fab.state; if (st != (id == 'pause' ? 'printing' : 'paused')) return a.say(st == 'ready' ? 'It is already finished.' : id == 'pause' ? 'Nothing is printing right now.' : 'Nothing is paused.'); return inRoom('fab', 'fpause'); }
+    if (id == 'fast' || id == 'real') return W.fab.fast == (id == 'fast') ? a.say(id == 'fast' ? 'That is as fast as it goes.' : 'Already in real time.') : inRoom('fab', 'fspeed');
+    if (id == 'print?') return a.say(this.print());
+    if (id == 'keys' || id == 'practice' || id == 'hands' || id == 'pundo' || id == 'reset' || id == 'back') return a.tap(id);
+    if (id == 'pen') { const off = /\b(away|off|down|stop|close|done)\b/.test(plain(raw)); return S.pen.on == !off ? a.say(off ? 'The pen is already away.' : 'You are holding it.') : a.tap('pen'); }
+    if (id == 'bp') { const off = /\b(away|roll|close|store|down)\b/.test(plain(raw)); return off == S.bp.open < 0 ? a.say(off ? 'No blueprint is open.' : 'One is already open.') : a.tap('bp'); }
+    if (id == 'hide') return W.out ? a.say('Already hidden.') : W.setClear(true);
+    if (id == 'sound') { if (a.sound() == (arg == '1')) return a.say(arg == '1' ? 'It is already on.' : ''); return a.tap('sound'); }
+    if (id == 'darker' || id == 'brighter') return a.dim(id == 'darker' ? 1 : -1);
+    if (id == 'anchor' || id == 'unanchor') return W.locked == (id == 'anchor') ? a.say(W.locked ? 'Already anchored.' : 'It is not anchored.') : a.tap('lock');
+    if (id == 'here') return a.here(); if (id == 'sleep') return a.power(false); if (id == 'wake') return a.awake() ? a.say('Already up.') : a.power(true);
+    if (id == 'time') return a.say('It is ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '.');
+    if (id == 'notes?') { const L = S.notes.list.filter(n => n.st != 'gone'), T = L.filter(n => n.text); return a.say(!L.length ? 'No notes. Say, HELIX, make a note.' : L.length + (L.length > 1 ? ' notes. ' : ' note. ') + (T.length ? 'Newest: ' + T.at(-1).text.slice(0, 90) + '.' : 'All handwritten.')); }
+    if (id == 'status') { const n = S.notes.list.filter(x => x.st != 'gone').length, q = S.queue.fab.length; return a.say([W.fab.state == 'idle' && !q ? 'Nothing is printing.' : this.print(), n ? n + (n > 1 ? ' notes are' : ' note is') + ' open.' : ''].join(' ').trim()); }
+    if (id == 'help') return a.say(this.help()); if (id == 'hi') return this.ask(pick(['Loud and clear.', 'I hear you.', 'At your service. Mostly.']));
+    if (id == 'thanks') return a.say(pick(['Any time.', 'I know.', 'You are welcome.'])); if (id == 'never') return a.say('Forgotten.');
+    if (id == 'deaf') { this.stop(); return a.say('Microphone off. Turn me back on from the page.'); }
+  }
+  ask2() { this.ask('What should it say? Start with, note.'); }
+  print() { const F = this.a.W.fab, j = F.job, q = this.a.S.queue.fab.length; return { idle: q ? q + (q > 1 ? ' pieces are' : ' piece is') + ' waiting to print.' : 'Nothing is printing.', printing: 'The ' + j?.name.toLowerCase() + ' is ' + Math.floor((j?.prog || 0) * 100) + ' percent done.', paused: 'The ' + j?.name.toLowerCase() + ' is paused at ' + Math.floor((j?.prog || 0) * 100) + ' percent.', ready: 'The ' + j?.name.toLowerCase() + ' is ready to grab.' }[F.state]; }
+  help() { const h = { hub: 'Say a room, like web lab. Or make a note, dim the lights, or status.', mask: 'Try pull it apart, real size, show me the gauntlet, or send it to the fabricator.', lab: 'Try check my mix, show me an example, or undo.', shoot: 'Try fire, compare, nozzles, or clean up.', fab: 'Try start printing, pause, or how is the print.' }; return h[this.a.W.mod] || h.hub; }
+}

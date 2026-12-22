@@ -1,0 +1,4 @@
+Speech recognition that runs inside the headset. Nothing you say is sent anywhere.
+
+encoder.onnx, decoder.onnx, words.bin: Moonshine Tiny (English), by Moonshine AI. MIT License. https://github.com/moonshine-ai
+ort.mjs, ort-wasm-simd-threaded.mjs, ort-wasm-simd-threaded.wasm: ONNX Runtime Web 1.22.0, by Microsoft. MIT License. https://github.com/microsoft/onnxruntime
