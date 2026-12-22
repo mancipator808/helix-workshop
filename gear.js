@@ -1,5 +1,5 @@
 // Shapes for the wrist shooter: an original slim design. Forward is -z, up (away from your wrist) is +y. Meters.
-import { Mesh } from './shapes.js?v=31';
+import { Mesh } from './shapes.js?v=32'; import { spinneretParts } from './spinneret.js?v=32';
 const turn = (m, prof, o = [0, 0, 0], n = 28, f = () => 1) => m.grid(prof.map(([r, z]) => [...Array(n)].map((_, i) => { const a = -i / n * 6.2832, k = r * f(a, z); return [o[0] + k * Math.cos(a), o[1] + k * Math.sin(a), o[2] + z]; })), true);
 const loop = (m, r, z, o = [0, 0, 0], w = .0005, n = 36) => m.tube([...Array(n)].map((_, i) => { const a = i / n * 6.2832; return [o[0] + r * Math.cos(a), o[1] + r * Math.sin(a), o[2] + z]; }), w, true, 5);
 const arc = (r, z, a0, a1, n = 40) => [...Array(n + 1)].map((_, i) => { const a = a0 + (a1 - a0) * i / n; return [r * 1.12 * Math.sin(a), -.029 + r * .86 * Math.cos(a), z]; });
@@ -19,6 +19,7 @@ export function buildGear() {
   nz('Triple', (s, l) => { for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 1.57, o = [.0032 * Math.cos(a), .0032 * Math.sin(a), 0]; turn(s, [[.0026, -.005], [.002, -.025], [.001, -.025]], o, 14); loop(l, .0021, -.025, o, .0004, 16); } });
   nz('Spray', (s, l) => { turn(s, [[.006, -.006], [.0068, -.013], [.0068, -.018], [.0001, -.019]]); loop(l, .0069, -.016); for (let i = 0; i < 7; i++) { const a = i * 1.0472, r = i ? .0042 : 0; loop(l, .0008, -.0192, [r * Math.cos(a), r * Math.sin(a), 0], .0003, 10); } });
   nz('Mixer', (s, l) => { turn(s, [[.006, -.006], [.0042, -.009], [.0042, -.034], [.0016, -.036]]); l.tube([...Array(60)].map((_, i) => { const a = i * .42; return [.0046 * Math.cos(a), .0046 * Math.sin(a), -.009 - i * .0004]; }), .0005); });
+  N.Spinneret = spinneretParts();
   const C = {}; for (const [id, r, h] of [['Slim tube', .0052, .042], ['Syringe', .0068, .046], ['Spring', .0068, .046], ['Pump tank', .0092, .05]]) { const g = new Mesh(), f = new Mesh(), l = new Mesh(), s = new Mesh(); turn(g, [[.0001, h / 2], [r, h / 2], [r, -h / 2], [r * .4, -h / 2 - .004], [.0001, -h / 2 - .004]]); turn(f, [[.0001, h / 2 - .008], [r * .86, h / 2 - .008], [r * .86, -h / 2 + .001], [.0001, -h / 2 + .001]]); loop(l, r, h / 2); loop(l, r, -h / 2); turn(s, [[.0001, h / 2 + .004], [r * 1.12, h / 2 + .004], [r * 1.12, h / 2 - .003], [r, h / 2 - .003]]);
     if (id == 'Spring') l.tube([...Array(90)].map((_, i) => { const a = i * .5; return [r * 1.12 * Math.cos(a), r * 1.12 * Math.sin(a), h / 2 - i * .0005]; }), .0005); if (id == 'Pump tank') for (const z of [-.008, .004]) loop(l, r * 1.06, z); C[id] = { glass: g, fill: f, line: l, solid: s }; }
   return { body: [{ m: shell, look: 'solid' }, { m: band, look: 'band' }, { m: line, look: 'line' }, { m: hot, look: 'hot' }], N, C };
