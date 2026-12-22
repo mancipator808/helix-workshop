@@ -51,13 +51,10 @@ const SFX = {
   turned() { servo(120, 80, .14, .4); },
   pull() { servo(70, 210, .6, 1.1); wind(200, 2600, .8, .3, { wet: .7 }); boom(.45); },
   join() { servo(210, 80, .5, 1); wind(2400, 260, .6, .24, { wet: .7 }); },
-// the double clap start, in order: first clap, second clap, each row of lights, the beam, the plates, the eyes
+// the double clap start, in order: first clap, second clap with light gathering, the beam
   prime() { boom(.45); vox(58, 55, .9, .2, { type: 'sawtooth', spread: 6, lp: 200, lp1: 380, att: .2, wet: .5 }); },
-  hush() { boom(.8); vox(240, 32, .55, .3, { wet: .7 }); wind(2600, 90, .5, .4, { att: .01, wet: .8 }); },
-  bank(p) { clank(.9, 0, p); boom(.42); vox(100, 100, .5, .06, { type: 'sawtooth', lp: 900, lp1: 300, pan: p, wet: .6 }); },
+  hush() { boom(.8); vox(240, 32, .55, .3, { wet: .7 }); wind(2600, 90, .5, .4, { att: .01, wet: .8 }); vox(45, 130, .4, .16, { at: .1, att: .65, type: 'sawtooth', spread: 8, lp: 180, lp1: 1400, wet: .5 }); wind(200, 3200, .15, .22, { at: .1, att: .68, wet: .6 }); },
   strike() { boom(.9); brass(49, .6, .02, 1.8); wind(6000, 160, .8, .34, { att: .004, wet: .8 }); vox(73, 147, 1.9, .14, { type: 'sawtooth', spread: 10, lp: 220, lp1: 1200, att: .9, wet: .5 }); },
-  plates() { for (let i = 0; i < 12; i++) { const p = i % 2 ? .6 : -.6; wind(500, 3600, .22, .16, { at: i * .085, pan: p, pan1: p * .2 }); clank(.24 + i * .02, .28 + i * .085, p * .4); } servo(80, 230, 1.2, .8); },
-  ignite() { boom(.7); pad([98, 147, 196, 294], 1.1, 0, 1.2); vox(1760, 1770, .7, .05, { wet: .9 }); },
   ready() { boom(.9); pad([147, 220, 294, 440], 1.1, .05, 2.6); },
 };
 export const play = (n, pan = 0) => { try { SFX[n] && SFX[n](cl(pan, -1, 1)); } catch {} };

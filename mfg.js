@@ -1,6 +1,6 @@
 // Manufacturing: the piece is the room. It stands in front of you, taller than you can reach round, and your hands open it, turn it and throw
 // its parts to the Fabricator. No drawing in here (see mfgdraw.js). Loads, clearances, materials and version dates are placeholders.
-import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot, qinv } from './math.js?v=39'; import { buildBigMask } from './bigmask.js?v=39';
+import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot, qinv } from './math.js?v=40'; import { buildBigMask } from './bigmask.js?v=40';
 // what a part will be printed in
 export const stuff = n => /lens|Display|spine/.test(n) ? 'Clear resin' : /Eye|eyelid|guard|Ab|vents/i.test(n) ? 'PETG' : /cuff|Collar|side$/.test(n) ? 'TPU 95A' : 'PETG-CF';
 // how each piece came together, oldest first: version, date, what changed, the parts that arrived
