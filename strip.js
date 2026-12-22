@@ -1,5 +1,5 @@
 // "What can I say?": a strip of cards along the front of the dock. Each card is a real command: say it, or tap it.
-import { add, cl, qaxis, qmul, qrot } from './math.js?v=32'; import { ICE, panelBg } from './draw.js?v=32'; import { closest, parse } from './voice.js?v=32';
+import { add, cl, qaxis, qmul, qrot } from './math.js?v=33'; import { ICE, panelBg } from './draw.js?v=33'; import { closest, parse } from './voice.js?v=33';
 const NAME = { hub: 'Hub', mask: 'Manufacturing', lab: 'Web lab', shoot: 'Shooter', fab: 'Fabricator' }, STAY = 20;
 // What to show in each room: [what you say, what it does, why it is a good one right now]. The third is only there when it is.
 // A new room adds a line here, and its phrases in voice.js.
@@ -19,7 +19,7 @@ export class Strip {
   pages() { const m = this.W.mod, r = ROOM[m]; return [...(r ? [[NAME[m], r(this.W, this.S)]] : []), ...REST]; }
   show(page = 0) {
     const P = this.pages(); this.page = page % P.length; const [head, L] = P[this.page], best = L.findIndex(c => c[2]); this.head = head; this.on = true; this.t = 0; this.left = STAY; this.mod = this.W.mod;
-    this.btns = L.map(([text, sub, why], i) => ({ id: 'say:' + text, i, text, sub: i == best ? why : sub, best: i == best, panel: 'say', hw: .052, hot: 0, press: 0, wait: .5, run: () => { this.left = .35; this.run(parse(text), text); } }));
+    this.btns = L.map(([text, sub, why], i) => ({ id: 'say:' + text, i, text, sub: i == best ? why : sub, best: i == best, panel: 'say', hot: 0, press: 0, wait: .5, run: () => { this.left = .35; this.run(parse(text), text); } }));
     for (const b of this.btns) b.at = this.at(b.i); const b = this.btns[best]; return page ? this.page ? 'These work in any room.' : 'Back to this room.' : 'Here is what works ' + ({ hub: 'in the hub', mask: 'in manufacturing', lab: 'in the web lab', shoot: 'at the shooter range', fab: 'at the fabricator' }[this.mod] || 'anywhere') + '.' + (b ? ' “' + b.text + '” is a good one right now.' : '');
   }
   more() { return this.on ? this.show(this.page + 1) : this.show(); }
@@ -27,7 +27,7 @@ export class Strip {
   guess(heard) { const t = this.on && closest(heard, this.btns.map(b => b.text)); return t ? parse(t) : null; }
   hide() { const was = this.on; this.on = false; return was; }
   // a shallow curve that wraps toward you, where the dock's own buttons usually sit
-  at(i, up = 0) { const d = this.W.dock, a = (i - 2.5) * .188, q = qmul(d.q, qmul(qaxis([0, 1, 0], -a), qaxis([1, 0, 0], -.7))), p = add(d.p, qrot(d.q, [.575 * Math.sin(a), 0, .8 - .575 * Math.cos(a)])); return { p: add(p, qrot(q, [0, up, 0])), q }; }
+  at(i, up = 0) { const d = this.W.dock, a = (i - 2.5) * .188, q = qmul(d.q, qmul(qaxis([0, 1, 0], -a), qaxis([1, 0, 0], -.7))), p = add(d.p, qrot(d.q, [.575 * Math.sin(a), 0, .8 - .575 * Math.cos(a)])); return { p: add(p, qrot(q, [0, up, 0])), q, hw: .052 }; }
   // while the strip is out it stands in for the dock's buttons
   mix(L) { return this.on ? [...L.filter(b => b.panel != null), ...this.btns] : L; }
   step(dt) {
