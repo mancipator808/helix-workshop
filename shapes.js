@@ -1,5 +1,5 @@
 // Builds the mask: an original angular design, in separate pieces, at real head size.
-import { cl, add, sub, mul, cross, norm, len } from './math.js?v=35';
+import { cl, add, sub, mul, cross, norm, len } from './math.js?v=36';
 const K = .122; // half the height of the mask, in meters
 const TB = { wx: [.2, .33, .47, .58, .645, .68, .62, .42, .02], zf: [.5, .68, .76, .78, .75, .74, .64, .42, .02], zb: [.2, .28, .36, .52, .74, .86, .82, .56, .02] }, VV = [-1, -.86, -.6, -.3, 0, .3, .6, .87, 1];
 const tab = (t, v) => { let i = 0; while (i < 7 && v > VV[i + 1]) i++; const h = VV[i + 1] - VV[i], k = cl((v - VV[i]) / h), m = j => j <= 0 ? (t[1] - t[0]) / .14 : j >= 8 ? (t[8] - t[7]) * 2.2 / .13 : (t[j + 1] - t[j - 1]) / (VV[j + 1] - VV[j - 1]); return Math.max(.01, t[i] * (1 + 2 * k) * (1 - k) ** 2 + t[i + 1] * k * k * (3 - 2 * k) + h * m(i) * k * (1 - k) ** 2 + h * m(i + 1) * k * k * (k - 1)); };

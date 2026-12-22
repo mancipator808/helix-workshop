@@ -17,6 +17,7 @@ const SAY = [
   ['apart', 'pull apart', 'political part', 'take apart', 'pull it|mask|that|this apart', 'take it|mask|that|this apart', 'explode', 'disassemble', 'break it down', 'apart'], ['together', 'back together', 'put it together', 'assemble', 'reassemble', 'close it up'],
   ['size', 'real size', 'actual size', 'life size', 'true size', 'full size'], ['reset', 'reset', 'tidy up', 'tidy', 'start over', 'put everything back'], ['back', 'bring back', 'bring it back', 'bring everything back', 'show everything', 'come back'], ['hide', 'hide everything', 'clear the room', 'clear everything', 'move everything', 'hide the workshop'],
   ['tofab', 'send to fabricator', 'send fabricator', 'sent to fabricator', 'send to printer', 'send print', 'print this', 'queue this'], ['tosuit', 'send suit maker', 'send suitmaker', 'send to suit'],
+  ['fit', 'fit check', 'check fit', 'will it|chin fit', 'does it|chin fit', 'measure'], ['stress', 'pull test', 'stress test', 'strength test'], ['vers', 'versions', 'version history', 'older version|versions', 'previous version'], ['send', 'send it', 'send piece|part|mask', 'send panel'],
   ['check', 'check it', 'check mix', 'check the mix', 'check my mix', 'test mix', 'will this work', 'check formula', 'check'], ['example', 'example', 'starter mix', 'show me an example'], ['undo', 'undo', 'undo that', 'and do that', 'and do', 'undue'], ['emptya', 'empty a', 'empty beaker a', 'empty first'], ['emptyb', 'empty b', 'empty beaker b', 'empty second'],
   ['dose', 'dose', 'next ingredient', 'weigh it out', 'pour it for me'], ['stir', 'stir', 'stir it', 'start stirring'], ['spin', 'spin it', 'spin', 'centrifuge', 'spin out the air', 'get the bubbles out'], ['warm', 'warm it', 'warm', 'heat it'], ['probe', 'probe', 'how thick', 'check thickness'], ['labmode', 'lab mode', 'scan beaker', 'scan the mix'], ['auto', 'mix it for me', 'mix the recipe', 'mix example', 'make the mix'], ['recipe', 'next recipe', 'another recipe', 'change recipe'], ['spinneret', 'spinneret', 'spinning nozzle', 'twisted nozzle'],
   ['fire', 'fire', 'shoot it', 'shoot', 'test fire', 'take a shot'], ['compare', 'compare nozzles|cartridges|shooters', 'compare', 'which is best', 'which one is best'], ['wear', 'put on shooter', 'wear shooter', 'put shooter on', 'put it on', 'wear it', 'suit me up'], ['clean', 'clean up', 'cleanup', 'clean wall', 'clean'], ['cnoz', 'nozzle', 'nozzles'], ['ccart', 'cartridge', 'cartridges'], ['scan', 'scan room', 'scan the room', 'scan walls'],
@@ -61,8 +62,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=1');
-      this.work = new Worker('ears/listen.js?v=1', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=36');
+      this.work = new Worker('ears/listen.js?v=36', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -93,8 +94,8 @@ export class Voice {
     if (id == 'note') return o.text ? (a.note(o.text), a.say('Noted. ' + o.text + '.')) : this.ask2();
     if (id == 'go') return W.mod == arg ? a.say('You are already there.') : room(arg);
     if (id == 'piece') { if (W.mod != 'mask') W.open('mask'); return W.project == arg ? a.say('Already on the bench.') : W.setProject(arg) && W.emit('project', arg); }
-    if (id == 'apart' || id == 'together') { if (W.mod != 'mask') W.open('mask'); const want = id == 'apart' ? 1 : 0; return W.exT == want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('pull'); }
-    if (id == 'size' || id == 'tofab' || id == 'tosuit') return inRoom('mask', id);
+    if (id == 'apart' || id == 'together') { if (W.mod != 'mask') W.open('mask'); const want = id == 'apart' ? 1 : 0; return !!W.exT == !!want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('pull'); }
+    if (['fit', 'stress', 'vers', 'send'].includes(id)) return inRoom('mask', id); if (id == 'size' || id == 'tofab' || id == 'tosuit') return inRoom('mask', id);
     if (id == 'spinneret') { if (W.mod != 'shoot') W.open('shoot'); return W.gun.fit(W.gun.noz.find(n => n.id == 'Spinneret')); }
     if (['check', 'example', 'undo', 'emptya', 'emptyb', 'dose', 'stir', 'spin', 'warm', 'probe', 'labmode', 'auto', 'recipe'].includes(id)) return inRoom('lab', id);
     if (['fire', 'compare', 'wear', 'clean', 'cnoz', 'ccart', 'scan'].includes(id)) return inRoom('shoot', id);
