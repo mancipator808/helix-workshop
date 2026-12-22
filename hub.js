@@ -1,16 +1,16 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=33';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=34';
 export const BOARD_H = .42; // board height in meters
 export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker'], ['fab', 'Fabricator']];
 export class Hub {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.notes = []; this.queue = { fab: [], suit: [] }; this.go = [0, 1, 2, 3].map(i => ({ id: null, label: 'Go', i, panel: i, hot: 0, press: 0, wait: 0 })); this.items = ROOMS.map(([id, name, locked], i) => ({ name, kind: 'room', id, i, locked: !!locked, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 })); this.want = null; }
   spot(b) { const W = this.W, a = (b.i - (ROOMS.length - 1) / 2) * .52; return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * .42, .2, -Math.cos(a) * .26 + .05])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a * .7)) }; }
-  tidy() { for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); const s = this.spot(b); b.p = s.p; b.q = s.q; } }
+  tidy() { this.W.disc.tidy(); for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); const s = this.spot(b); b.p = s.p; b.q = s.q; } }
   rest(b) { b.rest = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; }
-  pick(h, see) { for (const b of this.items) { const l = len(sub(h.p, b.p)); if (l < .085) see(b, l - .04); } }
-  aim(f) { for (const b of this.items) f(b, b.p, .05); }
-  grabbed(b) { if (b.locked) this.emit('locked', b); else this.want = b.id; }
-  drop(b) { this.rest(b); return true; }
+  pick(h, see) { this.W.disc.pick(h, see); for (const b of this.items) { const l = len(sub(h.p, b.p)); if (l < .085) see(b, l - .04); } }
+  aim(f) { this.W.disc.aim(f); for (const b of this.items) f(b, b.p, .05); }
+  grabbed(b) { if (b.kind != 'room') this.W.disc.grabbed(b); else if (b.locked) this.emit('locked', b); else this.want = b.id; }
+  drop(b) { if (b.kind != 'room') return this.W.disc.drop(b); this.rest(b); return true; }
   // three boards behind the stations: your sticky notes, what's waiting, and what HELIX would do next. Every line comes from the workshop's own state
   feed(notes, queue) { this.notes = notes.filter(o => o.st != 'gone'); this.queue = queue || this.queue; }
   board(i) { const W = this.W, a = (i - 1) * .62, R = 1.2; return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * R, .44, -Math.cos(a) * R + .12])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a)) }; }

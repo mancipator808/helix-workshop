@@ -1,5 +1,5 @@
 // "What can I say?": a strip of cards along the front of the dock. Each card is a real command: say it, or tap it.
-import { add, cl, qaxis, qmul, qrot } from './math.js?v=33'; import { ICE, panelBg } from './draw.js?v=33'; import { closest, parse } from './voice.js?v=33';
+import { add, cl, qaxis, qmul, qrot } from './math.js?v=34'; import { ICE, panelBg } from './draw.js?v=34'; import { closest, parse } from './voice.js?v=34';
 const NAME = { hub: 'Hub', mask: 'Manufacturing', lab: 'Web lab', shoot: 'Shooter', fab: 'Fabricator' }, STAY = 20;
 // What to show in each room: [what you say, what it does, why it is a good one right now]. The third is only there when it is.
 // A new room adds a line here, and its phrases in voice.js.
