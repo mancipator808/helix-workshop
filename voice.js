@@ -18,6 +18,7 @@ const SAY = [
   ['size', 'real size', 'actual size', 'life size', 'true size', 'full size'], ['reset', 'reset', 'tidy up', 'tidy', 'start over', 'put everything back'], ['back', 'bring back', 'bring it back', 'bring everything back', 'show everything', 'come back'], ['hide', 'hide everything', 'clear the room', 'clear everything', 'move everything', 'hide the workshop'],
   ['tofab', 'send to fabricator', 'send fabricator', 'sent to fabricator', 'send to printer', 'send print', 'print this', 'queue this'], ['tosuit', 'send suit maker', 'send suitmaker', 'send to suit'],
   ['check', 'check it', 'check mix', 'check the mix', 'check my mix', 'test mix', 'will this work', 'check formula', 'check'], ['example', 'example', 'starter mix', 'show me an example'], ['undo', 'undo', 'undo that', 'and do that', 'and do', 'undue'], ['emptya', 'empty a', 'empty beaker a', 'empty first'], ['emptyb', 'empty b', 'empty beaker b', 'empty second'],
+  ['dose', 'dose', 'next ingredient', 'weigh it out', 'pour it for me'], ['stir', 'stir', 'stir it', 'start stirring'], ['spin', 'spin it', 'spin', 'centrifuge', 'spin out the air', 'get the bubbles out'], ['warm', 'warm it', 'warm', 'heat it'], ['probe', 'probe', 'how thick', 'check thickness'], ['labmode', 'lab mode', 'scan beaker', 'scan the mix'], ['auto', 'mix it for me', 'mix the recipe', 'mix example', 'make the mix'], ['recipe', 'next recipe', 'another recipe', 'change recipe'], ['spinneret', 'spinneret', 'spinning nozzle', 'twisted nozzle'],
   ['fire', 'fire', 'shoot it', 'shoot', 'test fire', 'take a shot'], ['compare', 'compare nozzles|cartridges|shooters', 'compare', 'which is best', 'which one is best'], ['wear', 'put on shooter', 'wear shooter', 'put shooter on', 'put it on', 'wear it', 'suit me up'], ['clean', 'clean up', 'cleanup', 'clean wall', 'clean'], ['cnoz', 'nozzle', 'nozzles'], ['ccart', 'cartridge', 'cartridges'], ['scan', 'scan room', 'scan the room', 'scan walls'],
   ['fstart', 'start print', 'start printing', 'start the print', 'begin printing', 'print it'], ['pause', 'pause', 'pause print', 'hold print', 'stop printing', 'stop print'], ['resume', 'resume', 'keep printing', 'continue', 'unpause'], ['fast', 'faster', 'speed up', 'fast preview', 'print faster'], ['real', 'real time', 'slow down', 'slower'], ['print?', 'hows print', 'how is print', 'how long print', 'print status', 'print going|coming|doing', 'print done', 'is it done'],
   ['music:1', 'play music', 'play song|album', 'music on', 'start music', 'resume music'], ['music:0', 'stop music', 'pause music', 'music off'], ['music:next', 'next song|album|track', 'skip song|album|track', 'change music|song'],
@@ -76,7 +77,7 @@ export class Voice {
   }
   hear(text, d = {}) {
     const c = called(text), open = !c && this.follow && !this.over; this.log.push({ text, ms: d.ms, called: !!c }); if (this.log.length > 30) this.log.shift(); if (!c && !open) return null;
-    let o = c ? parse(c.rest, c.raw) : parse(text, text); if (c && o.id == 'huh' && !/\b(dont|not|never)\b/.test(plain(text))) o = this.a.W.strip.guess(c.raw) || o; this.until = 0; this.follow = false; this.work?.postMessage({ open: false });
+    let o = c ? parse(c.rest, c.raw) : parse(text, text); if (c && o.id == 'huh' && !/\b(dont|not|never)\b/.test(plain(text))) o = this.a.W.cards.guess(c.raw) || o; this.until = 0; this.follow = false; this.work?.postMessage({ open: false });
     if (!this.a.awake() && !['wake', 'hi', 'name', 'deaf'].includes(o.id)) { if (c) this.a.say('I am asleep. Say, HELIX, wake up.'); return o; }
     if (o.id == 'huh' && (!c || d.gap > 4) || o.one && d.gap > 6) return o; // unless he clearly heard his name, he only acts on something he is sure of
     if (o.id != 'huh' && o.id != 'name') this.a.acted(c ? c.raw : text); this.a.cue(); this.run(o, c ? c.raw : text); return o;
@@ -85,7 +86,7 @@ export class Voice {
   ask(line) { this.a.say(line); this.until = performance.now() + 9000 + line.length * 60; this.work?.postMessage({ open: true }); }
   run(o, raw) {
     const a = this.a, { W, S } = a, [id, arg] = o.id.split(':'), room = r => { if (W.mod != r) a.tap(r); }, inRoom = (r, b) => { if (W.mod != r) W.open(r); a.tap(b); };
-    if (id != 'help' && id != 'more' && id != 'name' && id != 'huh') { const was = W.strip.hide(); if (was && id == 'never') return a.say('Closed.'); }
+    if (id != 'help' && id != 'more' && id != 'name' && id != 'huh') { const was = W.cards.hide(); if (was && id == 'never') return a.say('Closed.'); }
     if (id == 'name' && !a.awake()) return a.say('I am asleep. Say, HELIX, wake up.'); if (id == 'hi' && !a.awake()) return a.say('Still here. Say, HELIX, wake up.');
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
     if (id == 'huh') return this.ask('I heard “' + raw.replace(/[.?!]+$/, '').slice(0, 60) + '”. I do not know that one. Try again, or say help.');
@@ -94,7 +95,8 @@ export class Voice {
     if (id == 'piece') { if (W.mod != 'mask') W.open('mask'); return W.project == arg ? a.say('Already on the bench.') : W.setProject(arg) && W.emit('project', arg); }
     if (id == 'apart' || id == 'together') { if (W.mod != 'mask') W.open('mask'); const want = id == 'apart' ? 1 : 0; return W.exT == want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('pull'); }
     if (id == 'size' || id == 'tofab' || id == 'tosuit') return inRoom('mask', id);
-    if (['check', 'example', 'undo', 'emptya', 'emptyb'].includes(id)) return inRoom('lab', id);
+    if (id == 'spinneret') { if (W.mod != 'shoot') W.open('shoot'); return W.gun.fit(W.gun.noz.find(n => n.id == 'Spinneret')); }
+    if (['check', 'example', 'undo', 'emptya', 'emptyb', 'dose', 'stir', 'spin', 'warm', 'probe', 'labmode', 'auto', 'recipe'].includes(id)) return inRoom('lab', id);
     if (['fire', 'compare', 'wear', 'clean', 'cnoz', 'ccart', 'scan'].includes(id)) return inRoom('shoot', id);
     if (id == 'fstart') return inRoom('fab', id);
     if (id == 'pause' && W.fab.state != 'printing' && W.disc.toggle(false)) return; // nothing printing, so he means the music
@@ -113,7 +115,7 @@ export class Voice {
     if (id == 'time') return a.say('It is ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '.');
     if (id == 'notes?') { const L = S.notes.list.filter(n => n.st != 'gone'), T = L.filter(n => n.text); return a.say(!L.length ? 'No notes. Say, HELIX, make a note.' : L.length + (L.length > 1 ? ' notes. ' : ' note. ') + (T.length ? 'Newest: ' + T.at(-1).text.slice(0, 90) + '.' : 'All handwritten.')); }
     if (id == 'status') { const n = S.notes.list.filter(x => x.st != 'gone').length, q = S.queue.fab.length; return a.say([W.fab.state == 'idle' && !q ? 'Nothing is printing.' : this.print(), n ? n + (n > 1 ? ' notes are' : ' note is') + ' open.' : ''].join(' ').trim()); }
-    if (id == 'help' || id == 'more') { W.setClear(false); return this.ask(id == 'help' ? W.strip.show() : W.strip.more()); } if (id == 'hi') return this.ask(pick(['Loud and clear.', 'I hear you.', 'At your service. Mostly.']));
+    if (id == 'help' || id == 'more') { W.setClear(false); return this.ask(id == 'help' ? W.cards.show() : W.cards.more()); } if (id == 'hi') return this.ask(pick(['Loud and clear.', 'I hear you.', 'At your service. Mostly.']));
     if (id == 'thanks') return a.say(pick(['Any time.', 'I know.', 'You are welcome.'])); if (id == 'never') return a.say('Forgotten.');
     if (id == 'deaf') { this.stop(); return a.say('Microphone off. Turn me back on from the page.'); }
   }
