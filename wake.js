@@ -1,8 +1,8 @@
 // The double clap start. The room goes dark, light gathers across the floor into the dock,
 // a beam strikes it, and the five rooms fly out of the flash. No fixtures: it has to suit any real room.
 // Nothing here comes out of your hands: the whole room answers instead.
-import { cl, add, sub, mul, len, mix, qmul, qaxis, qrot, mat } from './math.js?v=40';
-import { BLUE, ICE, WHITE, ease2 } from './draw.js?v=40';
+import { cl, add, sub, mul, len, mix, qmul, qaxis, qrot, mat } from './math.js?v=41';
+import { BLUE, ICE, WHITE, ease2 } from './draw.js?v=41';
 // every moment of the start, in seconds after the second clap. Sound, light and motion all read from here
 export const CUE = { hit: .9, rooms: 1.05, online: 2, talk: 2.5, boards: 3.8 };
 const TOP = 1.4, PRIME = .85; // TOP: how high the beam reaches above the dock, under a normal ceiling. PRIME: how long a first clap waits for the second one

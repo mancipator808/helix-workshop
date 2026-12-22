@@ -1,11 +1,11 @@
 // The Fabricator: pieces sent from Manufacturing print here, layer by layer, under three arms on a halo ring.
 // The print is simulated. The headset can't talk to the real printer, so times and layers are estimates from the piece's size.
-import { add, sub, len, mul, qid, qmul, qaxis, qrot, qinv } from './math.js?v=40';
+import { add, sub, len, mul, qid, qmul, qaxis, qrot, qinv } from './math.js?v=41';
 const LAYER = .2; // mm per layer, shown on the job panel
 export class Fab {
-  constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.queue = null; this.items = []; this.box = {}; this.fast = true;
-    try { this.job = JSON.parse(localStorage.fabjob || 'null'); this.fast = localStorage.fabfast != '0'; } catch { this.job = null; } if (this.job?.saved) this.away(Date.now() - this.job.saved); this.sync(); }
-  keep() { if (this.job) this.job.saved = Date.now(); try { localStorage.fabjob = JSON.stringify(this.job); localStorage.fabfast = this.fast ? '1' : '0'; } catch {} }
+  constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.queue = null; this.items = []; this.box = {}; this.fast = true; this.shelf = []; // finished parts moved off the bed to make room
+    try { this.job = JSON.parse(localStorage.fabjob || 'null'); this.fast = localStorage.fabfast != '0'; this.shelf = JSON.parse(localStorage.fabshelf || '[]'); } catch { this.job = null; } if (this.job?.saved) this.away(Date.now() - this.job.saved); this.sync(); }
+  keep() { if (this.job) this.job.saved = Date.now(); try { localStorage.fabjob = JSON.stringify(this.job); localStorage.fabshelf = JSON.stringify(this.shelf); localStorage.fabfast = this.fast ? '1' : '0'; } catch {} }
   feed(queue) { this.queue = queue; }
   // where things sit: the bed floats above the projector, the chamber rises over it
   // the scrap bin, low on the left of the dock: drop a finished part in and it dissolves
@@ -22,6 +22,8 @@ export class Fab {
   get state() { return !this.job ? 'idle' : this.job.prog >= 1 ? 'ready' : this.job.paused ? 'paused' : 'printing'; }
   sync() { this.items = this.job && this.job.prog >= 1 ? [this.part()] : []; }
   part() { if (this.held && this.held.piece == this.job.piece) return this.held; const b = this.bed; return this.held = { name: this.job.name, kind: 'print', piece: this.job.piece, i: 0, p: add(b.p, [0, .03, 0]), q: b.q, s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 }; }
+  // parts thrown here from Manufacturing print one after another. A finished one makes room, and comes back to the bed once it's empty
+  auto(dt) { const Q = this.queue?.fab || [], i = Q.findIndex(x => x.auto), b = this.held; if (this.state == 'ready') { this.doneT = (this.doneT || 0) + dt; if (i < 0 || this.doneT < 3 || b && (b.by.length || b.free)) return; this.shelf.push(this.job); this.job = this.held = null; } else this.doneT = 0; if (this.job) return; if (i >= 0) { Q.unshift(...Q.splice(i, 1)); this.start(); } else if (this.shelf.length) { this.job = this.shelf.pop(); this.keep(); this.sync(); } }
   start() { if (this.job && this.job.prog < 1) return 'busy'; if (this.job && this.job.prog >= 1) return 'full'; const Q = this.queue?.fab; if (!Q || !Q.length) return 'empty'; const n = Q.shift(); this.job = { piece: n.piece, name: n.name, prog: 0, paused: false, min: this.est(n.piece), at: Date.now() }; this.keep(); this.sync(); this.emit('start', this.job); return 'ok'; }
   act(id) { if (id == 'fstart') return this.start(); if (id == 'fpause') { if (this.state != 'printing' && this.state != 'paused') return 'none'; this.job.paused = !this.job.paused; this.keep(); return this.job.paused ? 'paused' : 'resumed'; }
     if (id == 'fspeed') { this.fast = !this.fast; this.keep(); return this.fast ? 'fast' : 'real'; }
@@ -34,7 +36,7 @@ export class Fab {
   aim(f) { for (const b of this.items) { const x = this.bounds(b.piece); f(b, b.p, Math.max(.05, Math.max(...x.ext) * x.s * .45)); } }
   grabbed(b) { this.emit('grab', b); }
   drop(b) { this.rest(b); if (this.overBin(b.p)) { this.scrap(b); return true; } b.free = len(sub(b.p, add(this.bed.p, [0, .03, 0]))) > .12; if (b.free) this.emit('place', b); return true; }
-  step(dt) { this.t += dt; const j = this.job; this.binHot = this.items.some(o => o.by.length && this.overBin(o.p)); if (this.gone && (this.gone.t += dt) > 1.4) this.gone = null;
+  step(dt) { this.t += dt; this.auto(dt); const j = this.job; this.binHot = this.items.some(o => o.by.length && this.overBin(o.p)); if (this.gone && (this.gone.t += dt) > 1.4) this.gone = null;
     // a fast print takes about a minute so you can watch it; real time follows the estimate, and keeps going while you're away
     if (j && j.prog < 1 && !j.paused) { const was = j.prog; j.prog = Math.min(1, j.prog + dt / (this.fast ? 60 : j.min * 60)); if (j.prog >= 1) { this.sync(); this.keep(); this.emit('done', j); } else if (Math.floor(was * 20) != Math.floor(j.prog * 20)) this.keep(); }
     const b = this.bed; for (const o of this.items) if (!o.by.length && !o.free) { o.p = add(b.p, [0, .03 + .004 * Math.sin(this.t * 1.4), 0]); o.q = qmul(b.q, qaxis([0, 1, 0], this.t * .25)); } }
