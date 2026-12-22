@@ -1,7 +1,7 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=21';
-import { Lab } from './lab.js?v=21'; import { Hub } from './hub.js?v=21'; import { buildGauntlet, buildChest } from './pieces.js?v=21';
-export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Shooter } from './shooter.js?v=21';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=22';
+import { Lab } from './lab.js?v=22'; import { Hub } from './hub.js?v=22'; import { buildGauntlet, buildChest } from './pieces.js?v=22';
+export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Shooter } from './shooter.js?v=22';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -37,7 +37,7 @@ export class World {
   open(mod) { if (mod == this.mod) return; for (const h of this.hands) { if (h.hold) this.drop(h, true); h.over = null; } this.exT = 0; this.gun.close(); this.mod = mod; this.modT = 0; this.helix.glide = !this.helix.st; if (this.bench) { this.bench.tidy(true); this.bench.t = 0; } for (const b of [...this.btnsNow, ...Object.values(this.pages).flat(), ...this.tiles, ...this.labTiles, ...this.gunTiles, ...this.hubTiles]) b.wait = .9; this.menu = -1; this.menuA = 0; this.page = null; }
   // the piece on the manufacturing bench can be swapped for another
   piece(id) { if (!this.lib[id]) this.lib[id] = id == 'gauntlet' ? buildGauntlet() : buildChest(); return this.lib[id]; }
-  setProject(id) { if (!PIECES.some(p => p[0] == id)) return false; for (const h of this.hands) if (h.hold) this.drop(h, true); this.project = id; this.proj.pos = PIECES.findIndex(p => p[0] == id); this.parts = this.piece(id).map((d, i) => body(d.name, { d, i, loose: false, back: 0 })); this.chin = this.parts.find(p => p.name == 'Chin cup'); this.ex = this.exT = 0; this.sq = 0; Object.assign(this.mask, { docked: true, s: { gauntlet: .95, chest: .62 }[id] || 1, st: null, v: [0, 0, 0], w: [0, 0, 0], by: [] }); const d = this.seat(); this.mask.p = d.p; this.mask.q = d.q; for (const p of this.parts) this.goHome(p); return true; }
+  setProject(id) { if (!PIECES.some(p => p[0] == id)) return false; for (const h of this.hands) if (h.hold) this.drop(h, true); this.project = id; this.proj.pos = PIECES.findIndex(p => p[0] == id); this.parts = this.piece(id).map((d, i) => body(d.name, { d, i, loose: false, back: 0 })); this.chin = this.parts.find(p => p.name == 'Chin cup'); this.ex = this.exT = 0; this.sq = 0; Object.assign(this.mask, { name: PIECES.find(p => p[0] == id)[1], docked: true, s: { gauntlet: .95, chest: .62 }[id] || 1, st: null, v: [0, 0, 0], w: [0, 0, 0], by: [] }); const d = this.seat(); this.mask.p = d.p; this.mask.q = d.q; for (const p of this.parts) this.goHome(p); return true; }
   projSpot(i) { const x = i - this.proj.pos, ax = Math.abs(x), sg = Math.sign(x), f = A => { const j = Math.min(A.length - 2, Math.floor(ax)), u = Math.min(1, ax - j); return A[j] + (A[j + 1] - A[j]) * u; }; return { p: add(this.dock.p, qrot(this.dock.q, [sg * f([0, .17, .28, .34]), .52, -.1 - f([0, .05, .1, .12])])), s: f([1.35, .9, .55, .35]), a: f([1, .75, .35, 0]), x }; }
   get stashed() { return [this.helix, ...this.things].filter(b => b.st).sort((a, b) => a.st.n - b.st.n); }
   slot(b) { const i = this.stashed.indexOf(b); return add(this.dock.p, qrot(this.dock.q, [.25 + .06 * Math.floor(i / 5), .03, .1 - .06 * (i % 5)])); }
