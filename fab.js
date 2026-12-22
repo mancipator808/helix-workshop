@@ -1,6 +1,6 @@
 // The Fabricator: pieces sent from Manufacturing print here, layer by layer, under three arms on a halo ring.
 // The print is simulated. The headset can't talk to the real printer, so times and layers are estimates from the piece's size.
-import { add, sub, len, mul, qid, qmul, qaxis, qrot, qinv } from './math.js?v=30';
+import { add, sub, len, mul, qid, qmul, qaxis, qrot, qinv } from './math.js?v=31';
 const LAYER = .2; // mm per layer, shown on the job panel
 export class Fab {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.queue = null; this.items = []; this.box = {}; this.fast = true;
@@ -8,6 +8,10 @@ export class Fab {
   keep() { if (this.job) this.job.saved = Date.now(); try { localStorage.fabjob = JSON.stringify(this.job); localStorage.fabfast = this.fast ? '1' : '0'; } catch {} }
   feed(queue) { this.queue = queue; }
   // where things sit: the bed floats above the projector, the chamber rises over it
+  // the scrap bin, low on the left of the dock: drop a finished part in and it dissolves
+  get bin() { const W = this.W, p = add(W.dock.p, qrot(W.dock.q, [-.36, .02, .03])); return { p, q: W.dock.q, top: add(p, [0, .11, 0]) }; }
+  overBin(p) { const d = sub(p, this.bin.top); return Math.hypot(d[0], d[2]) < .1 && d[1] > -.09 && d[1] < .22; }
+  scrap(b) { const j = this.job; if (!j) return; this.gone = { piece: j.piece, name: j.name, p: b.p, q: b.q, t: 0 }; this.job = null; this.held = null; this.keep(); this.sync(); this.emit('scrap', j); }
   get bed() { const W = this.W; return { p: add(W.dock.p, qrot(W.dock.q, [0, .14, -.06])), q: W.dock.q }; }
   // size of a piece, in its own units, so it can be scaled to fit the bed and cut layer by layer
   bounds(id) { if (this.box[id]) return this.box[id]; const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const P of this.W.piece(id)) for (const s of P.subs) { const v = s.m.v; for (let i = 0; i < v.length; i += 6) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], v[i + k]); hi[k] = Math.max(hi[k], v[i + k]); } }
@@ -29,8 +33,8 @@ export class Fab {
   pick(h, see) { for (const b of this.items) { const d = this.gap(b, h.p); if (d < .06) see(b, d - .03); } }
   aim(f) { for (const b of this.items) { const x = this.bounds(b.piece); f(b, b.p, Math.max(.05, Math.max(...x.ext) * x.s * .45)); } }
   grabbed(b) { this.emit('grab', b); }
-  drop(b) { this.rest(b); b.free = len(sub(b.p, add(this.bed.p, [0, .03, 0]))) > .12; if (b.free) this.emit('place', b); return true; }
-  step(dt) { this.t += dt; const j = this.job;
+  drop(b) { this.rest(b); if (this.overBin(b.p)) { this.scrap(b); return true; } b.free = len(sub(b.p, add(this.bed.p, [0, .03, 0]))) > .12; if (b.free) this.emit('place', b); return true; }
+  step(dt) { this.t += dt; const j = this.job; this.binHot = this.items.some(o => o.by.length && this.overBin(o.p)); if (this.gone && (this.gone.t += dt) > 1.4) this.gone = null;
     // a fast print takes about a minute so you can watch it; real time follows the estimate, and keeps going while you're away
     if (j && j.prog < 1 && !j.paused) { const was = j.prog; j.prog = Math.min(1, j.prog + dt / (this.fast ? 60 : j.min * 60)); if (j.prog >= 1) { this.sync(); this.keep(); this.emit('done', j); } else if (Math.floor(was * 20) != Math.floor(j.prog * 20)) this.keep(); }
     const b = this.bed; for (const o of this.items) if (!o.by.length && !o.free) { o.p = add(b.p, [0, .03 + .004 * Math.sin(this.t * 1.4), 0]); o.q = qmul(b.q, qaxis([0, 1, 0], this.t * .25)); } }

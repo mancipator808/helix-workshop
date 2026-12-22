@@ -1,6 +1,6 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=30';
-import { Mesh, circle, ticks } from './shapes.js?v=30'; import { BOARD_H } from './hub.js?v=30'; import { BK, JR, STAGE } from './lab.js?v=30'; import { buildGear } from './gear.js?v=30'; import { HALF, HW, HD, KP, KS } from './kb.js?v=30'; import { PIECES } from './world.js?v=30'; import { KINDS } from './notes.js?v=30'; import { BW, BH } from './bp.js?v=30';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=31';
+import { Mesh, circle, ticks } from './shapes.js?v=31'; import { BOARD_H } from './hub.js?v=31'; import { BK, JR, STAGE } from './lab.js?v=31'; import { buildGear } from './gear.js?v=31'; import { HALF, HW, HD, KP, KS } from './kb.js?v=31'; import { PIECES } from './world.js?v=31'; import { KINDS } from './notes.js?v=31'; import { BW, BH } from './bp.js?v=31';
 export const BLUE = [.2, .58, 1];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], WHITE = [.95, .99, 1];
 export class Draw {
@@ -298,6 +298,17 @@ function flexArm(D, sh, exit, tip, ap, o, col, hot) { const n = 14, r = .0068, t
   for (let k = 0; k < n; k++) { const [p, tg] = at((k + .5) * seg), rr = r * (1 - .35 * k / (n - 1)); D.surf(cm, mat(p, qfrom([0, 1, 0], tg), [rr, seg * .86, rr]), o); if (k % 4 == 2) D.surf(D.rings.thin, mat(p, qfrom([0, 0, 1], tg), rr * 1.08), { glow: 1, a: 0, rim: col }); }
   const nz = D.nozzle || (D.nozzle = latheMesh([[1, 0], [1, .25], [.35, 1]], 20)), tq = qfrom([0, 1, 0], ap); D.surf(cm, mat(Wp, tq, [r * .72, .006, r * .72]), spine); D.surf(nz, mat(Wp, tq, [r * .62, tl, r * .62]), spine);
   D.gl.depthMask(false); D.glow(tip, D.facing(tip), hot ? .006 : .004, hot ? [1, .6, .3] : col, .9); D.gl.depthMask(true); }
+// the scrap bin: a glass funnel with ice rings that turns coral when a held part is over it. Scrapped parts un-print into it
+function fabBin(D, W, S, k) { const F = W.fab, gl = D.gl, t = D.t, R = D.rings, B = F.bin, up = qmul(B.q, qaxis([1, 0, 0], -Math.PI / 2)), hot = F.binHot ? 1 : 0, g = F.gone, live = g ? 1 - cl(g.t / 1.2) : 0; F.binK = (F.binK || 0) + (hot - (F.binK || 0)) * .25; const h = F.binK, col = mix(ICE, [1, .54, .48], h), H = .11, rb = .046, rt = .06;
+  const cone = D.binCone || (D.binCone = latheMesh([[rb / rt, 0], [1, 1]], 40)); D.surf(cone, mat(B.p, B.q, [rt * k, H * k, rt * k]), { col: [.02, .05, .07], a: .06 + .04 * h, rim: mul(col, .6), gloss: .9, scan: .15 });
+  for (let i = 0; i < 8; i++) { const a = i * .785 + .2, p0 = add(B.p, qrot(B.q, [Math.cos(a) * rb, .004, Math.sin(a) * rb])), p1 = add(B.p, qrot(B.q, [Math.cos(a) * rt, H - .004, Math.sin(a) * rt])); D.line(p0, p1, .0007, { glow: 1, a: 0, rim: mul(col, .5) }); }
+  D.surf(R.bold, mat(B.top, up, rt * k * (1 + .06 * h)), { glow: 1, a: 0, rim: h > .5 ? WHITE : col }); D.surf(R.fine, mat(add(B.top, [0, .002, 0]), qmul(up, qaxis([0, 0, 1], t * (.3 + 2 * h))), (rt + .014) * k), { glow: 1, a: 0, rim: col });
+  D.surf(R.thin, mat(add(B.p, [0, .003, 0]), up, rb * k), { glow: 1, a: 0, rim: mul(col, .8) }); D.surf(R.arcs, mat(add(B.p, [0, H * .45, 0]), qmul(up, qaxis([0, 0, 1], -t * (.8 + 3 * h))), rb * 1.05 * k), { glow: 1, a: 0, rim: mul(col, .7 + .3 * h) });
+  gl.depthMask(false); D.glow(add(B.p, [0, .004, 0]), up, rt * 1.6 * k, col, .1 + .18 * h + .3 * live); D.glow(B.top, up, rt * 1.2 * k, col, .06 + .2 * h); gl.depthMask(true);
+  // what's going in: it sinks, shrinks and un-prints from the top down, with the hot edge running down it
+  if (g) { const u = cl(g.t / 1.2), e = u * u * (3 - 2 * u), bx = F.bounds(g.piece), s = bx.s * (1 - .7 * e), c = [(bx.lo[0] + bx.hi[0]) / 2, (bx.lo[1] + bx.hi[1]) / 2, (bx.lo[2] + bx.hi[2]) / 2], p = mix(g.p, add(B.p, [0, H * .55, 0]), e); if (u < 1) piecePrint(D, W.piece(g.piece), mat(sub(p, qrot(g.q, mul(c, s))), g.q, s), bx.lo[1] + bx.ext[1] * (1 - u), 1, true);
+    gl.depthMask(false); for (let i = 0; i < 7; i++) { const v = (u * 1.6 + i / 7) % 1, a = i * 2.4 + t, q = add(B.p, [Math.cos(a) * rt * .7, H * (.3 + .9 * v), Math.sin(a) * rt * .7]); D.glow(q, D.facing(q), .005, [1, .6, .35], (1 - v) * (1 - u) * .9); } gl.depthMask(true); }
+  const lp = add(B.p, qrot(B.q, [0, -.02, 0])), L = h > .5 ? ['LET GO TO SCRAP'] : ['SCRAP']; D.card(D.text('bin' + L[0], L, { size: 40, weight: 600, track: 6, color: h > .5 ? '#ffe3de' : '#dff4ff', bg: 'rgba(6,18,26,.82)', edge: h > .5 ? 'rgba(255,138,122,.9)' : 'rgba(143,230,255,.6)' }), lp, D.facing(lp), .02 * k, k); }
 function fabRoom(D, W, S) { const gl = D.gl, t = D.t, F = W.fab, R = D.rings, k = ease2((W.modT - .1) / .8), B = F.bed, j = F.job, st = F.state, ready = st == 'ready', printing = st == 'printing', up = qmul(B.q, qaxis([1, 0, 0], -Math.PI / 2)), at = v => add(B.p, qrot(B.q, v)), H = .26, r0 = .16, col = ready ? [.45, 1, .62] : ICE;
   if (k <= 0) return; pad(D, B.p, B.q, .13, k, ready ? 1 : 0, false, t);
   // the piece: cut at the current layer while printing; floating and turning once it's done
@@ -316,6 +327,7 @@ function fabRoom(D, W, S) { const gl = D.gl, t = D.t, F = W.fab, R = D.rings, k 
   const top = at([0, H, 0]); D.surf(R.bold, mat(top, up, (r0 + .012) * k), { glow: 1, a: 0, rim: ready ? col : WHITE }); D.surf(R.fine, mat(top, qmul(up, qaxis([0, 0, 1], t * .3)), (r0 + .03) * k), { glow: 1, a: 0, rim: col }); D.surf(R.arcs, mat(add(top, qrot(B.q, [0, .006, 0])), qmul(up, qaxis([0, 0, 1], -t * .6)), (r0 - .012) * k), { glow: 1, a: 0, rim: printing ? [1, .62, .32] : col });
   D.surf(R.thin, mat(at([0, .004, 0]), up, r0 * k), { glow: 1, a: 0, rim: mul(col, .7) }); D.glow(top, up, (r0 + .05) * k, ready ? col : BLUE, .14);
   if (ready) for (const o of F.items) { const g = .07, q = D.facing(o.p); for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const c0 = add(o.p, qrot(q, [sx * g, sy * g, 0])); D.line(c0, add(c0, qrot(q, [-sx * .02, 0, 0])), .0012, { glow: 1, a: 0, rim: col }); D.line(c0, add(c0, qrot(q, [0, -sy * .02, 0])), .0012, { glow: 1, a: 0, rim: col }); } }
+  fabBin(D, W, S, k);
   // panels either side, and the room's name above
   const pq = a => qmul(B.q, qaxis([0, 1, 0], a)); D.card(fabPanel(D, W, S, 0), at([-.37, .17, .02]), pq(.38), .2, k); D.card(fabPanel(D, W, S, 1), at([.37, .17, .02]), pq(-.38), .2, k);
   const nq = (F.queue?.fab || []).length, sub2 = (j ? (ready ? '1 ready' : '1 printing') : 'bed empty') + ' \u00b7 ' + nq + ' queued', tt = at([0, H + .07, 0]); D.card(roomTitleTex(D, 'FABRICATOR', sub2), tt, D.facing(tt), .06 * k, k * .95); gl.depthMask(true); }
