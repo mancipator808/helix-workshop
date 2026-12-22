@@ -84,7 +84,7 @@ export class Voice {
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
     if (id == 'huh') return this.ask('I heard “' + raw.replace(/[.?!]+$/, '').slice(0, 60) + '”. I do not know that one. Try again, or say help.');
     if (id == 'note') return o.text ? (a.note(o.text), a.say('Noted. ' + o.text + '.')) : this.ask2();
-    if (id == 'go') { if (arg == 'suit') return a.say('The suit maker is not built yet. It is on the list.'); return W.mod == arg ? a.say('You are already there.') : room(arg); }
+    if (id == 'go') return W.mod == arg ? a.say('You are already there.') : room(arg);
     if (id == 'piece') { if (W.mod != 'mask') W.open('mask'); return W.project == arg ? a.say('Already on the bench.') : W.setProject(arg) && W.emit('project', arg); }
     if (id == 'apart' || id == 'together') { if (W.mod != 'mask') W.open('mask'); const want = id == 'apart' ? 1 : 0; return W.exT == want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('pull'); }
     if (id == 'size' || id == 'tofab' || id == 'tosuit') return inRoom('mask', id);

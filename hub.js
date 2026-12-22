@@ -1,7 +1,7 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=32';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=33';
 export const BOARD_H = .42; // board height in meters
-export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker', 1], ['fab', 'Fabricator']];
+export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker'], ['fab', 'Fabricator']];
 export class Hub {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.notes = []; this.queue = { fab: [], suit: [] }; this.go = [0, 1, 2, 3].map(i => ({ id: null, label: 'Go', i, panel: i, hot: 0, press: 0, wait: 0 })); this.items = ROOMS.map(([id, name, locked], i) => ({ name, kind: 'room', id, i, locked: !!locked, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 })); this.want = null; }
   spot(b) { const W = this.W, a = (b.i - (ROOMS.length - 1) / 2) * .52; return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * .42, .2, -Math.cos(a) * .26 + .05])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a * .7)) }; }
@@ -23,7 +23,7 @@ export class Hub {
     else if (j) L.push(['The ' + nm + ' is ' + (F.state == 'paused' ? 'paused at ' : 'printing, ') + Math.round(j.prog * 100) + '%', more, 'fab']);
     else if (Q.fab.length) L.push([Q.fab.length + (Q.fab.length > 1 ? ' jobs are' : ' job is') + ' waiting to print', 'Next up: ' + Q.fab[0].name + '. Pinch Go, then Start.', 'fab']);
     if (n) { const o = this.notes.reduce((a, b) => (a.id < b.id ? a : b)); L.push([n + (n > 1 ? ' sticky notes are' : ' sticky note is') + ' still open', o.text ? 'Oldest: “' + o.text.slice(0, 40) + (o.text.length > 40 ? '…' : '') + '”' : 'The oldest one is handwritten.', null]); }
-    if (Q.suit.length && L.length < 4) L.push([Q.suit.length + (Q.suit.length > 1 ? ' parts are' : ' part is') + ' waiting for the suit maker', 'The Suit maker room is coming soon.', null]);
+    if (Q.suit.length && L.length < 4) L.push([Q.suit.length + (Q.suit.length > 1 ? ' parts are' : ' part is') + ' waiting for the suit maker', Q.suit.length > 1 ? 'Hand them to an arm in the Suit maker.' : 'Hand it to an arm in the Suit maker.', 'suit']);
     return L.slice(0, 4); }
   step(dt) { this.t += dt; const T = this.tips(); this.go.forEach((b, i) => b.id = T[i]?.[2] || null); for (const b of this.items) if (!b.by.length) { const s = this.spot(b); b.p = s.p; b.q = s.q; } if (this.want) { const id = this.want; this.want = null; this.W.open(id); this.emit('enter', id); } }
 }
