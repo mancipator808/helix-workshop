@@ -1,14 +1,26 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=23';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=24';
+export const BOARD_H = .42; // board height in meters
 export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker', 1], ['fab', 'Fabricator', 1]];
 export class Hub {
-  constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.items = ROOMS.map(([id, name, locked], i) => ({ name, kind: 'room', id, i, locked: !!locked, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 })); this.want = null; }
-  spot(b) { const W = this.W, a = (b.i - (ROOMS.length - 1) / 2) * .52; return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * .36, .2, -Math.cos(a) * .24 + .04])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a * .7)) }; }
+  constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.notes = []; this.queue = { fab: [], suit: [] }; this.go = [0, 1, 2, 3].map(i => ({ id: null, label: 'Go', i, panel: i, hot: 0, press: 0, wait: 0 })); this.items = ROOMS.map(([id, name, locked], i) => ({ name, kind: 'room', id, i, locked: !!locked, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 })); this.want = null; }
+  spot(b) { const W = this.W, a = (b.i - (ROOMS.length - 1) / 2) * .52; return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * .42, .2, -Math.cos(a) * .26 + .05])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a * .7)) }; }
   tidy() { for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); const s = this.spot(b); b.p = s.p; b.q = s.q; } }
   rest(b) { b.rest = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; }
   pick(h, see) { for (const b of this.items) { const l = len(sub(h.p, b.p)); if (l < .085) see(b, l - .04); } }
   aim(f) { for (const b of this.items) f(b, b.p, .05); }
   grabbed(b) { if (b.locked) this.emit('locked', b); else this.want = b.id; }
   drop(b) { this.rest(b); return true; }
-  step(dt) { this.t += dt; for (const b of this.items) if (!b.by.length) { const s = this.spot(b); b.p = s.p; b.q = s.q; } if (this.want) { const id = this.want; this.want = null; this.W.open(id); this.emit('enter', id); } }
+  // three boards behind the stations: your sticky notes, what's waiting, and what HELIX would do next. Every line comes from the workshop's own state
+  feed(notes, queue) { this.notes = notes.filter(o => o.st != 'gone'); this.queue = queue || this.queue; }
+  board(i) { const W = this.W, a = (i - 1) * .62, R = 1.2; return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * R, .44, -Math.cos(a) * R + .12])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a)) }; }
+  goAt(row) { const B = this.board(2); return { p: add(B.p, qrot(B.q, [(1110 / 1240 - .5) * BOARD_H * 1240 / 720, BOARD_H / 2 - (196 + row * 128) / 720 * BOARD_H, .004])), q: B.q }; }
+  tips() { const W = this.W, L = [], n = this.notes.length, Q = this.queue, mix = W.lab.text?.[0]?.[0], has = mix && mix != 'Empty';
+    L.push(has ? ['Test Mix A on the range', mix + ' is in beaker A.', 'shoot'] : ['Make a mix in the web lab', 'Nothing is loaded in beaker A yet.', 'lab']);
+    L.push(['Keep going on the ' + String(W.mask.name || 'mask').toLowerCase(), W.parts.length + ' parts on the bench in Manufacturing.', 'mask']);
+    if (Q.fab.length) L.push([Q.fab.length + (Q.fab.length > 1 ? ' jobs are' : ' job is') + ' waiting to print', 'Newest: ' + Q.fab.at(-1).name + '. The Fabricator room is coming soon.', null]);
+    if (n) { const o = this.notes.reduce((a, b) => (a.id < b.id ? a : b)); L.push([n + (n > 1 ? ' sticky notes are' : ' sticky note is') + ' still open', o.text ? 'Oldest: “' + o.text.slice(0, 40) + (o.text.length > 40 ? '…' : '') + '”' : 'The oldest one is handwritten.', null]); }
+    if (Q.suit.length && L.length < 4) L.push([Q.suit.length + (Q.suit.length > 1 ? ' parts are' : ' part is') + ' waiting for the suit maker', 'The Suit maker room is coming soon.', null]);
+    return L.slice(0, 4); }
+  step(dt) { this.t += dt; const T = this.tips(); this.go.forEach((b, i) => b.id = T[i]?.[2] || null); for (const b of this.items) if (!b.by.length) { const s = this.spot(b); b.p = s.p; b.q = s.q; } if (this.want) { const id = this.want; this.want = null; this.W.open(id); this.emit('enter', id); } }
 }
