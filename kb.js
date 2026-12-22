@@ -1,5 +1,5 @@
 // The split keyboard: two halves that fold out under your hands, and a writing strip between them.
-import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=22';
+import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=23';
 export const KP = .0195, KS = .017;
 // [label, row, column, width, kind]; columns run 0..5 across each half, row 0 is the number row
 const LAYOUT = [
@@ -31,8 +31,11 @@ export class Keys {
     this.k += ((this.open ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 9)); this.cool -= dt; this.hot.clear(); this.pulse = Math.max(0, (this.pulse || 0) - dt * 3);
     const both = inp[0].ok && inp[1].ok && inp[0].n && inp[1].n && bones[0] && bones[1] && !busy, free = both || inp[0].ok && inp[1].ok && inp[0].n && inp[1].n && busy == 'menu';
     // both palms flat and facing down, held still: open under your hands. Both palms up: fold away
-    if (both && inp[0].n[1] < -.8 && inp[1].n[1] < -.8 && inp[0].open && inp[1].open) this.down += dt; else this.down = 0; if (free && inp[0].n[1] > .75 && inp[1].n[1] > .75) this.up += dt; else this.up = 0;
-    if (!this.open && this.down > .8 && this.cool < 0) { const tips = bones.flatMap(B => [8, 13, 18].map(i => B[i][1])), c = mul(tips.reduce((a, b) => add(a, b), [0, 0, 0]), 1 / tips.length); c[1] = Math.min(...tips.map(p => p[1])) - .012; this.show(true, c, yaw); this.gap = len(sub(inp[0].palm, inp[1].palm)); this.place(c, yaw, cl(this.gap, .14, .32)); }
+    // forgiving: palms only need to face mostly down, side by side at about the same height, and a flicker of tracking slows the count instead of restarting it
+    const loose = h => !h.pinch && (h.open || !!h.ext && h.ext.filter(b => b > 1.3).length >= 3), flat = both && inp[0].n[1] < -.6 && inp[1].n[1] < -.6 && loose(inp[0]) && loose(inp[1]) && inp[0].palm && inp[1].palm, lvl = flat && Math.abs(inp[0].palm[1] - inp[1].palm[1]) < .12 && len(sub(inp[0].palm, inp[1].palm)) > .08 && len(sub(inp[0].palm, inp[1].palm)) < .6 && Math.max(inp[0].palm[1], inp[1].palm[1]) < head[1] - .12;
+    if (lvl && !this.open && this.cool < 0) this.down += dt; else this.down = Math.max(0, this.down - dt * (both ? 1.5 : 4)); if (free && inp[0].n[1] > .75 && inp[1].n[1] > .75) this.up += dt; else this.up = 0;
+    this.charge = this.open ? 0 : cl(this.down / .6); this.at = lvl ? [inp[0].palm, inp[1].palm] : this.at;
+    if (!this.open && this.down > .6 && this.cool < 0) { this.down = 0; const tips = bones.flatMap(B => [8, 13, 18].map(i => B[i][1])), c = mul(tips.reduce((a, b) => add(a, b), [0, 0, 0]), 1 / tips.length); c[1] = Math.min(...tips.map(p => p[1])) - .012; this.show(true, c, yaw); this.gap = len(sub(inp[0].palm, inp[1].palm)); this.place(c, yaw, cl(this.gap, .14, .32)); }
     if (this.open && this.up > .6 && this.cool < 0) this.show(false);
     if (!this.open || this.k < .8) return;
     bones.forEach((B, hi) => { if (!B) return; [3, 8, 13, 18, 23].forEach((bi, fi) => { const tip = B[bi][1], id = hi * 5 + fi, f = this.fing[id] = this.fing[id] || { armed: false };
