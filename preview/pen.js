@@ -1,5 +1,5 @@
-// The glass pen: sketch mode puts a clear pen in your right hand. Pinch to draw in the air; rough lines and circles snap clean and show their size.
-import { add, sub, mul, dot, len, norm, cross, qrot, qinv } from './math.js?v=22';
+// The glass pen: sketch mode puts a clear pen in your right hand. Pinch to draw in the air; rough lines and circles snap clean and show their size. Touch the tip to a sticky note to write on it.
+import { add, sub, mul, dot, len, norm, cross, qrot, qinv } from './math.js?v=23';
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000);
 export class Pen {
   constructor(emit) { this.emit = emit; this.on = false; this.k = 0; this.lines = []; this.cur = null; this.tip = null; this.dir = [0, -1, 0]; this.ink = 0; this.rev = 0; try { this.lines = JSON.parse(localStorage.sketch || '[]').map(l => ({ ...l, rev: 1 })); } catch {} }
@@ -9,10 +9,10 @@ export class Pen {
   toLocal(d, p) { return qrot(qinv(d.q), sub(p, d.p)); } toWorld(d, p) { return add(d.p, qrot(d.q, p)); }
   step(dt, inp, bones, dock) {
     this.k += ((this.on ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 6)); const B = bones[1];
-    if (!this.on || !B || !inp[1].ok) { this.end(dock); this.tip = null; }
+    if (!this.on || !B || !inp[1].ok) { this.end(dock); this.tip = null; this.onNote = false; if (this.paper) this.paper(null); }
     else { const pin = mul(add(B[3][1], B[8][1]), .5), dir = norm(sub(pin, B[5][1])), raw = add(pin, mul(dir, .035)); this.dir = dir; this.tip = this.tip ? add(this.tip, mul(sub(raw, this.tip), 1 - Math.exp(-dt * 28))) : raw;
-      if (inp[1].pinch) { const l = this.toLocal(dock, this.tip); if (!this.cur) { this.cur = { pts: [l], kind: 'free', rev: 0 }; this.emit('ink'); } else if (len(sub(l, this.cur.pts.at(-1))) > .0025) { this.cur.pts.push(l); this.cur.rev++; } } else this.end(dock); }
-    this.ink += ((this.cur ? 1 : 0) - this.ink) * (1 - Math.exp(-dt * 12));
+      this.onNote = !!(this.paper && this.paper(this.tip, dt)); if (this.onNote) this.end(dock); else if (inp[1].pinch) { const l = this.toLocal(dock, this.tip); if (!this.cur) { this.cur = { pts: [l], kind: 'free', rev: 0 }; this.emit('ink'); } else if (len(sub(l, this.cur.pts.at(-1))) > .0025) { this.cur.pts.push(l); this.cur.rev++; } } else this.end(dock); }
+    this.ink += ((this.cur || this.onNote ? 1 : 0) - this.ink) * (1 - Math.exp(-dt * 12));
     // the other hand pinching a line rubs it out
     const L = bones[0]; if (this.on && L && inp[0].ok && inp[0].pinch && !this.was0) { const p = this.toLocal(dock, mul(add(L[3][1], L[8][1]), .5)); let best = null, bd = .025; for (const l of this.lines) for (const q of l.pts) { const d = len(sub(q, p)); if (d < bd) { bd = d; best = l; } } if (best) { this.lines = this.lines.filter(x => x != best); this.rev++; this.keep(); this.emit('erase'); } } this.was0 = !!(inp[0].ok && inp[0].pinch);
   }

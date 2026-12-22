@@ -1,15 +1,24 @@
 // Sticky notes: peel one off a pad, toss it at a real wall and it sticks; pinch it to pull it back; throw it hard to crumple it.
-import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid } from './math.js?v=22';
-import { cross1 } from './shooter.js?v=22';
+import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=23';
+import { cross1 } from './shooter.js?v=23';
 export const KINDS = { idea: [1, .86, .42], problem: [1, .5, .45], todo: [.45, .92, .8] };
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000), R4 = v => v.map(x => Math.round(x * 10000) / 10000);
 export class Notes {
   constructor(emit) { this.emit = emit; this.list = []; this.hold = [null, null]; this.pin = [false, false]; this.n = 0; try { this.list = JSON.parse(localStorage.stickies || '[]').map(o => ({ ...o, v: [0, 0, 0], t: 9, st: o.st == 'wall' ? 'wall' : 'float' })); } catch {} for (const o of this.list) this.n = Math.max(this.n, o.id || 0); }
-  keep() { try { localStorage.stickies = JSON.stringify(this.list.filter(o => o.st != 'gone').map(({ id, text, kind, p, q, st }) => ({ id, text, kind, p: R3(p), q: R4(q), st }))); } catch {} }
+  keep() { try { localStorage.stickies = JSON.stringify(this.list.filter(o => o.st != 'gone').map(({ id, text, kind, p, q, st, ink }) => ({ id, text, kind, p: R3(p), q: R4(q), st, ...(ink && ink.length ? { ink } : {}) }))); } catch {} }
   spawn(text, kind, p, q, held) { const o = { id: ++this.n, text: text || '', kind, p, q, v: [0, 0, 0], st: held != null ? 'held' : 'float', t: 0, wob: Math.random() * 6 }; this.list.push(o); if (held != null) this.hold[held] = { o, off: [0, -.03, 0] }; this.keep(); this.emit('new', o); return o; }
   // pads sit beside the projector: one per color
   pads(dock) { return Object.keys(KINDS).map((kind, i) => ({ kind, p: add(dock.p, qrot(dock.q, [.3, .035, .1 - i * .07])), q: qmul(dock.q, qaxis([1, 0, 0], -Math.PI / 2)) })); }
   face(head, p) { const d = sub(head, p); return qaxis([0, 1, 0], Math.atan2(d[0], d[2])); }
+  // writing with the glass pen: touch the tip to a note's face and the ink goes onto the paper. Strokes are kept as 0..1 across and down the note
+  write(tip, dt) { if (!tip) return this.endInk(); let best = null, bl = null;
+    for (const o of this.list) { if (o.st != 'float' && o.st != 'wall') continue; const l = mul(qrot(qinv(o.q), sub(tip, o.p)), 1 / .085); if (Math.abs(l[0]) < .47 && Math.abs(l[1]) < .47 && l[2] < .085 && l[2] > -.25 && (!best || Math.abs(l[2]) < Math.abs(bl[2]))) { best = o; bl = l; } }
+    if (!best) return this.endInk(); const uv = [Math.round((bl[0] + .5) * 1000) / 1000, Math.round((.5 - bl[1]) * 1000) / 1000];
+    if (!this.inking || this.inking.o != best) { this.endInk(); best.ink = best.ink || []; if (best.ink.reduce((n, s) => n + s.length, 0) > 2500) return true; const s = [uv]; best.ink.push(s); this.inking = { o: best, s }; this.emit('write', best); }
+    else { const s = this.inking.s, q = s.at(-1); if (Math.hypot(uv[0] - q[0], uv[1] - q[1]) > .006) s.push(uv); }
+    this.inkT = (this.inkT || 0) + dt; if (this.inkT > .1) { this.inkT = 0; best.rev = (best.rev || 0) + 1; } return true; }
+  endInk() { const I = this.inking; if (!I) return false; this.inking = null; if (I.s.length < 2) I.s.push([I.s[0][0] + .003, I.s[0][1]]); I.o.rev = (I.o.rev || 0) + 1; this.last = I.o; this.keep(); return false; }
+  undoInk() { const o = this.last; if (!o || !o.ink || !o.ink.length || o.st == 'gone') return false; o.ink.pop(); o.rev = (o.rev || 0) + 1; this.keep(); return true; }
   // returns which hands the notes are using, so nothing else grabs with them
   step(dt, hands, head, planes, dock, text) {
     const used = [false, false];
