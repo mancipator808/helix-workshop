@@ -1,6 +1,6 @@
 // Sticky notes: peel one off a pad, toss it at a real wall and it sticks; pinch it to pull it back; throw it hard to crumple it.
-import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid } from './math.js?v=21';
-import { cross1 } from './shooter.js?v=21';
+import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid } from './math.js?v=22';
+import { cross1 } from './shooter.js?v=22';
 export const KINDS = { idea: [1, .86, .42], problem: [1, .5, .45], todo: [.45, .92, .8] };
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000), R4 = v => v.map(x => Math.round(x * 10000) / 10000);
 export class Notes {
@@ -21,10 +21,13 @@ export class Notes {
       if (best) { best.st = 'held'; best.vs = null; this.hold[i] = { o: best, off: sub(best.p, h.p) }; used[i] = true; this.emit('grab', best); return; }
       for (const pd of this.pads(dock)) if (len(sub(h.p, pd.p)) < .04) { const t = text(); this.spawn(t, pd.kind, h.p, this.face(head, h.p), i); used[i] = true; return; } });
     const walls = planes.filter(P => Math.abs(P.n[1]) < .5);
+    // keep notes within reach: never lower than about knee height (the floor is y = 0)
+    const low = Math.max(.55, head[1] - 1.05);
     for (const o of this.list) { o.t += dt;
+      if (o.st == 'float' && o.p[1] < low) o.p = [o.p[0], o.p[1] + (low - o.p[1]) * Math.min(1, dt * 3), o.p[2]];
       if (o.st == 'fly') { const a = o.p, v = add(o.v, mul([0, -2.2, 0], dt)); o.v = mul(v, Math.exp(-dt * 1.2)); const b = add(a, mul(o.v, dt)), hit = walls.length ? cross1(a, b, walls) : null; o.wob += dt * 9;
         if (hit) { const n = hit.n; o.p = add(hit.p, mul(n, .004)); o.q = qmul(qfrom([0, 0, 1], n), qaxis([0, 0, 1], (Math.random() - .5) * .25)); const up = qrot(o.q, [0, 1, 0]); if (up[1] < 0) o.q = qmul(o.q, qaxis([0, 0, 1], Math.PI)); o.st = 'wall'; o.t = 0; this.emit('stick', o); this.keep(); }
-        else { o.p = b; o.q = qmul(this.face(head, o.p), qaxis([0, 0, 1], Math.sin(o.wob) * .25 * Math.min(1, len(o.v)))); if (o.t > 2.2 || len(o.v) < .15) { o.st = 'float'; this.keep(); this.emit('place', o); } } } }
+        else { o.p = b; o.q = qmul(this.face(head, o.p), qaxis([0, 0, 1], Math.sin(o.wob) * .25 * Math.min(1, len(o.v)))); if (o.t > 2.2 || len(o.v) < .15 || (o.p[1] < low && o.v[1] < 0)) { o.st = 'float'; this.keep(); this.emit('place', o); } } } }
     this.list = this.list.filter(o => o.st != 'gone' || o.t < .4); return used;
   }
 }
