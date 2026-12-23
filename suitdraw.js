@@ -17,7 +17,7 @@ const span = (y0, y1, dy) => { const n = Math.max(1, Math.round(Math.abs(y1 - y0
 const tor = (y, o = 0, n = 36, w0, w1, open) => { const [, a, b, zo] = look(TOR, y); return ring(a + o, b + o, zo, y, n, w0, w1, 0, open); };
 const leg = (s, y, o = 0, n = 22, w0, w1, open) => { const [, r, x, zo] = look(LEG, y); return ring(r + o, r * 1.06 + o, zo, y, n, w0, w1, s * x, open); };
 let F; // meshes, built on first use
-function forms() { if (F) return F; F = {}; const M = () => new Mesh(), front = (s, a) => s > 0 ? [a, Math.PI - a] : [a, Math.PI - a];
+export function forms() { if (F) return F; F = {}; const M = () => new Mesh(), front = (s, a) => s > 0 ? [a, Math.PI - a] : [a, Math.PI - a];
   F.torso = M().grid(span(.47, .9, .008).map(y => tor(y)), true);
   F.legs = M(); for (const s of [1, -1]) F.legs.grid(span(.53, .04, .009).map(y => leg(s, y)), true);
   F.feet = M(); for (const s of [1, -1]) F.feet.grid([[-.036, .016, .04], [-.012, .023, .05], [.03, .026, .042], [.07, .025, .026], [.1, .019, .013], [.11, .006, .006]].map(([z, w, h]) => [...Array(16)].map((_, j) => { const a = j / 16 * 6.2832; return [s * .05 + w * Math.cos(a), h / 2 + h / 2 * Math.sin(a), z]; })), true);
