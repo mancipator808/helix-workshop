@@ -1,7 +1,7 @@
 // The Fabricator: pieces sent from Manufacturing print here, layer by layer, under three arms on a halo ring.
 // The print is simulated. The headset can't talk to the real printer, so times and layers are estimates from the piece's size.
-import { add, sub, len, mul, mix, qmul, qmix, qaxis, qrot, qinv } from './math.js?v=50';
-import { SPOT } from './mfg.js?v=50';
+import { add, sub, dot, len, mul, mix, qmul, qmix, qaxis, qrot, qinv } from './math.js?v=51';
+import { SPOT } from './mfg.js?v=51';
 const ROW = 5; // finished parts shown beside the bed at once, newest first
 const LAYER = .2; // mm per layer, shown on the job panel
 export class Fab {
@@ -52,6 +52,13 @@ export class Fab {
   gap(b, p) { const x = this.bounds(b.piece), l = qrot(qinv(b.q), sub(p, b.p)); let d = 0; for (let k = 0; k < 3; k++) { const o = Math.abs(l[k]) - x.ext[k] * x.s * b.s / 2; if (o > 0) d += o * o; } return Math.sqrt(d); }
   pick(h, see) { for (const b of this.items) { const d = this.gap(b, h.p); if (d < .06) see(b, d - .03); } }
   aim(f) { for (const b of this.items) { const x = this.bounds(b.piece); f(b, b.p, Math.max(.05, Math.max(...x.ext) * x.s * b.s * .45)); } }
+  // looking at a finished part, or reaching toward it, is enough: it doesn't need exact aim. look is where your head faces, from eye.
+  // Your eyes drop further than your head for things down low, so it's more forgiving below than above
+  seen(h, eye, look) {
+    if (!eye || !look || !this.items.length) return null; const yp = v => [Math.atan2(v[0], -v[2]), Math.atan2(v[1], Math.hypot(v[0], v[2]))], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), ang = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(a, b) / (len(a) * len(b) || 1)))); const f = yp(look), arm = sub(h.p, eye); let best = null;
+    for (const b of this.items) { const v = sub(b.p, eye), l = len(v); if (b.by.length || l < .2 || l > 4) continue; const [y, p] = yp(v), dy = wrap(y - f[0]) * Math.cos(p), dp = p - f[1], gaze = Math.hypot(dy / .3, dp > 0 ? dp / .16 : dp / .42); if (gaze > 1) continue;
+      const reach = Math.min(ang(arm, v), h.ray ? ang(h.ray.d, sub(b.p, h.ray.o)) : 9), k = gaze + reach; if (!best || k < best.k) best = { b, k, gaze, reach, d: l }; }
+    return best; }
   // picking a print up clears the bed, so the next one in the queue can start
   grabbed(b) { b.free = b.snap = false; b.grow = 1; if (this.job && this.entry(b) == this.job) this.stow(); this.emit('grab', b); }
   // let go: into the bin, back on the bed if it's empty, back in the row if you were still beside it, or it stays where you put it
