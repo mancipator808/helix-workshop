@@ -66,8 +66,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=46');
-      this.work = new Worker('ears/listen.js?v=46', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=47');
+      this.work = new Worker('ears/listen.js?v=47', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);

@@ -1,9 +1,9 @@
 // Draws the Suit maker: the body form under its ring of flexible arms, the fabric test chamber, the plates and paint, and the two panels.
 // Nothing in here changes the room; suit.js decides what happens and where the arms are.
-import { cl, add, sub, mul, len, norm, mix, qmul, qaxis, qrot, qfrom, qmix, mat } from './math.js?v=46';
-import { Mesh } from './shapes.js?v=46';
-import { ICE, WHITE, BLUE, pad, flexArm, latheMesh, fabTex, ease2, roomTitleTex, panelBg } from './draw.js?v=46';
-import { STAGES, SWATCH, TESTS, WEAVES, FINISH, SUITS, PLATES, PIECE_NAME, FH, PW, PH, PHM } from './suit.js?v=46';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, qmix, mat, mmul } from './math.js?v=47';
+import { Mesh } from './shapes.js?v=47'; import { TILT } from './pieces.js?v=47';
+import { ICE, WHITE, BLUE, pad, flexArm, latheMesh, fabTex, ease2, roomTitleTex, panelBg } from './draw.js?v=47';
+import { STAGES, SWATCH, TESTS, WEAVES, FINISH, SUITS, PLATES, PIECE_NAME, FH, PW, PH, PHM } from './suit.js?v=47';
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), AMBER = [1, .63, .25], MINT = [.45, 1, .62];
 const fin = i => rgb(FINISH[i][1]), fabCol = (U, f) => f >= 0 ? fin(f) : (SWATCH.find(s => s.id == U.st.yarn) || SWATCH[0]).col, ROWS = 260; // weave rows per meter
 // ---------- the form's shape, in units of its height: feet at 0, top of the head at 1, facing you (+z) ----------
@@ -58,9 +58,16 @@ function plate(D, U, W, i, cols, k, clip, at, form) { const B = U.base, id = PLA
   const off = at ? sub(at, U.at(PLATES[i][2])) : [0, 0, 0];
   if (id == 'lsh' || id == 'rsh') { const s = id == 'lsh' ? 1 : -1, c = add(U.at([s * .122, .812, 0]), off), q = qmul(B.q, qaxis([0, 0, 1], -s * .42)); for (const [m, t] of forms().dome) D.surf(m, mat(c, q, [.05 * FH, .05 * FH, .052 * FH]), { ...o(t), form: k * f }); return; }
   for (const [m, t] of forms().plates[id]) D.surf(m, mat(add(B.p, off), B.q, FH), { ...o(t), form: k * f }); }
-// a printed piece standing in for a plate, at the form's scale (the form is a person shrunk to 40 cm)
-function printedM(U, W, i, piece, at, sc) { const B = U.base, id = PLATES[i][0], s = sc ?? FH / 1.75; if (id == 'lfa' || id == 'rfa') { const P = U.pose[id == 'lfa' ? 0 : 1], q = qmul(B.q, qfrom([0, 0, -1], sub(P.wr, P.el))); return mat(at || U.at(add(mul(P.el, .45), mul(P.wr, .55))), q, s); } const c = id == 'helmet' ? [0, .935, .012] : [0, .715, .03]; return mat(at || U.at(c), B.q, s * (id == 'helmet' ? 1.06 : 1)); }
-function printed(D, U, W, i, piece, cols, k, clip, M) { const gl = D.gl; M = M || printedM(U, W, i, piece); for (const P of W.piece(piece)) for (const m of P.subs) { if (m.look == 'solid') D.surf(m.m, M, metal(cols[0], k, { wv: clip })); else if (m.look == 'lens') D.surf(m.m, M, { col: [1, 1.1, 1.2], a: .85, rim: ICE, gloss: .6, form: k }); else if (m.look == 'glass') { gl.depthMask(false); D.surf(m.m, M, { col: mul(cols[0], .25), a: .55, rim: ICE, gloss: 1.2, form: k, wv: clip }); gl.depthMask(true); } else D.surf(m.m, M, lit(m.look == 'hot' ? cols[1] : ICE, k, { wv: clip })); } }
+// a printed piece standing in for a plate. seat() is where it sits on the form: position, turn, and scale along its own axes, slightly fuller than true scale so it clears the undersuit
+const LIFE = FH / 1.75, unTilt = piece => { const T = TILT[piece]; return T ? qinv(qmul(qaxis([0, 1, 0], T[0]), qaxis([1, 0, 0], T[1]))) : [0, 0, 0, 1]; }; // LIFE: the form is a person shrunk to 40 cm
+function seat(U, i) { const B = U.base, id = PLATES[i][0];
+  if (id == 'lfa' || id == 'rfa') { const s = id == 'lfa' ? 1 : -1, P = U.pose[s > 0 ? 0 : 1], d = norm(sub(P.wr, P.el)), q = qfrom([0, 0, -1], d), y = qrot(q, [0, 1, 0]), out = [s * .9, 0, .42], up = norm(sub(out, mul(d, dot(out, d)))), roll = Math.atan2(dot(cross(y, up), d), dot(y, up)); // wrist end to the wrist, display on the outside of the arm
+    return { p: U.at(mix(P.el, P.wr, .5)), q: qmul(B.q, qmul(qaxis(d, roll), q)), s: [LIFE * 1.5, LIFE * 1.5, LIFE] }; }
+  return id == 'helmet' ? { p: U.at([0, .935, .012]), q: B.q, s: mul([1, 1, 1], LIFE * 1.06) } : { p: U.at([0, .715, .052]), q: B.q, s: mul([1, 1, 1], LIFE) }; }
+const seatM = (p, q, s, piece) => mmul(mat(p, q, s), mat([0, 0, 0], unTilt(piece)));
+// at: an arm's tip while it brings the piece in, which ends at slotAt
+function printedM(U, i, piece, at) { const T = seat(U, i); return seatM(at ? add(at, sub(T.p, U.slotAt(i))) : T.p, T.q, T.s, piece); }
+function printed(D, U, W, i, piece, cols, k, clip, M) { const gl = D.gl; M = M || printedM(U, i, piece); for (const P of W.piece(piece)) for (const m of P.subs) { if (m.look == 'solid') D.surf(m.m, M, metal(cols[0], k, { wv: clip })); else if (m.look == 'lens') D.surf(m.m, M, { col: [1, 1.1, 1.2], a: .85, rim: ICE, gloss: .6, form: k }); else if (m.look == 'glass') { gl.depthMask(false); D.surf(m.m, M, { col: mul(cols[0], .25), a: .55, rim: ICE, gloss: 1.2, form: k, wv: clip }); gl.depthMask(true); } else D.surf(m.m, M, lit(m.look == 'hot' ? cols[1] : ICE, k, { wv: clip })); } }
 // ---------- the body form ----------
 function body(D, U, o, parts = { torso: 1, legs: 1, feet: 1, head: 1, upper: 1, fore: 1, hand: 1 }) { const f = forms(), M = mat(U.base.p, U.base.q, FH); if (parts.torso) D.surf(f.torso, M, o); if (parts.legs) D.surf(f.legs, M, o); if (parts.feet) D.surf(f.feet, M, o); if (parts.head) D.surf(f.head, M, o); for (const [j] of [[0], [1]]) limb(D, U, U.pose[j], 0, parts, o); }
 function hologram(D, U, k) { const gl = D.gl, o = holo(k); gl.depthMask(false); body(D, U, o); gl.depthMask(true); }
@@ -131,14 +138,13 @@ function formStage(D, W, U, k) { const gl = D.gl, t = D.t, s = U.st, st = U.stag
   const fitting = U.fitting?.slots || [], carry = U.carry;
   PLATES.forEach((P, i) => { if (!s.plates[i] || carry && carry.k == i) return; if (J) { plate(D, U, W, i, [to[0], to[1]], k, [0, 0, line, 2]); plate(D, U, W, i, [from[0], from[1]], k, [0, 0, line, -2]); } else plate(D, U, W, i, cols, k); }); lights(D, U, s, J ? to : cols, k);
   // plates on their way: they form at an arm's tip, then the arm sets them in place with a flash
-  for (const i of fitting) { const A = U.arms.find((a, j) => U.armFor(i) == j), u = U.fitting.u; if (!A?.tip) continue; const src = U.refit?.[i]; if (src && src != 'stock') printed(D, U, W, i, src, cols, k * cl(u / .3), null, printedM(U, W, i, src, A.tip)); else plate(D, U, W, i, cols, k, null, A.tip, cl(u / .3)); if (u > .82) flash(D, U.slotAt(i), (u - .82) / .18); }
-  if (carry) { const A = U.arms[carry.arm], u = carry.t, f = u * u * (3 - 2 * u), sc = carry.s0 + (FH / 1.75 - carry.s0) * f, x = W.fab.bounds(carry.piece), cc = [(x.lo[0] + x.hi[0]) / 2, (x.lo[1] + x.hi[1]) / 2, (x.lo[2] + x.hi[2]) / 2], M0 = printedM(U, W, carry.k, carry.piece), qq = qmix(carry.q0, matQ(U, carry.k), f), at = A.tip || carry.p0; printed(D, U, W, carry.k, carry.piece, cols, k, null, mat(sub(at, qrot(qq, mul(cc, sc * (1 - f)))), qq, sc)); if (u > .85) flash(D, U.slotAt(carry.k), (u - .85) / .15); }
+  for (const i of fitting) { const A = U.arms.find((a, j) => U.armFor(i) == j), u = U.fitting.u; if (!A?.tip) continue; const src = U.refit?.[i]; if (src && src != 'stock') printed(D, U, W, i, src, cols, k * cl(u / .3), null, printedM(U, i, src, A.tip)); else plate(D, U, W, i, cols, k, null, A.tip, cl(u / .3)); if (u > .82) flash(D, U.slotAt(i), (u - .82) / .18); }
+  if (carry) { const A = U.arms[carry.arm], u = carry.t, f = u * u * (3 - 2 * u), T = seat(U, carry.k), un = unTilt(carry.piece), sc = mix([carry.s0, carry.s0, carry.s0], T.s, f), x = W.fab.bounds(carry.piece), cc = qrot(un, mul(add(x.lo, x.hi), .5)), qq = qmix(qmul(carry.q0, qinv(un)), T.q, f), at = add(A.tip || carry.p0, mul(sub(T.p, U.slotAt(carry.k)), f)); printed(D, U, W, carry.k, carry.piece, cols, k, null, seatM(sub(at, qrot(qq, cc.map((c, n) => c * sc[n] * (1 - f)))), qq, sc, carry.piece)); if (u > .85) flash(D, U.slotAt(carry.k), (u - .85) / .15); }
   // spray: a fine mist from each arm's nozzle onto the line being painted
   if (J) { gl.depthMask(false); U.arms.forEach((A, j) => { if (!A.tip) return; for (let n = 0; n < 7; n++) { const v = (t * 3 + n / 7 + j * .3) % 1, p = add(A.tip, mul(A.ap, .006 + v * .05)), c = rgb(FINISH[J.to[U.target || 0] >= 0 ? J.to[U.target || 0] : 6][1]); D.glow(add(p, [Math.sin(n * 7 + t * 5) * .006 * v, Math.cos(n * 3 + t * 4) * .006 * v, 0]), D.facing(p), .004 + .008 * v, mix(c, WHITE, .3), .5 * (1 - v) * k); } }); gl.depthMask(true); }
-  // putting it on: a bright ring sweeps down the form, then the form takes your pose
+  // putting it on: a bright ring sweeps down the form, and the suit is on
   if (st == 'wear' && U.allOn) { const w = U.wearT; if (!s.worn && w < 2.4) { const y = wy(1.02 - 1.04 * ease2(w / 2.2)), up = qmul(B.q, qaxis([1, 0, 0], -Math.PI / 2)), c = [B.p[0], y, B.p[2]]; D.surf(D.rings.bold, mat(c, up, .1), lit(WHITE, k)); D.surf(D.rings.fine, mat(c, qmul(up, qaxis([0, 0, 1], t)), .118), lit(MINT, k)); gl.depthMask(false); D.glow(c, up, .14, MINT, .25 * k); gl.depthMask(true); }
     if (s.worn) wornOnYou(D, W, U, cols, k); } }
-const matQ = (U, i) => { const id = PLATES[i][0]; if (id == 'lfa' || id == 'rfa') { const P = U.pose[id == 'lfa' ? 0 : 1]; return qmul(U.base.q, qfrom([0, 0, -1], sub(P.wr, P.el))); } return U.base.q; };
 // the suit's lights: the visor, the chest core and a ring at each wrist, so a fitted suit reads as switched on
 function lights(D, U, s, cols, k) { const gl = D.gl, P = s.plates, pulse = .85 + .15 * Math.sin(D.t * 2.4), L = look(TOR, .745), dot = (p, r, c, a) => { D.glow(p, D.facing(p), r, c, a * k); D.glow(p, D.facing(p), r * .3, WHITE, a * .8 * k); }; gl.depthMask(false);
   if (P[0] == 'stock') dot(U.at([0, .942, .084]), .022, mix(cols[1], WHITE, .3), 1.3 * pulse);

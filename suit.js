@@ -1,6 +1,6 @@
 // The Suit maker: fabric is tested in a glass chamber, the loom weaves an undersuit onto a body form, four arms fit the plates and paint them, then the suit goes on you.
 // It is all a preview. Test numbers are placeholders, and the Quest only tracks your head and hands, so the form is sized from your head height.
-import { cl, add, sub, mul, len, norm, dot, qinv, qrot, qmul, qaxis } from './math.js?v=46';
+import { cl, add, sub, mul, len, norm, qinv, qrot, qmul, qaxis } from './math.js?v=47';
 export const STAGES = [['fabric', 'Fabric test'], ['loom', 'Loom'], ['fit', 'Plate fitting'], ['paint', 'Paint booth'], ['wear', 'Suit swap']];
 // three swatches and what the chamber "measures": stretch %, heat °C, rain shed %, thousands of rubs. Placeholders until a real swatch is tested
 export const SWATCH = [{ id: 'graphite', name: 'Graphite knit', sub: 'NYLON / ELASTANE', col: [.15, .17, .2], hex: '#2c333c', r: [38, 180, 92, 20] },
@@ -19,9 +19,6 @@ export const FH = .4; // the form's height in the room, in meters
 export const PW = 760, PH = 980, PHM = .24, PWM = PHM * PW / PH; // panel texture size in pixels, and its height and width in meters
 export const ARM = { sh: .118, shy: .8, up: .165, fore: .15 }; // shoulder joint and arm bones, unit height
 export const restArm = s => { const sh = [s * ARM.sh, ARM.shy, 0], el = add(sh, mul(norm([s * .36, -.93, .03]), ARM.up)); return { sh, el, wr: add(el, mul(norm([s * .2, -.96, .16]), ARM.fore)) }; };
-// two-bone reach: elbows bend down, out and back, like yours
-function ik(s, target) { const sh = [s * ARM.sh, ARM.shy, 0], a = ARM.up, b = ARM.fore, d = sub(target, sh), L = cl(len(d), a - b + .01, a + b - .003), dir = norm(d), c = (a * a + L * L - b * b) / (2 * a * L), g = Math.acos(cl(c, -1, 1)), pv = [s * .6, -1, -.55], pole = norm(sub(pv, mul(dir, dot(pv, dir))));
-  return { sh, el: add(sh, add(mul(dir, a * Math.cos(g)), mul(pole, a * Math.sin(g)))), wr: add(sh, mul(dir, L)) }; }
 const bump = u => cl(u / .3) ** 2 * (3 - 2 * cl(u / .3)) * (1 - cl((u - .75) / .2));
 const fresh = () => ({ stage: 'fabric', sw: -1, tested: {}, yarn: null, weave: 0, loom: 0, woven: false, plates: PLATES.map(() => 0), fin: SUITS[0][2].slice(), name: SUITS[0][0], worn: false, undo: [], def: [SUITS[0][0], SUITS[0][2].slice()] });
 export class Suit {
@@ -102,10 +99,8 @@ export class Suit {
     this.fitting = null; if (st == 'fit' && !this.allOn && !this.reach && !this.carry && this.stageT > .8) { const s = STEPS.find(L => L.some(k => !S.plates[k])); this.fitT += dt; const u = this.fitT / STEP; this.fitting = { slots: s.filter(k => !S.plates[k]), u: cl(u) }; if (u == dt / STEP) this.emit('fitting', s); if (u >= 1) { for (const k of this.fitting.slots) S.plates[k] = this.refit?.[k] || 'stock'; this.fitT = 0; this.keep(); this.emit('placed', s); if (this.allOn) { this.refit = null; this.emit('fitted'); } } }
     // paint: the arms spray top to bottom
     if (this.job) { this.job.t += dt / SPRAY; if (this.job.t >= 1) { S.fin = this.job.to; this.job = null; this.keep(); this.emit('sprayed'); } }
-    // suit swap: the form takes your pose once the suit is on
+    // suit swap: the suit goes on the form, which always stands still
     if (st == 'wear' && this.allOn && !S.worn && !this.off) { this.wearT += dt; if (this.wearT > 2.4) { S.worn = true; this.keep(); this.emit('worn', S.name); } }
-    const mirror = st == 'wear' && S.worn && head, hs = W.hands.filter(h => h.ok && h.p).map(h => { const r = qrot(qinv(W.dock.q), sub(h.p, head || h.p)); return add([0, .93, 0], mul([r[0], r[1], -r[2]], 1 / (this.H || 1.75))); }).sort((a, b) => b[0] - a[0]);
-    for (const [j, s] of [[0, 1], [1, -1]]) { const T = mirror && hs.length ? (hs.length == 2 ? hs[j] : hs[0][0] * s > 0 ? hs[0] : null) : null, want = T ? ik(s, T) : restArm(s), P = this.pose[j], k = e(T ? 14 : 4); for (const n of ['el', 'wr']) P[n] = add(P[n], mul(sub(want[n], P[n]), k)); }
     // handing a printed part to an arm: hold it out near the form and the nearest arm comes to take it
     const held = this.trayOn && !this.carry && this.items.find(b => b.by.length), c = this.rat([0, 0, 0]);
     if (held) { const d = sub(held.p, c), r = Math.hypot(d[0], d[2]), y = d[1], k = this.slotFor(held.piece), off = len(sub(held.p, this.traySpot(held.i))) > .06, ok = r < .24 && off && y > .05 && y < this.ring.y + .06 && k >= 0; if (ok) { if (!this.reach || this.reach.b != held) { const arm = this.arms.map((a, i) => [i, len(sub(a.tip || c, held.p))]).sort((a, b) => a[1] - b[1])[0][0]; this.reach = { b: held, arm, t: 0 }; this.emit('reach', held); } } else if (this.reach) this.reach = null; if (!ok && k < 0 && r < .24 && off && !this.full) { this.full = 1; this.emit('full', held); } } else { this.reach = null; this.full = 0; }
