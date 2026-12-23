@@ -1,5 +1,5 @@
 // The disc player's music. A disc plays the songs you added to it from this device's storage (songs.js). With none, it plays a short loop made live from code.
-import { audio } from './sound.js?v=51'; import { blobOf } from './songs.js?v=51';
+import { audio } from './sound.js?v=52'; import { blobOf } from './songs.js?v=52';
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 // chords are MIDI notes, one bar each; patterns are 16 steps
 const SETS = {
@@ -26,24 +26,23 @@ const scope = ac => { const an = ac.createAnalyser(); an.fftSize = 256; an.smoot
 // ---------- your own songs ----------
 // One audio element streams the file, so a long song never has to be unpacked into memory. Music never goes through the limiter the workshop's sounds share, so nothing else that plays can dip it.
 let F = null, seen = 0; const loud = disc => disc.vol ** 1.5; // the volume ring, bent so each step sounds even
-// the workshop's own sounds sit lower while music is on, so the music stays in front and the two together don't clip
-const under = on => { const b = audio()?.bus; if (b && b.low != on) { b.low = on; b.z.gain.setTargetAtTime(on ? .45 : .82, b.c.currentTime, .3); } };
-function deck(ac) { if (F?.ac == ac) return F; const el = new Audio(), out = ac.createGain(), an = scope(ac); out.gain.value = 0; ac.createMediaElementSource(el).connect(an); an.connect(out); out.connect(ac.destination); F = { ac, el, out, an, key: null, url: null, ready: false, want: false }; setInterval(() => { if (F.want && performance.now() - seen > 900) { F.want = false; el.pause(); } }, 500); /* headset off or page hidden: no frames, so no music */ return F; }
+function deck({ ac, bus }) { if (F?.ac == ac) return F; const el = new Audio(), out = ac.createGain(), an = scope(ac); out.gain.value = 0; ac.createMediaElementSource(el).connect(an); an.connect(out); out.connect(bus.mix); F = { ac, el, out, an, key: null, url: null, ready: false, want: false }; setInterval(() => { if (F.want && performance.now() - seen > 900) { F.want = false; el.pause(); } }, 500); /* headset off or page hidden: no frames, so no music */ return F; }
 function rest() { if (!F?.want) return; const f = F; f.want = false; f.out.gain.setTargetAtTime(0, f.ac.currentTime, .05); setTimeout(() => f.want || f.el.pause(), 250); }
 function eject() { if (!F?.key) return; rest(); F.key = null; F.ready = false; }
 function song(disc, s, A) {
-  const f = deck(A.ac), key = s.id + '|' + (disc.turn || 0), fail = () => { if (f.key != key) return; f.want = false; f.ready = false; f.el.pause(); f.key = null; disc.spoil(s); }; seen = performance.now();
+  const f = deck(A), key = s.id + '|' + (disc.turn || 0), fail = () => { if (f.key != key) return; f.want = false; f.ready = false; f.el.pause(); f.key = null; disc.spoil(s); }; seen = performance.now();
   if (f.key != key) { f.key = key; f.ready = f.want = false; f.el.pause(); blobOf(s.id).then(b => { if (f.key != key) return; if (!b) return fail(); if (f.url) URL.revokeObjectURL(f.url); f.el.onerror = fail; f.el.onended = () => { if (f.key == key) disc.skip(); }; f.el.src = f.url = URL.createObjectURL(b); f.ready = true; }, fail); }
   if (!f.ready) { disc.levels = null; return; }
+  if (isFinite(f.el.duration) && f.el.duration) s.secs = f.el.duration; if (disc.jump != null) { f.el.currentTime = disc.jump; disc.jump = null; } // moved along the song bar, or asked to rewind
   if (!f.want) { f.want = true; f.el.play().catch(e => { if (f.key == key && e.name == 'NotSupportedError') fail(); else if (e.name == 'NotAllowedError') disc.playing = false; }); }
   f.out.gain.setTargetAtTime(loud(disc), A.ac.currentTime, .05); disc.time = f.el.currentTime; bars(disc, f.an);
 }
 // called every frame: keeps the next moments of music scheduled, holds it at the volume you set, and reports how loud each band is for the bars
 export function tune(disc) {
-  const A = disc.playing && !disc.swap ? audio() : null, id = disc.album[0]; disc.muted = !audio(); under(!!A);
+  const A = disc.playing && !disc.swap ? audio() : null, id = disc.album[0]; disc.muted = !audio();
   if (!A) { stop(); rest(); disc.levels = null; return; }
   if (disc.song) { stop(); song(disc, disc.song, A); return; } eject();
-  if (!M || M.id != id || M.ac != A.ac) { stop(); const out = A.ac.createGain(), an = scope(A.ac); out.gain.value = 0; out.connect(an); an.connect(A.ac.destination); M = { id, ac: A.ac, nb: A.bus.nb, out, an, n: 0, at: A.ac.currentTime + .08 }; }
+  if (!M || M.id != id || M.ac != A.ac) { stop(); const out = A.ac.createGain(), an = scope(A.ac); out.gain.value = 0; out.connect(an); an.connect(A.bus.mix); M = { id, ac: A.ac, nb: A.bus.nb, out, an, n: 0, at: A.ac.currentTime + .08 }; }
   const S = SETS[id], now = M.ac.currentTime, len = 15 / S.bpm; M.out.gain.setTargetAtTime(loud(disc), now, .05);
   if (M.at < now) M.at = now + .03; // after a pause in frames, carry on from here instead of rushing to catch up
   while (M.at < now + .18) { step16(M, S, M.n, M.at + (M.n % 2 ? len * .12 : 0)); M.n++; M.at += len; }

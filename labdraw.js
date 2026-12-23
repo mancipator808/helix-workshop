@@ -1,10 +1,10 @@
 // Draws the web lab: the floating bench, jar rail, scales, stirrers, centrifuge, probe arm, panels and lab mode.
-import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=51';
-import { Mesh } from './shapes.js?v=51';
-import { BK, JR, STAGE } from './lab.js?v=51';
-import { BENCH, PAD, SPIN, RAIL, RECIPES, mass } from './station.js?v=51';
-import { POLY, SET, pct, mM, thick } from './chem.js?v=51';
-import { BLUE, ICE, WHITE, panelBg, flexArm, fabTex, latheMesh, ease2, wrap } from './draw.js?v=51';
+import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=52';
+import { Mesh } from './shapes.js?v=52';
+import { BK, JR, STAGE } from './lab.js?v=52';
+import { BENCH, PAD, SPIN, RAIL, RECIPES, mass } from './station.js?v=52';
+import { POLY, SET, pct, mM, thick } from './chem.js?v=52';
+import { BLUE, ICE, WHITE, panelBg, flexArm, fabTex, latheMesh, ease2, wrap } from './draw.js?v=52';
 
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0', coral: '#ff8a7a', faint: 'rgba(143,230,255,.35)' };
 const line = rim => ({ glow: 1, a: 0, rim }), FLAT = qaxis([1, 0, 0], -Math.PI / 2), comma = n => Math.round(n).toLocaleString('en-US');

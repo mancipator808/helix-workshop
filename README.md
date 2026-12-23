@@ -13,9 +13,9 @@ Press **Add music** on the page, before you start AR, and pick song files for ea
 
 Pinch a cover to play its disc, pinch the same cover again for the next song, and pinch the deck to pause. "HELIX, next song", "HELIX, next disc" and "HELIX, turn it up" work too.
 
-In any room, turn your **left** palm up for the music player: back, pause and next, with a ring around the disc for volume. Your **right** palm is the menu. While the shooter is on your right wrist, the menu moves to your left palm. Music stays at the volume you set. The workshop's own sounds play lower while it's on.
+In any room, turn your **left** palm up for the music player: back, pause and next, a bar to slide along to move through your song, and a ring around the disc for volume. Your **right** palm is the menu. While the shooter is on your right wrist, the menu moves to your left palm. You can also say "HELIX, rewind", "HELIX, skip ahead 30 seconds" or "HELIX, start the song over". Music stays at the volume you set, and the workshop's own sounds stay at theirs.
 
- Clearing the browser's site data removes the songs.
+Clearing the browser's site data removes the songs.
 
 ## Manufacturing
 
