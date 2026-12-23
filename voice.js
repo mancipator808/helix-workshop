@@ -69,8 +69,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=56');
-      this.work = new Worker('ears/listen.js?v=56', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=57');
+      this.work = new Worker('ears/listen.js?v=57', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -97,6 +97,7 @@ export class Voice {
     if (id != 'help' && id != 'more' && id != 'name' && id != 'huh') { const was = W.cards.hide(); if (was && id == 'never') return a.say('Closed.'); }
     if (W.mod == 'suit') { // a few words mean something else in this room
       const U = W.suit, L = U.stage == 'loom' && !U.st.woven; if (id == 'wear') return this.suit('swear', inRoom); if ((id == 'pause' || id == 'resume') && L) return U.paused == (id == 'pause') ? a.say(U.paused ? 'It is already paused.' : 'It is already weaving.') : a.tap('su:lpause');
+      if (id == 'apart' || id == 'together') { show(); const want = id == 'apart' ? 1 : 0; return !!U.exT == !!want ? a.say(want ? 'It is already open.' : 'It is already closed.') : a.tap('sopen'); }
       if (id == 'undo') return U.st.undo.length ? a.tap('su:pundo') : a.say('Nothing to undo.'); }
     if (id == 'name' && !a.awake()) return a.say('I am asleep. Say, HELIX, wake up.'); if (id == 'hi' && !a.awake()) return a.say('Still here. Say, HELIX, wake up.');
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));

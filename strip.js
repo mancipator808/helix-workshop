@@ -1,5 +1,5 @@
 // "What can I say?": a strip of cards along the front of the dock. Each card is a real command: say it, or tap it.
-import { add, cl, qaxis, qmul, qrot } from './math.js?v=56'; import { ICE, panelBg } from './draw.js?v=56'; import { closest, parse } from './voice.js?v=56';
+import { add, cl, qaxis, qmul, qrot } from './math.js?v=57'; import { ICE, panelBg } from './draw.js?v=57'; import { closest, parse } from './voice.js?v=57';
 const NAME = { hub: 'Hub', mask: 'Manufacturing', lab: 'Web lab', shoot: 'Shooter', fab: 'Fabricator', suit: 'Suit maker' }, STAY = 20;
 // What to show in each room, six to a page: [what you say, what it does, why it is a good one right now]. The third is only there when it is.
 // A new room adds a line here, and its phrases in voice.js.
@@ -16,7 +16,7 @@ const ROOM = {
   suit: W => { const U = W.suit, S = U.st, left = ['graphite', 'ripstop', 'mesh'].findIndex((x, i) => !S.tested[i]), done = S.sw >= 0 && S.tested[S.sw] && left < 0, busy = U.stage == 'fabric' && U.test.i >= 0 && U.test.i < 4;
     const here = { fabric: [...['graphite', 'ripstop', 'mesh'].map((x, i) => ['Test ' + x, 'Swatch', i == left && !busy ? 'Not tested yet' : '']), ['Use this fabric', 'Send to loom', done ? 'All three tested' : '']],
       loom: [...(S.woven ? [] : [U.paused ? ['Resume', 'Keep weaving', 'Loom is paused'] : ['Pause', 'Stop the loom']]), ['Twill weave', 'Pattern'], ['Plain weave', 'Pattern'], ['Ripstop weave', 'Pattern']],
-      fit: [['Strider', 'Colourway'], ['Ridgeback', 'Colourway'], ['Tidewater', 'Colourway'], ['Lantern', 'Colourway'], ['Refit the plates', 'Off, then on']],
+      fit: [['Strider', 'Colourway'], ['Ridgeback', 'Colourway'], ['Tidewater', 'Colourway'], ['Lantern', 'Colourway'], ['Refit the plates', 'Off, then on'], U.exT ? ['Put it together', 'Close the suit'] : ['Pull it apart', 'Open the suit']],
       paint: [['Paint the plates white', 'Plates'], ['Paint the trim orange', 'Trim'], ['Paint the fabric green', 'Fabric'], ['Undo that', 'Last coat'], ['Keep it', 'Go to suit swap']],
       wear: [S.worn ? ['Take the suit off', 'Back on the form'] : ['Suit up', 'Wear it', 'Suit is off'], ['Make it default', 'Save the suit'], ['Strider', 'Colourway'], ['Ridgeback', 'Colourway']] }[U.stage];
     const go = [['Fabric test', 'fabric'], ['Go to the loom', 'loom', S.yarn && !S.woven ? 'Loom is next' : ''], ['Fit the plates', 'fit', S.woven && !U.allOn ? 'Undersuit is done' : ''], ['Open the paint booth', 'paint'], ['Suit up', 'wear', U.allOn && !S.worn ? 'Plates are on' : '']].filter(x => x[1] != U.stage && U.open(x[1])).map(([t, , why]) => [t, 'Station', why || '']); return [...go.filter(x => x[2]), ...here, ...go.filter(x => !x[2]), ['Take me home', 'Hub']]; },

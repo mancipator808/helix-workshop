@@ -1,6 +1,8 @@
 // The Suit maker: fabric is tested in a glass chamber, the loom weaves an undersuit onto a body form, four arms fit the plates and paint them, then the suit goes on you.
+// There are no panels: choices hang in an arc on your left, facts and the next step sit on your right, and the five stations are marks on the dish's rim.
+// Your hands turn the form, pull the suit open and carry colours onto it. See STYLE.md for why, and suitdraw.js for how it looks.
 // It is all a preview. Test numbers are placeholders, and the Quest only tracks your head and hands, so the form is sized from your head height.
-import { cl, add, sub, mul, len, norm, qinv, qrot, qmul, qaxis } from './math.js?v=56';
+import { cl, add, sub, mul, dot, len, norm, mix, qinv, qrot, qmul, qaxis } from './math.js?v=57';
 export const STAGES = [['fabric', 'Fabric test'], ['loom', 'Loom'], ['fit', 'Plate fitting'], ['paint', 'Paint booth'], ['wear', 'Suit swap']];
 // three swatches and what the chamber "measures": stretch %, heat °C, rain shed %, thousands of rubs. Placeholders until a real swatch is tested
 export const SWATCH = [{ id: 'graphite', name: 'Graphite knit', sub: 'NYLON / ELASTANE', col: [.15, .17, .2], hex: '#2c333c', r: [38, 180, 92, 20] },
@@ -16,13 +18,17 @@ export const PLATES = [['helmet', 'Helmet', [0, .935, .01], 'mask'], ['chest', '
 export const PIECE_NAME = { mask: 'Mask', chest: 'Chest plate', gauntlet: 'Gauntlet' };
 const STEPS = [[0], [1], [2, 3], [4, 5], [6], [7, 8]], TT = 4.2, LOOM = 30, STEP = 1.5, SPRAY = 4.5;
 export const FH = .4; // the form's height in the room, in meters
-export const PW = 760, PH = 980, PHM = .24, PWM = PHM * PW / PH; // panel texture size in pixels, and its height and width in meters
+// where each plate goes when you pull the suit open, unit height
+export const APART = { helmet: [0, .15, .03], chest: [0, .05, .19], lsh: [.13, .07, .02], rsh: [-.13, .07, .02], core: [0, -.02, .2], lsn: [.07, 0, .15], rsn: [-.07, 0, .15] };
+export const PULL = .4; // meters your hands move apart to open it all the way
 export const ARM = { sh: .118, shy: .8, up: .165, fore: .15 }; // shoulder joint and arm bones, unit height
 export const restArm = s => { const sh = [s * ARM.sh, ARM.shy, 0], el = add(sh, mul(norm([s * .36, -.93, .03]), ARM.up)); return { sh, el, wr: add(el, mul(norm([s * .2, -.96, .16]), ARM.fore)) }; };
 const bump = u => cl(u / .3) ** 2 * (3 - 2 * cl(u / .3)) * (1 - cl((u - .75) / .2));
 const fresh = () => ({ stage: 'fabric', sw: -1, tested: {}, yarn: null, weave: 0, loom: 0, woven: false, plates: PLATES.map(() => 0), fin: SUITS[0][2].slice(), name: SUITS[0][0], worn: false, undo: [], def: [SUITS[0][0], SUITS[0][2].slice()] });
 export class Suit {
-  constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.queue = null; this.tray = []; this.H = 0; this.arms = [0, 1, 2, 3].map(i => ({ a: Math.PI / 4 + i * Math.PI / 2, tip: null, ap: [0, -1, 0] })); this.pose = [restArm(1), restArm(-1)]; this.show = { cham: 0, form: 0 }; this.ring = { y: .52, r: .16 }; this.test = { i: -1, t: 0 }; this.fitT = 0; this.wearT = 0; this.paused = false; this.stageT = 9;
+  constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.queue = null; this.tray = []; this.H = 0; this.arms = [0, 1, 2, 3].map(i => ({ a: Math.PI / 4 + i * Math.PI / 2, tip: null, ap: [0, -1, 0] })); this.pose = [restArm(1), restArm(-1)]; this.show = { cham: 0, form: 0 }; this.ring = { y: .52, r: .16 }; this.spin = this.spinV = 0; this.ex = this.exT = 0; this.pull = 0; this.duo = null; this.reachA = 0; this.near = 0; this.hot = -1; this.btns = []; this.pool = {}; this.eye = null;
+    this.grip = { name: 'Suit', kind: 'grip', rail: true, p: [0, -9, 0], q: [0, 0, 0, 1], s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1, touch: [] };
+    const c = (id, name) => ({ id, name, kind: 'choice', p: [0, -9, 0], q: [0, 0, 0, 1], s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 }); this.choices = { sw: SWATCH.map((x, i) => c('su:sw' + i, x.name)), wv: WEAVES.map((x, i) => c('su:wv' + i, x)), pf: FINISH.map((x, i) => c('su:pf' + i, x[0])), cw: SUITS.map((x, i) => c('su:cw' + i, x[0])) }; this.test = { i: -1, t: 0 }; this.fitT = 0; this.wearT = 0; this.paused = false; this.stageT = 9;
     let s = {}; try { s = JSON.parse(localStorage.suit || '{}'); } catch {} this.st = { ...fresh(), ...s }; if (this.st.sw >= 0) this.test = { i: this.st.tested[this.st.sw] ? 4 : 0, t: 0 }; }
   keep() { try { localStorage.suit = JSON.stringify(this.st); } catch {} }
   feed(queue) { this.queue = queue; }
@@ -32,43 +38,81 @@ export class Suit {
   get hubSub() { const S = this.st; return S.worn ? 'Wearing ' + S.name : !S.yarn ? 'Fabric test next' : !S.woven ? 'Loom ' + Math.round(S.loom * 100) + '%' : !this.allOn ? 'Plates ' + this.on + ' of 9' : 'Ready to suit up'; }
   open(id) { return id == 'fabric' || id == 'loom' && !!this.st.yarn || id == 'fit' && this.st.woven || (id == 'paint' || id == 'wear') && this.st.woven && this.allOn; }
   // where things sit: the form stands over the dock, facing you
-  get base() { const d = this.W.dock; return { p: add(d.p, qrot(d.q, [0, .07, -.05])), q: d.q }; }
+  get base() { const d = this.W.dock; return { p: add(d.p, qrot(d.q, [0, .035, 0])), q: d.q }; }
+  // the form itself, which you can turn. Everything round it stays facing the way the dock does
+  get body() { const b = this.base; return { p: b.p, q: qmul(b.q, qaxis([0, 1, 0], this.spin)) }; }
   rat(v) { const b = this.base; return add(b.p, qrot(b.q, v)); }
-  at(u) { return this.rat(mul(u, FH)); }
+  at(u) { const b = this.body; return add(b.p, qrot(b.q, mul(u, FH))); }
   slotAt(k) { const P = PLATES[k]; if (P[2]) return this.at(P[2]); const a = this.pose[P[0] == 'lfa' ? 0 : 1]; return this.at(add(mul(a.el, .45), mul(a.wr, .55))); }
   // the swatch in the test chamber: where its corners are, how far it is stretched and tilted
-  swatch() { const r = SWATCH[Math.max(0, this.st.sw)].r, i = this.test.i, u = cl(this.test.t / TT), k = i == 0 ? bump(u) : 0, tilt = i == 2 ? bump(u) * .5236 : 0; return { c: this.rat([0, .15, 0]), sx: 1 + r[0] / 100 * k, sy: 1 - .07 * k, tilt, hw: .06, hh: .06, u, i }; }
+  swatch() { const r = SWATCH[Math.max(0, this.st.sw)].r, i = this.test.i, u = cl(this.test.t / TT), k = i == 0 ? bump(u) : this.pull, tilt = i == 2 ? bump(u) * .5236 : 0; return { c: this.rat([0, .15, 0]), sx: 1 + r[0] / 100 * k, sy: 1 - .07 * k, tilt, hw: .06, hh: .06, u, i }; }
   corners() { const s = this.swatch(), q = this.base.q, w = s.hw * s.sx, h = s.hh * s.sy, cy = Math.cos(s.tilt), sz = Math.sin(s.tilt); return [[w, h], [-w, h], [-w, -h], [w, -h]].map(([x, y]) => add(s.c, qrot(q, [x, y * cy, -y * sz]))); }
   get trayOn() { return this.stage == 'fit' || this.stage == 'paint' || this.stage == 'wear'; }
-  get items() { return this.trayOn ? this.tray : []; }
+  get items() { return [...(this.trayOn ? this.tray : []), ...this.offer, ...(this.stage == 'fabric' ? [] : [this.grip])]; }
+  // what hangs on your left right now: swatches, weaves, colours or whole suits
+  get offer() { const st = this.stage; return st == 'fabric' ? this.choices.sw : st == 'loom' ? (this.st.woven || !this.st.yarn ? [] : this.choices.wv) : st == 'paint' ? this.choices.pf : this.allOn && !this.busy ? this.choices.cw : []; }
+  get busy() { return !!(this.fitting || this.job || this.carry || this.reach || this.stage == 'wear' && this.allOn && !this.st.worn && !this.off); }
+  get canOpen() { return this.stage != 'fabric' && !this.busy && !(this.stage == 'fit' && !this.allOn) && !(this.stage == 'loom' && this.st.yarn && !this.st.woven); }
+  spotOf(o) { const L = this.offer, i = L.indexOf(o), n = L.length, st = Math.min(20, 100 / Math.max(1, n - 1)) * (n < 4 ? 1.3 : 1), a = (180 - ((n - 1) / 2 - i) * st) * Math.PI / 180, r = this.stage == 'fabric' ? .26 : .27; return this.rat([Math.cos(a) * r - .02, (this.stage == 'fabric' ? .18 : .25) + Math.sin(a) * r, .05]); }
   sync() { const Q = this.queue?.suit || [], keep = this.tray; this.tray = Q.filter(n => PIECE_NAME[n.piece]).map((n, i) => { const o = keep.find(b => b.src == n) || { name: n.name, kind: 'part', piece: n.piece, src: n, q: this.base.q, s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 }; o.i = i; if (!o.p) o.p = this.traySpot(i); return o; }); }
-  traySpot(i) { return this.rat([.2 + .075 * i, .1, .12 - .02 * i]); }
+  traySpot(i) { return this.rat([.37 + .085 * i, .07, .06 + .02 * i]); }
   size(b) { const x = this.W.fab.bounds(b.piece); return x.s * .5; }
   gap(b, p) { const x = this.W.fab.bounds(b.piece), s = this.size(b), l = qrot(qinv(b.q), sub(p, b.p)); let d = 0; for (let k = 0; k < 3; k++) { const o = Math.abs(l[k]) - x.ext[k] * s / 2; if (o > 0) d += o * o; } return Math.sqrt(d); }
-  pick(h, see) { for (const b of this.items) { if (this.carry && this.carry.b == b) continue; const d = this.gap(b, h.p); if (d < .05) see(b, d - .03); } }
-  aim(f) { for (const b of this.items) f(b, b.p, .05); }
-  grabbed(b) { this.emit('grab', b); }
-  drop(b) { this.rest(b); return true; }
+  pick(h, see) { for (const o of this.offer) { const d = len(sub(h.p, o.p)); if (d < .045) see(o, d - .02); } if (this.stage != 'fabric') { const d = this.off3(h.p); if (d < .045) see(this.grip, .04 + d * .2); }
+    for (const b of this.trayOn ? this.tray : []) { if (this.carry && this.carry.b == b) continue; const d = this.gap(b, h.p); if (d < .05) see(b, d - .03); } }
+  aim(f) { for (const b of this.trayOn ? this.tray : []) f(b, b.p, .05); if (this.stage != 'fabric') f(this.grip, this.grip.p, .12); }
+  // how far a point is from the outside of the form
+  off3(p) { const l = qrot(qinv(this.base.q), sub(p, this.base.p)); return Math.max(0, Math.hypot(l[0], l[2]) - .075, -l[1], l[1] - FH * 1.03); }
+  grabbed(b) { if (b.kind == 'grip') return; b.p0 = b.p; b.t0 = this.t; this.emit('grab', b); }
+  // let go of a colour over the suit and it goes where you let go. A quick pinch picks it too
+  drop(b) { this.rest(b); if (b.kind == 'choice' && !b.told) { const on = this.stage == 'fabric' ? len(sub(b.p, this.rat([0, .15, 0]))) < .12 : this.off3(b.p) < .05; if (on || this.t - b.t0 < .45 && len(sub(b.p, b.p0)) < .06) { if (on && b.id.startsWith('su:pf')) this.target = this.under(b.p); this.act(b.id); } } return true; }
+  // what a colour held here would paint: 0 plates, 1 trim, 2 fabric
+  under(p) { const S = this.st, d = u => len(sub(p, this.at(u))); if (Math.min(d([0, .535, .09]), d([0, .942, .09]), d([.11, .65, 0]), d([-.11, .65, 0])) < .018) return 1; return PLATES.some((P, k) => S.plates[k] && len(sub(p, this.slotAt(k))) < (k == 1 || k == 6 ? .05 : .035)) ? 0 : 2; }
   rest(b) { b.rest = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; }
-  tidy() { for (const b of this.tray) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); } this.reach = null; }
-  // the two panels either side, and the buttons on them, laid out in panel pixels. draw.js paints the same layout
-  panel(side) { return { p: this.rat([side ? .375 : -.375, .25, .04]), q: qmul(this.base.q, qaxis([0, 1, 0], side ? -.4 : .4)) }; }
-  layout() { const st = this.stage, L = [], B = (id, side, r) => L.push({ id, side, r }), chips = (pre, y) => [0, 1, 2].forEach(i => B(pre + i, 0, [[40, 265, 490][i], y, [250, 475, 720][i], y + 70]));
-    if (st == 'fabric') { SWATCH.forEach((s, i) => B('su:sw' + i, 0, [34, 104 + i * 150, 726, 234 + i * 150])); if (this.st.sw >= 0 && this.test.i >= 4) B('su:send', 1, [40, 800, 720, 880]); }
-    if (st == 'loom') { chips('su:wv', 470); B('su:lpause', 1, [40, 720, 300, 790]); B('su:lsend', 1, [320, 720, 720, 790]); }
-    if (st == 'fit' || st == 'wear') SUITS.forEach((s, i) => B('su:cw' + i, 0, [34, 104 + i * 140, 726, 224 + i * 140]));
-    if (st == 'fit') { B('su:refit', 1, [40, 860, 330, 930]); B('su:next', 1, [350, 860, 720, 930]); }
-    if (st == 'paint') { FINISH.forEach((f, i) => { const x = 120 + (i % 4) * 173, y = 200 + (i >> 2) * 190; B('su:pf' + i, 0, [x - 72, y - 72, x + 72, y + 72]); }); chips('su:pa', 620); B('su:pundo', 1, [40, 720, 300, 790]); B('su:keep', 1, [320, 720, 720, 790]); }
-    if (st == 'wear') { B('su:wundo', 1, [40, 860, 330, 930]); B('su:save', 1, [350, 860, 720, 930]); }
-    return L; }
-  panelBtns() { const P = this.pool = this.pool || {}; return this.layout().map(o => Object.assign(P[o.id] = P[o.id] || { id: o.id, hot: 0, press: 0, wait: 0, panel: 'suit' }, o)); }
-  spot(b) { const P = this.panel(b.side), r = b.r, u = ((r[0] + r[2]) / 2 / PW - .5) * PWM, v = (.5 - (r[1] + r[3]) / 2 / PH) * PHM; return { p: add(P.p, qrot(P.q, [u, v, .003])), q: P.q, hw: (r[2] - r[0]) / 2 / PW * PWM, hh: (r[3] - r[1]) / 2 / PH * PHM }; }
+  tidy() { for (const b of this.tray) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); } for (const o of [this.grip, ...Object.values(this.choices).flat()]) for (const h of [...o.by]) this.W.drop(h, true); this.reach = null; this.duo = null; this.ex = this.exT = this.pull = 0; this.spinV = 0; if (this.eye) this.lay(); }
+  // ---------- things you can point at or tap, laid out fresh every frame ----------
+  face(p) { const v = sub(this.eye, p); return qaxis([0, 1, 0], Math.atan2(v[0], v[2])); }
+  // the stations are marks along the front of the dish. On a computer the way home is one of them
+  mark(i, n) { const a = (i - (n - 1) / 2) * .14, q = this.W.dock.q, r = .62; return { p: add(this.W.dock.p, qrot(q, [r * Math.sin(a), .004, .226 - r + r * Math.cos(a)])), q: qmul(q, qmul(qaxis([0, 1, 0], a), qaxis([1, 0, 0], -.95))) }; }
+  // what you can do next, on your right. The first is the one that moves you on and is always there; the rest show up when you reach in
+  get next() { const S = this.st, st = this.stage; if (st == 'fabric') return S.sw >= 0 && this.test.i >= 4 ? [['su:send', 'To the loom', 1]] : []; if (st == 'loom') return S.woven ? [['su:lsend', 'To the plates', 1]] : S.yarn ? [['su:lpause', this.paused ? 'Resume' : 'Pause', this.paused]] : [['sfabric', 'Test a fabric', 1]];
+    const open = this.canOpen ? [['sopen', this.exT ? 'Close it' : 'Pull it open', this.exT]] : []; if (st == 'fit') return [...(this.allOn ? [['su:next', 'To the paint', 1]] : []), ...open, ...(this.on ? [['su:refit', 'Refit']] : [])]; if (st == 'paint') return [['su:keep', 'Keep it', 1], ...open, ...(S.undo.length ? [['su:pundo', 'Undo']] : [])];
+    return [S.worn ? ['su:wundo', 'Take it off', 1] : this.off ? ['su:wundo', 'Suit up', 1] : null, ...(this.allOn && !this.busy ? [['su:save', 'Make it default']] : []), ...open].filter(Boolean); }
+  btn(id, o) { const b = this.pool[id] = this.pool[id] || { id, hot: 0, press: 0, wait: 0, panel: 'suit' }; return Object.assign(b, { label: '', main: false, sort: '', a: 1 }, o); }
+  lay() { const L = [], more = this.reachA > .5, desk = this.W.desk, marks = [...STAGES.map(([id, n]) => ['s' + id, n]), ...(desk ? [['hub', 'Hub']] : [])];
+    if (!this.W.cards?.on) marks.forEach(([id, n], i) => { const at = this.mark(i, marks.length); L.push(this.btn(id, { label: n, sort: 'mark', at, hw: .042, hh: .024 })); });
+    this.next.filter(x => x[2] || more).forEach(([id, label, main], i) => { const p = this.rat([.235 + .012 * i, .1 - .042 * i, .1]); L.push(this.btn(id, { label, main: !!main && !i, sort: 'next', a: main ? 1 : cl(this.reachA * 2 - 1), at: { p, q: this.face(p) }, hw: .052, hh: .018 })); });
+    if (this.stage == 'paint') [0, 1, 2].forEach(i => { const p = this.rat([.25, .37 - .075 * i, .04]); L.push(this.btn('su:pa' + i, { sort: 'part', i, at: { p, q: this.face(p) }, hw: .062, hh: .028 })); });
+    for (const o of this.offer) if (!o.by.length) { const q = this.face(o.p); L.push(this.btn(o.id, { sort: 'choice', at: { p: add(o.p, qrot(q, [0, 0, -.03])), q }, hw: this.stage == 'paint' ? .03 : .036, hh: this.stage == 'paint' ? .026 : .042 })); }
+    return this.btns = L; }
+  panelBtns() { return this.btns; }
+  // ---------- your hands: both, pinched in the air, pull the suit open or stretch the cloth ----------
+  air() { const W = this.W, [a, c] = W.hands, g = this.grip; if (this.duo) return this.pulling(); if (W.off || W.paused || !a.ok || !c.ok || !a.pinch || !c.pinch || W.menu >= 0 || Math.abs(a.pt - c.pt) > .4 || W.t - Math.max(a.pt, c.pt) > .25) return; if (W.hands.some(h => h.hold && h.hold != g && !h.gfar || h.over && !h.over.far && !h.hold && h.over.o != g || h.hold == W.dock)) return;
+    const cloth = this.stage == 'fabric'; if (cloth ? this.st.sw < 0 || this.test.i < 4 : !this.canOpen) return; for (const h of [c, a]) if (h.hold) { const o = h.hold; o.by = []; h.hold = null; } for (const h of [c, a]) if (h.undo) { Object.assign(h.undo.b, h.undo.was, { by: [] }); h.undo = null; } this.both(a, c); }
+  both(a, c) { this.duo = { a, c, d: len(sub(c.p, a.p)), ex: this.ex, cloth: this.stage == 'fabric' }; this.spinV = 0; this.emit('duo'); }
+  pulling() { const d = this.duo, { a, c } = d; if ([a, c].some(h => h.lost > .25 || h.ok && h.open > .09) || !d.cloth && !this.canOpen) { this.duo = null; if (!d.cloth) this.exT = this.ex < .3 ? 0 : Math.max(.6, this.ex); else if (this.pull > .3) this.emit('sprung', this.st.sw); return; } if (!a.ok || !c.ok) return; const l = len(sub(c.p, a.p)); if (d.cloth) { this.pull = cl((l - d.d) / .2); return; }
+    let x = d.ex + (l - d.d) / PULL; if (x < 0 || x > 1) { x = cl(x); d.d = l; d.ex = x; } this.ex = this.exT = x < .03 ? 0 : x; }
+  toggle(on = !this.exT) { if (!this.canOpen) { this.emit('shut'); return 'none'; } this.exT = on ? 1 : 0; return 'ok'; }
+  hands(dt) { const W = this.W, e = k => 1 - Math.exp(-dt * k), g = this.grip, mid = this.at([0, .55, 0]); if (g.by.length > 1) { const [a, c] = g.by; g.by = []; a.hold = c.hold = null; if (this.canOpen) this.both(a, c); }
+    const h = g.by[0]; if (h && h.p) { if (g.lx) { const dx = dot(sub(h.p, g.lx), qrot(W.dock.q, [1, 0, 0])) * (W.desk ? 7 : 9); this.spin += dx; if (dt > 0) this.spinV += (dx / dt - this.spinV) * e(14); } g.lx = h.p; } else { g.lx = null; this.spin += this.spinV * dt; this.spinV *= Math.exp(-dt * 2.2); if (Math.abs(this.spinV) < .01) this.spinV = 0; }
+    if (this.spin > Math.PI) this.spin -= 2 * Math.PI; if (this.spin < -Math.PI) this.spin += 2 * Math.PI; Object.assign(g, { p: mid, q: W.dock.q, rest: true, v: [0, 0, 0], w: [0, 0, 0] }); g.touch = [mid, ...PLATES.map((P, k) => this.plateAt(k)), this.at([.05, .4, .03]), this.at([-.05, .4, .03])];
+    const was = this.exT; if (!this.canOpen) this.exT = 0; if (!this.duo) this.ex += (this.exT - this.ex) * e(5); if (Math.abs(this.exT - this.ex) < .003) this.ex = this.exT; if (this.ex > .55 && !this.wide) { this.wide = true; this.emit('opened'); } if (this.wide && this.ex < .02) { this.wide = false; this.emit('closed'); } if (!this.duo || !this.duo.cloth) { this.pull += (0 - this.pull) * e(9); if (this.pull < .004) this.pull = 0; }
+    // reaching in: near the form, on one of its controls, or pointing at it
+    const B = this.btns.filter(b => b.sort != 'mark'), on = W.hands.some(o => o.ok && o.p && (this.off3(o.p) < .13 || o.over && (o.over.o == g || B.includes(o.over.o) || o.over.o.kind == 'choice'))) || B.some(b => b.hot > .2) || !!g.by.length; this.near = on ? 1.6 : this.near - dt; this.reachA += ((this.near > 0 || this.stageT < 5 ? 1 : 0) - this.reachA) * e(8);
+    // the plate your hand is at, or the one you point at
+    let best = -1, bd = .07; for (const o of W.hands) if (o.ok && o.p && !(o.hold && o.hold.kind != 'choice' && o.hold != g)) for (let k = 0; k < PLATES.length; k++) { if (!this.st.plates[k]) continue; const c = this.plateAt(k); let d = len(sub(o.p, c)); if (o.ray && o.over?.o == g && o.over.far) { const v = sub(c, o.ray.o); d = Math.min(d, len(sub(v, mul(o.ray.d, dot(v, o.ray.d))))); } if (d < bd) { bd = d; best = k; } } if (best >= 0) { this.hot = best; this.hotT = .5; } else if ((this.hotT = (this.hotT || 0) - dt) < 0) this.hot = -1;
+    const held = this.offer.find(o => o.by.length && o.id.startsWith('su:pf')); this.over = held && this.off3(held.p) < .05 ? this.under(held.p) : -1;
+    for (const o of Object.values(this.choices).flat()) { const L = this.offer.includes(o); if (!L) { for (const x of [...o.by]) W.drop(x, true); o.p = [0, -9, 0]; o.seen = false; continue; } const s = this.spotOf(o); if (!o.seen) { o.p = s; o.seen = true; } if (!o.by.length) { o.p = add(o.p, mul(sub(s, o.p), e(8))); o.q = this.base.q; } }
+    for (const b of this.btns) if (b.sort == 'mark' || b.sort == 'part' || b.sort == 'next' || b.sort == 'choice') { /* world.js cools these down */ } if (this.eye) this.lay(); }
+  // where a plate is right now, open or closed
+  shift(k) { const P = PLATES[k], x = this.ex; if (!x) return [0, 0, 0]; if (P[0] == 'lfa' || P[0] == 'rfa') { const a = this.pose[P[0] == 'lfa' ? 0 : 1], d = norm(sub(a.wr, a.el)); return add(mul(d, .19 * x), [Math.sign(a.wr[0]) * .06 * x, 0, .06 * x]); } return mul(APART[P[0]], x); }
+  plateAt(k) { return add(this.slotAt(k), qrot(this.body.q, mul(this.shift(k), FH))); }
   // what the buttons do
   go(id) { if (!this.open(id)) { this.emit('locked', id); return 'locked'; } if (this.stage == id && id == 'wear' && !this.st.worn && this.allOn) { this.off = false; this.wearT = 0; return 'ok'; } if (this.stage == id) return 'same'; const S = this.st; S.stage = id; this.stageT = 0; if (id == 'fit') this.fitT = 0; if (id == 'wear') { this.wearT = 0; this.off = false; S.worn = false; } this.keep(); this.emit('stage', id); return 'ok'; }
   spray(to, name) { const S = this.st; if (this.job) S.fin = this.job.to.slice(); this.job = { from: S.fin.slice(), to: to.slice(), t: 0 }; S.undo = [...S.undo, S.fin.slice()].slice(-8); if (name) S.name = name; this.keep(); }
-  act(id) { const S = this.st, n = +id.slice(-1); this.poke = { id, t: 0 };
+  act(id) { const S = this.st, n = +id.slice(-1); 
     if (['sfabric', 'sloom', 'sfit', 'spaint', 'swear'].includes(id)) { const r = this.go(id.slice(1)); if (id == 'swear' && r == 'same' && !S.worn) { this.wearT = 0; return 'again'; } return r; }
-    if (id == 'snew') { this.st = { ...fresh(), def: S.def, fin: S.def[1].slice(), name: S.def[0] }; this.test = { i: -1, t: 0 }; this.job = null; this.carry = this.reach = this.refit = null; this.paused = false; this.stageT = 0; this.keep(); this.emit('new'); return 'ok'; }
+    if (id == 'sopen') return this.toggle(); if (id == 'snew') { this.st = { ...fresh(), def: S.def, fin: S.def[1].slice(), name: S.def[0] }; this.test = { i: -1, t: 0 }; this.job = null; this.carry = this.reach = this.refit = null; this.paused = false; this.stageT = 0; this.keep(); this.emit('new'); return 'ok'; }
     if (!id.startsWith('su:')) return; const k = id.slice(3, -1);
     if (k == 'sw') { if (S.sw == n && this.test.i < 4) return 'same'; S.sw = n; this.test = { i: 0, t: 0 }; this.keep(); this.emit('swatch', n); return 'ok'; }
     if (id == 'su:send') { if (S.sw < 0 || !S.tested[S.sw]) return 'none'; S.yarn = SWATCH[S.sw].id; S.woven = S.worn = false; S.loom = 0; this.paused = false; this.keep(); this.emit('yarn', S.sw); this.go('loom'); return 'ok'; }
@@ -79,14 +123,14 @@ export class Suit {
     if (id == 'su:refit') { this.refit = S.plates.map((x, i) => x || this.refit?.[i] || 0); S.plates = PLATES.map(() => 0); S.worn = false; this.fitT = 0; this.keep(); this.emit('refit'); return 'ok'; }
     if (id == 'su:next') return this.go('paint');
     if (k == 'pa') { this.target = n; this.emit('target', n); return 'ok'; }
-    if (k == 'pf') { const to = (this.job ? this.job.to : S.fin).slice(); to[this.target || 0] = n; this.spray(to); this.emit('spray', { target: this.target || 0, fin: n }); return 'ok'; }
+    if (k == 'pf') { const to = (this.job ? this.job.to : S.fin).slice(); if (to[this.target || 0] == n) { this.emit('already', n); return 'same'; } to[this.target || 0] = n; this.spray(to); this.emit('spray', { target: this.target || 0, fin: n }); return 'ok'; }
     if (id == 'su:pundo') { if (!S.undo.length) return 'none'; const was = S.undo[S.undo.length - 1]; this.job = null; this.job = { from: S.fin.slice(), to: was, t: 0 }; S.undo = S.undo.slice(0, -1); this.keep(); this.emit('unpaint'); return 'ok'; }
     if (id == 'su:keep') { this.emit('kept'); this.go('wear'); return 'ok'; }
     if (id == 'su:wundo') { if (S.worn) { S.worn = false; this.off = true; this.keep(); this.emit('off'); } else { this.off = false; this.wearT = 0; } return 'ok'; }
     if (id == 'su:save') { S.def = [S.name, (this.job ? this.job.to : S.fin).slice()]; this.keep(); this.emit('saved', S.name); return 'ok'; } }
   armFor(k) { const x = PLATES[k][2]?.[0] ?? (PLATES[k][0] == 'lfa' ? 1 : -1); return k == 0 ? 3 : k == 1 ? 0 : k == 6 ? 1 : x > 0 ? 0 : 1; }
   slotFor(piece) { const L = PLATES.map((P, k) => k).filter(k => PLATES[k][3] == piece); return L.find(k => this.st.plates[k] != piece) ?? -1; }
-  step(dt, head) { this.t += dt; this.stageT += dt; if (this.t == dt) this.emit('enter', this.stage); const S = this.st, W = this.W, e = k => 1 - Math.exp(-dt * k), st = this.stage; if (this.poke) this.poke.t += dt; this.sync();
+  step(dt, head) { this.t += dt; this.stageT += dt; if (this.t == dt) this.emit('enter', this.stage); const S = this.st, W = this.W, e = k => 1 - Math.exp(-dt * k), st = this.stage; if (head) this.eye = head; this.sync();
     if (head) { const h = cl(head[1] + .11, 1.45, 2.05); this.H = this.H ? Math.max(this.H - dt * .002, h) : h; }
     // what the room shows: the glass chamber for fabric, the body form for everything else
     this.show.cham += ((st == 'fabric' ? 1 : 0) - this.show.cham) * e(5); this.show.form += ((st == 'fabric' ? 0 : 1) - this.show.form) * e(4); for (const n in this.show) if (Math.abs(this.show[n] - Math.round(this.show[n])) < .004) this.show[n] = Math.round(this.show[n]); // settle at exactly 0 or 1, or the parts keep a forming sparkle
@@ -102,21 +146,24 @@ export class Suit {
     // suit swap: the suit goes on the form, which always stands still
     if (st == 'wear' && this.allOn && !S.worn && !this.off) { this.wearT += dt; if (this.wearT > 2.4) { S.worn = true; this.keep(); this.emit('worn', S.name); } }
     // handing a printed part to an arm: hold it out near the form and the nearest arm comes to take it
-    const held = this.trayOn && !this.carry && this.items.find(b => b.by.length), c = this.rat([0, 0, 0]);
+    const held = this.trayOn && !this.carry && this.tray.find(b => b.by.length), c = this.rat([0, 0, 0]);
     if (held) { const d = sub(held.p, c), r = Math.hypot(d[0], d[2]), y = d[1], k = this.slotFor(held.piece), off = len(sub(held.p, this.traySpot(held.i))) > .06, ok = r < .24 && off && y > .05 && y < this.ring.y + .06 && k >= 0; if (ok) { if (!this.reach || this.reach.b != held) { const arm = this.arms.map((a, i) => [i, len(sub(a.tip || c, held.p))]).sort((a, b) => a[1] - b[1])[0][0]; this.reach = { b: held, arm, t: 0 }; this.emit('reach', held); } } else if (this.reach) this.reach = null; if (!ok && k < 0 && r < .24 && off && !this.full) { this.full = 1; this.emit('full', held); } } else { this.reach = null; this.full = 0; }
     if (this.reach) { const R = this.reach, a = this.arms[R.arm]; if (a.tip && len(sub(a.tip, R.b.p)) < .03) R.t += dt; if (R.t > .3) { const b = R.b, k = this.slotFor(b.piece); for (const h of [...b.by]) W.drop(h, true); const Q = this.queue.suit, i = Q.indexOf(b.src); if (i >= 0) Q.splice(i, 1); S.plates[k] = 0; this.carry = { b, piece: b.piece, k, arm: R.arm, t: 0, p0: b.p, q0: b.q, s0: this.size(b) }; this.reach = null; this.full = 0; this.sync(); this.keep(); this.emit('took', { name: b.name, slot: PLATES[k][1], k }); } }
     if (this.carry) { const C = this.carry; C.t += dt / 1.4; if (C.t >= 1) { S.plates[C.k] = C.piece; this.carry = null; this.keep(); this.emit('placed', [C.k]); if (this.allOn && st == 'fit') this.emit('fitted'); } }
     for (const b of this.tray) if (!b.by.length && (!this.carry || this.carry.b != b)) { const s = this.traySpot(b.i); b.p = add(b.p, mul(sub(add(s, [0, .004 * Math.sin(this.t * 1.3 + b.i), 0]), b.p), e(6))); b.q = this.base.q; }
-    this.aimArms(dt); }
+    this.hands(dt); this.aimArms(dt); }
   // where each arm's tip wants to be right now
   aimArms(dt) { const S = this.st, st = this.stage, t = this.t, e = 1 - Math.exp(-dt * 7), R = this.ring, Bq = this.base.q, inward = a => qrot(Bq, norm([-Math.cos(a), -.25, -Math.sin(a)]));
-    const C = this.corners(), fitArm = k => this.armFor(k);
+    this.tender = this.near > 0 || this.ex > .05 || !this.on ? -1 : Math.floor(this.t / 9) % 2; const C = this.corners(), fitArm = k => this.armFor(k);
     this.arms.forEach((A, i) => { let p, ap = qrot(Bq, [0, -1, 0]); const a = A.a;
       if (st == 'fabric') { const top = i >= 2, cn = C[[3, 2, 1, 0][i]]; p = cn; ap = qrot(Bq, norm(top ? [Math.cos(a) * .5, -1, 0] : [Math.cos(a) * .4, 1, .3])); }
+      else if (st == 'loom' && S.yarn && !S.woven && this.paused) p = this.rat([Math.cos(a) * .15, R.y - .15, Math.sin(a) * .15]);
       else if (st == 'loom' && S.yarn && !S.woven) { const u = cl((S.loom - .15) / .8), y = S.loom < .15 ? .9 : .86 - .82 * u, w = a + t * 1.1, r = .088; p = this.rat([Math.cos(w) * r, y * FH, Math.sin(w) * r]); ap = inward(w); }
       else if (this.job && st != 'fabric') { const y = .98 - .96 * cl(this.job.t), w = a + Math.sin(t * .9 + i) * .35, r = .13; p = this.rat([Math.cos(w) * r, y * FH + .02, Math.sin(w) * r]); ap = inward(w); }
       else if (st == 'wear') p = this.rat([Math.cos(a) * .22, R.y - .07, Math.sin(a) * .22]);
       else p = this.rat([Math.cos(a) * .19, R.y - .17 + .006 * Math.sin(t * .8 + i), Math.sin(a) * .19]);
+      // nothing to do: one arm keeps going over the plates, and backs off when you reach in
+      if (i == this.tender && st != 'fabric' && !this.busy) { const k = i ? 5 : 2 + 2 * (Math.floor(t / 4.5) % 2), c = this.slotAt(k), o = norm(add(mul(sub(c, this.at([0, .55, 0])), .4), qrot(Bq, [Math.sign(Math.cos(a)) * .05, .02, .07]))); if (S.plates[k]) { p = add(c, add(mul(o, .02), qrot(Bq, [.008 * Math.sin(t * 1.7), .008 * Math.sin(t * 1.1), 0]))); ap = mul(o, -1); } }
       if (this.fitting) for (const k of this.fitting.slots) if (fitArm(k) == i) { const u = this.fitting.u, from = this.rat([Math.sign(PLATES[k][2]?.[0] || (k == 4 ? 1 : k == 5 ? -1 : 0)) * .17, .42, .08]), to = this.slotAt(k), m = cl((u - .3) / .55), f = m * m * (3 - 2 * m); p = add(add(from, mul(sub(to, from), f)), [0, Math.sin(f * Math.PI) * .03, 0]); ap = norm(sub(to, from)); }
       if (this.reach && this.reach.arm == i) { p = this.reach.b.p; ap = norm(sub(p, add(this.rat([Math.cos(a) * R.r, R.y, Math.sin(a) * R.r]), [0, .05, 0]))); }
       if (this.carry && this.carry.arm == i) { const C = this.carry, u = C.t, f = u * u * (3 - 2 * u), to = this.slotAt(C.k); p = add(add(C.p0, mul(sub(to, C.p0), f)), [0, Math.sin(f * Math.PI) * .05, 0]); ap = norm(sub(to, C.p0)); A.tip = p; }
