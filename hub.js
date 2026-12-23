@@ -1,5 +1,5 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=59';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=60';
 export const BOARD_H = .42; // board height in meters
 export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker'], ['fab', 'Fabricator']];
 export class Hub {
@@ -21,7 +21,7 @@ export class Hub {
     const F = W.fab, j = F?.job, nm = j && j.name.toLowerCase(), more = Q.fab.length ? Q.fab.length + ' more waiting after it.' : 'Nothing else in the queue.';
     if (j && F.state == 'ready') L.unshift(['The ' + nm + ' is ready to grab', 'It finished printing. Pick it up in the Fabricator.', 'fab']);
     else if (j) L.push(['The ' + nm + ' is ' + (F.state == 'paused' ? 'paused at ' : 'printing, ') + Math.round(j.prog * 100) + '%', more, 'fab']);
-    else if (Q.fab.length) L.push([Q.fab.length + (Q.fab.length > 1 ? ' jobs are' : ' job is') + ' waiting to print', 'Next up: ' + Q.fab[0].name + '. Pinch Go, then Start.', 'fab']);
+    else if (Q.fab.length) L.push([Q.fab.length + (Q.fab.length > 1 ? ' jobs are' : ' job is') + ' waiting to print', 'Next up: ' + Q.fab[0].name + '. It starts by itself.', 'fab']);
     if (n) { const o = this.notes.reduce((a, b) => (a.id < b.id ? a : b)); L.push([n + (n > 1 ? ' sticky notes are' : ' sticky note is') + ' still open', o.text ? 'Oldest: “' + o.text.slice(0, 40) + (o.text.length > 40 ? '…' : '') + '”' : 'The oldest one is handwritten.', null]); }
     if (Q.suit.length && L.length < 4) L.push([Q.suit.length + (Q.suit.length > 1 ? ' parts are' : ' part is') + ' waiting for the suit maker', Q.suit.length > 1 ? 'Hand them to an arm in the Suit maker.' : 'Hand it to an arm in the Suit maker.', 'suit']);
     return L.slice(0, 4); }
