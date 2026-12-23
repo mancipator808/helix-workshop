@@ -1,7 +1,7 @@
 // The Fabricator: pieces sent from Manufacturing print here, layer by layer, under three arms on a halo ring.
 // The print is simulated. The headset can't talk to the real printer, so times and layers are estimates from the piece's size.
-import { add, sub, dot, len, mul, mix, qmul, qmix, qaxis, qrot, qinv } from './math.js?v=52';
-import { SPOT } from './mfg.js?v=52';
+import { add, sub, dot, len, mul, mix, qmul, qmix, qaxis, qrot, qinv } from './math.js?v=53';
+import { SPOT } from './mfg.js?v=53';
 const ROW = 5; // finished parts shown beside the bed at once, newest first
 const LAYER = .2; // mm per layer, shown on the job panel
 export class Fab {
@@ -10,9 +10,9 @@ export class Fab {
   keep() { this.sync(); if (this.job) this.job.saved = Date.now(); try { localStorage.fabjob = JSON.stringify(this.job); localStorage.fabshelf = JSON.stringify(this.shelf); localStorage.fabfast = this.fast ? '1' : '0'; } catch {} }
   feed(queue) { this.queue = queue; }
   // where things sit: the bed floats above the projector, the chamber rises over it
-  // the scrap bin, low on the left of the dock: drop a finished part in and it dissolves
-  get bin() { const W = this.W, p = add(W.dock.p, qrot(W.dock.q, [-.36, .02, .03])); return { p, q: W.dock.q, top: add(p, [0, .11, 0]) }; }
-  overBin(p) { if (this.far) return false; const d = sub(p, this.bin.top); return Math.hypot(d[0], d[2]) < .1 && d[1] > -.09 && d[1] < .22; }
+  // the scrap bin, low on the left of the dock: drop a finished part in and it dissolves. Manufacturing has it too, further left past the other pieces, on the opposite side from the Fabricator
+  get bin() { const W = this.W, p = add(W.dock.p, qrot(W.dock.q, this.far ? SPOT.bin : [-.36, .02, .03])); return { p, q: W.dock.q, top: add(p, [0, .11, 0]) }; }
+  overBin(p) { const d = sub(p, this.bin.top); return Math.hypot(d[0], d[2]) < .1 && d[1] > -.09 && d[1] < .22; }
   scrap(b) { const e = this.entry(b); if (!e) return; this.gone = { piece: e.piece, name: e.name, p: b.p, q: b.q, t: 0 }; this.lose(e); this.emit('scrap', e); }
   get bed() { const W = this.W; return { p: add(W.dock.p, qrot(W.dock.q, [0, .14, -.06])), q: W.dock.q }; }
   // Manufacturing has the Fabricator too, off to your right: the same prints stand there and can be picked up there
@@ -63,7 +63,7 @@ export class Fab {
   grabbed(b) { b.free = b.snap = false; b.grow = 1; if (this.job && this.entry(b) == this.job) this.stow(); this.emit('grab', b); }
   // let go: into the bin, back on the bed if it's empty, back in the row if you were still beside it, or it stays where you put it
   drop(b) { this.rest(b); const e = this.entry(b); if (!e) return true; if (this.overBin(b.p)) { this.scrap(b); return true; } const c = this.spot(b, -1).p; b.free = len(sub(b.p, c)) > (this.far ? .2 : .12); if (!b.free && !this.job) { this.shelf = this.shelf.filter(x => x != e); this.job = e; } this.keep(); if (b.free) this.emit('place', b); return true; }
-  step(dt) { this.t += dt; this.auto(dt); const j = this.job; this.binHot = this.items.some(o => o.by.length && this.overBin(o.p)); if (this.gone && (this.gone.t += dt) > 1.4) this.gone = null;
+  step(dt) { this.t += dt; this.auto(dt); const j = this.job; this.binHot = this.items.some(o => o.by.length && this.overBin(o.p)) || this.far && this.W.mfg.overBin; if (this.gone && (this.gone.t += dt) > 1.4) this.gone = null;
     // a fast print takes about a minute so you can watch it; real time follows the estimate, and keeps going while you're away
     if (j && j.prog < 1 && !j.paused) { const was = j.prog; j.prog = Math.min(1, j.prog + dt / (this.fast ? 60 : j.min * 60)); if (j.prog >= 1) { this.keep(); const o = this.part(j); Object.assign(o, this.spot(o, -1), { snap: false }); if (!this.far) o.q = this.bed.q; /* it lifts and turns from where it was printed */ this.emit('done', j); } else if (Math.floor(was * 20) != Math.floor(j.prog * 20)) this.keep(); }
     let i = 0; const k = 1 - Math.exp(-dt * 7); for (const o of this.items) { if (o.by.length) continue; this.rest(o); if (o.free) continue; const bed = this.job && this.bodies.get(this.job) == o, w = this.spot(o, bed ? -1 : i++); o.grow = 0; if (o.snap) { Object.assign(o, w); o.snap = false; } else { o.p = mix(o.p, w.p, k); o.q = qmix(o.q, w.q, k); o.s += (w.s - o.s) * k; } } }
