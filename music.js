@@ -1,5 +1,5 @@
 // The disc player's music. A disc plays the songs you added to it from this device's storage (songs.js). With none, it plays a short loop made live from code.
-import { audio } from './sound.js?v=58'; import { blobOf } from './songs.js?v=58';
+import { audio } from './sound.js?v=59'; import { blobOf } from './songs.js?v=59';
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 // chords are MIDI notes, one bar each; patterns are 16 steps
 const SETS = {

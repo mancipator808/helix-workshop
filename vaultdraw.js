@@ -1,8 +1,8 @@
 // Draws the way into the Suit maker: a solid vault door over the dock and the glass hand scanner beside it. Coral is locked, mint is let in, amber is what's inside.
 // vault.js decides what happens and when. The metal and the holograms are the Suit maker's own (suitkit.js), so its shaders and shapes are ready by the time the door opens.
-import { cl, add, sub, mul, mix, qmul, qaxis, qrot, mat } from './math.js?v=58';
-import { Mesh } from './shapes.js?v=58'; import { ICE, WHITE, ease2, fabTex } from './draw.js?v=58';
-import { ID, kit, pack, lathe, metal, holo } from './suitkit.js?v=58'; import { SCAN, GO, FADE, PANEL } from './vault.js?v=58'; import { FH } from './suit.js?v=58';
+import { cl, add, sub, mul, mix, qmul, qaxis, qrot, mat } from './math.js?v=59';
+import { Mesh } from './shapes.js?v=59'; import { ICE, WHITE, ease2, fabTex } from './draw.js?v=59';
+import { ID, kit, pack, lathe, metal, holo } from './suitkit.js?v=59'; import { SCAN, GO, FADE, PANEL } from './vault.js?v=59'; import { FH } from './suit.js?v=59';
 const TAU = Math.PI * 2, R = .27, CORAL = [1, .42, .35], MINT = [.44, .94, .63], AMBER = [1, .63, .25], FLAT = qaxis([1, 0, 0], -Math.PI / 2), FRONT = qaxis([1, 0, 0], Math.PI / 2);
 const css = c => `rgb(${c.map(x => Math.round(x * 255))})`, lit = (c, k) => ({ glow: 1, a: 0, col: [0, 0, 0], rim: mul(c, k), gloss: 0 }), smooth = u => { u = cl(u); return u * u * (3 - 2 * u); };
 // ---------- the door, one unit in radius, facing along y. Each piece that moves on its own is one mesh ----------
@@ -38,7 +38,7 @@ export function vaultRoom(D, W) { const V = W.vault, gl = D.gl; if (!V.pad.at ||
     metal(D, B.door, mat(dp, dq, R), o); metal(D, B.bolts, mat(dp, dq, [R * slide, R, R * slide]), o); metal(D, B.wheel, mat(dp, qmul(dq, qaxis([0, 1, 0], spin)), R), o); }
   gl.depthMask(false); if (seen > 0) { D.glow(add(c, qrot(q, [0, 0, -.06])), q, R * 1.45, col, .22 * seen * pulse); const lab = open ? 0 : cl((V.t - .4) / .4) * (1 - amber * .65); D.card(words(D, 'top', 'TOP SECRET VAULT', css(amber ? AMBER : ok ? MINT : [1, .6, .53]), 46, 10, 1100), add(T, [0, R + .035, 0]), q, .03, lab, 1); }
   // the suits inside, as light. The middle one walks out to the dock, where the room takes over from it
-  const m = kit().little; [[0, .34, 0], [-.125, .24, -.1], [.125, .24, -.1]].forEach(([x, h, z], i) => { const from = add(c, qrot(q, [x, -.18, -.17 + z])), up = open ? cl(V.out / .95) : 0, a = open ? 1 - cl((V.out - (i ? 0 : .55)) / (i ? .35 : .6)) : cl((g - GO.suits - i * .14) / .45) * (ok ? 1 : 0); if (a <= 0) return; const e = i ? 0 : smooth(up), p = mix(from, W.suit.base.p, e), cc = mix(AMBER, ICE, e), s = h + (FH - h) * e; holo(D, m, mat(p, q, s), 1.5 * a, cc); D.surf(D.rings.thin, mat(p, qmul(q, FLAT), .16 * s * 1.6), lit(cc, .8 * a)); });
+  const m = kit().outline; [[0, .34, 0], [-.125, .24, -.1], [.125, .24, -.1]].forEach(([x, h, z], i) => { const from = add(c, qrot(q, [x, -.18, -.17 + z])), up = open ? cl(V.out / .95) : 0, a = open ? 1 - cl((V.out - (i ? 0 : .55)) / (i ? .35 : .6)) : cl((g - GO.suits - i * .14) / .45) * (ok ? 1 : 0); if (a <= 0) return; const e = i ? 0 : smooth(up), p = mix(from, W.suit.base.p, e), cc = mix(AMBER, ICE, e), s = h + (FH - h) * e; holo(D, m, mat(p, q, s), 1.5 * a, cc); D.surf(D.rings.thin, mat(p, qmul(q, FLAT), .16 * s * 1.6), lit(cc, .8 * a)); });
   if (!open) scanner(D, V, W, ok ? 1 - cl((g - .75) / .4) : ease2((V.t - .2) / .5)); gl.depthMask(true);
   if (!open) warm(D); }
 // while the door is shut, hand the room's shapes to the graphics chip one per frame, so nothing stalls when it opens
