@@ -34,7 +34,7 @@ export class Vault {
     const near = hands.map(h => h.ok && (h.palm || h.tip) ? this.local(h.palm || h.tip) : null), far = near.map(l => l ? len(sub(l, [0, PANEL.y, 0])) : 9); this.close = far.some((d, i) => d < .2 && hands[i].palm);
     if (this.hand < 0) { const i = far[0] < far[1] ? 0 : 1; if (far[i] < .5 && far[i] < far[1 - i] - .06) this.side = i; } // the outline turns to match the hand you bring
     const nz = qrot(this.pad.at.q, [0, 0, 1]), flat = (i, z) => { const l = near[i], h = hands[i]; return !!l && Math.abs(l[0]) < .07 * z && Math.abs(l[1] - PANEL.y) < .075 * z && l[2] > -.08 * z && l[2] < .06 * z && (!h.palm || h.open && dot(h.n, nz) < -.35 / z); };
-    if (this.hand < 0) { const i = [0, 1].findIndex(i => flat(i, 1)); this.rest = i < 0 ? 0 : (this.rest || 0) + dt; if (i >= 0 && this.rest > .15) { this.hand = this.side = i; this.auto = false; this.off = 0; if (this.k < .15) this.emit('scan'); } }
+    if (this.hand < 0) { const i = [0, 1].findIndex(i => flat(i, 1)); this.rest = Math.max(0, (this.rest || 0) + (i < 0 ? -dt : dt)); if (i >= 0 && this.rest > .15) { this.hand = this.side = i; this.auto = false; this.off = 0; if (this.k < .15) this.emit('scan'); } }
     else if (flat(this.hand, 1.35)) this.off = 0; else if ((this.off += dt) > .3) { this.hand = -1; this.rest = 0; this.emit('lost'); }
     if (this.auto && !this.k) this.emit('scan'); const on = this.auto || this.hand >= 0; this.k = cl(this.k + dt / (on ? SCAN : -.8)); this.idle = on ? 0 : (this.idle || 0) + dt; if (this.idle > 11) { this.idle = -25; this.emit('hint'); }
   }
