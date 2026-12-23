@@ -43,6 +43,14 @@ This room is the model for where the others can go. It has no panels.
 - Something is always quietly working: gears, irises, HELIX's arm. Slow and small, never in the way.
 - HELIX's line floats under the piece without a box.
 
+## Hub: small models of the real thing
+
+- Each room is a solid model in the same metal as Manufacturing, on its own small dish. It shows the room's real state: the piece on the bench, the mixes, the print so far, the plates on the suit.
+- Under each one is its name, a hairline and what's going on in there. Amber means something is waiting or running, mint means ready.
+- Reach for a room and its model lifts, turns and brightens while the others step back.
+- The boards are dark glass that fades out at the edges, with a hairline under each heading. No frames.
+- Keep everything where it is. People know this room by heart.
+
 ## Motion
 
 | Moment | Timing | Feel |
@@ -61,7 +69,7 @@ This room is the model for where the others can go. It has no panels.
 ## HELIX
 
 - HELIX speaks in short, plain sentences.
-- Outside Manufacturing, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
+- Outside Manufacturing and the hub, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
 - While listening, the strand tightens and a thin ring pulses at its base. Every heard command gets a visible acknowledgement within 300 ms.
 
 ## Honesty

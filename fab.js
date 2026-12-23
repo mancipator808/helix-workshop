@@ -1,7 +1,7 @@
 // The Fabricator: pieces sent from Manufacturing print here, layer by layer, under three arms on a halo ring.
 // The print is simulated. The headset can't talk to the real printer, so times and layers are estimates from the piece's size.
-import { add, sub, dot, len, mul, mix, qmul, qmix, qaxis, qrot, qinv } from './math.js?v=53';
-import { SPOT } from './mfg.js?v=53';
+import { add, sub, dot, len, mul, mix, qmul, qmix, qaxis, qrot, qinv } from './math.js?v=54';
+import { SPOT } from './mfg.js?v=54';
 const ROW = 5; // finished parts shown beside the bed at once, newest first
 const LAYER = .2; // mm per layer, shown on the job panel
 export class Fab {
