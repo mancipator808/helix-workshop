@@ -1,5 +1,5 @@
 // Blueprints: a sheet unrolls on the desk, glass pen drawings made on it become part of it, and it rolls up into a rack.
-import { cl, add, sub, mul, qaxis, qmul, qrot, qinv } from './math.js?v=57';
+import { cl, add, sub, mul, qaxis, qmul, qrot, qinv } from './math.js?v=58';
 export const BW = .42, BH = .28;
 export class Prints {
   constructor(emit) { this.emit = emit; this.k = 0; this.open = -1; this.f = null; this.pin = [false, false]; this.off = false; try { this.rack = JSON.parse(localStorage.blueprints || '[]'); } catch { this.rack = []; } }

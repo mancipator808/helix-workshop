@@ -63,7 +63,8 @@ Test a fabric, weave it, fit the plates, paint them, and wear it. Choices hang o
 
 | Do this | What happens |
 |---|---|
-| Pinch a fabric, weave, colour or suit on your left | It's used. In the paint booth you can also carry a colour onto the plates, the trim or the fabric |
+| Pinch the suits on your left and move your hand up or down | They go by as holograms, growing in the middle and shrinking at the ends. A quick pinch puts one on |
+| Pinch a fabric, weave or colour on your left | It's used. In the paint booth you can also carry a colour onto the plates, the trim or the fabric |
 | Pinch the suit and move your hand sideways | It turns |
 | Pinch the air with both hands and pull them apart | The suit opens, down to the frame inside. In the fabric test, the cloth stretches |
 | Touch a plate | Its name, and whether you printed it |

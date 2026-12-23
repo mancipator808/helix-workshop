@@ -49,7 +49,7 @@ The web lab follows the same rules. It adds one: a single amber control sits on 
 
 The same idea, for a room with steps and choices in it. Any new room with choices should follow this.
 
-- **What you can pick hangs on your left**, as the thing itself: squares of cloth, beads of paint, little suits. Pinch one, or carry it onto the form.
+- **What you can pick hangs on your left**, as the thing itself: squares of cloth, beads of paint. Pinch one, or carry it onto the form. Whole suits are the exception: they are holograms you slide through, big in the middle and small at the ends, so only the suit on the form is drawn in full.
 - **Facts and the next step sit on your right.** The mint button is the way on and is always there. Other buttons show when you reach in.
 - **Where you are is marked along the front of the dish**: white for here, mint for done, dim for not yet.
 - The form is 40 cm tall, solid, with a working frame inside. It only moves when you turn it.
