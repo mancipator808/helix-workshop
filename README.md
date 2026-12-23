@@ -70,6 +70,8 @@ Test a fabric, weave it, fit the plates, paint them, and wear it. Choices hang o
 | Touch a plate | Its name, and whether you printed it |
 | Hold a printed part out to an arm | The arm takes it and fits it |
 
+The first time you go in after the workshop starts, a vault door stands in the way. Lay either hand flat on the scanner beside it, point at it and pinch, or say "HELIX, open the vault". Once it's open you walk straight in until the next start. It's for show: any hand opens it, and nothing about your hand is kept. `vault.js` is how it behaves, and `vaultdraw.js` draws it.
+
 `suit.js` is how the room behaves, `suitkit.js` builds the solid things and their materials, and `suitdraw.js` draws it.
 
 ## Fabricator
