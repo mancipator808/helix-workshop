@@ -1,6 +1,6 @@
 // The Suit maker: fabric is tested in a glass chamber, the loom weaves an undersuit onto a body form, four arms fit the plates and paint them, then the suit goes on you.
 // It is all a preview. Test numbers are placeholders, and the Quest only tracks your head and hands, so the form is sized from your head height.
-import { cl, add, sub, mul, len, norm, qinv, qrot, qmul, qaxis } from './math.js?v=47';
+import { cl, add, sub, mul, len, norm, qinv, qrot, qmul, qaxis } from './math.js?v=48';
 export const STAGES = [['fabric', 'Fabric test'], ['loom', 'Loom'], ['fit', 'Plate fitting'], ['paint', 'Paint booth'], ['wear', 'Suit swap']];
 // three swatches and what the chamber "measures": stretch %, heat °C, rain shed %, thousands of rubs. Placeholders until a real swatch is tested
 export const SWATCH = [{ id: 'graphite', name: 'Graphite knit', sub: 'NYLON / ELASTANE', col: [.15, .17, .2], hex: '#2c333c', r: [38, 180, 92, 20] },

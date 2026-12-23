@@ -1,9 +1,9 @@
 // Draws the Suit maker: the body form under its ring of flexible arms, the fabric test chamber, the plates and paint, and the two panels.
 // Nothing in here changes the room; suit.js decides what happens and where the arms are.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, qmix, mat, mmul } from './math.js?v=47';
-import { Mesh } from './shapes.js?v=47'; import { TILT } from './pieces.js?v=47';
-import { ICE, WHITE, BLUE, pad, flexArm, latheMesh, fabTex, ease2, roomTitleTex, panelBg } from './draw.js?v=47';
-import { STAGES, SWATCH, TESTS, WEAVES, FINISH, SUITS, PLATES, PIECE_NAME, FH, PW, PH, PHM } from './suit.js?v=47';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, qmix, mat, mmul } from './math.js?v=48';
+import { Mesh } from './shapes.js?v=48'; import { TILT } from './pieces.js?v=48';
+import { ICE, WHITE, BLUE, pad, flexArm, latheMesh, fabTex, ease2, roomTitleTex, panelBg } from './draw.js?v=48';
+import { STAGES, SWATCH, TESTS, WEAVES, FINISH, SUITS, PLATES, PIECE_NAME, FH, PW, PH, PHM } from './suit.js?v=48';
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), AMBER = [1, .63, .25], MINT = [.45, 1, .62];
 const fin = i => rgb(FINISH[i][1]), fabCol = (U, f) => f >= 0 ? fin(f) : (SWATCH.find(s => s.id == U.st.yarn) || SWATCH[0]).col, ROWS = 260; // weave rows per meter
 // ---------- the form's shape, in units of its height: feet at 0, top of the head at 1, facing you (+z) ----------

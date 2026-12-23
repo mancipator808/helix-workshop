@@ -1,7 +1,7 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=47';
-import { Mesh, circle, ticks } from './shapes.js?v=47'; import { BOARD_H } from './hub.js?v=47'; import { BK, JR, STAGE } from './lab.js?v=47'; import { buildGear } from './gear.js?v=47'; import { HALF, HW, HD, KP, KS } from './kb.js?v=47'; import { PIECES } from './world.js?v=47'; import { KINDS } from './notes.js?v=47'; import { BW, BH } from './bp.js?v=47'; import { mfgBench, mfgCaption, mfgRoom } from './mfgdraw.js?v=47'; import { suitRoom } from './suitdraw.js?v=47'; import { webLab } from './labdraw.js?v=47'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=47';
-import { discPlayer } from './discview.js?v=47'; import { CUE, openAt, primed, shown, roomScan, wakeShow } from './wake.js?v=47';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=48';
+import { Mesh, circle, ticks } from './shapes.js?v=48'; import { BOARD_H } from './hub.js?v=48'; import { BK, JR, STAGE } from './lab.js?v=48'; import { buildGear } from './gear.js?v=48'; import { HALF, HW, HD, KP, KS } from './kb.js?v=48'; import { PIECES } from './world.js?v=48'; import { KINDS } from './notes.js?v=48'; import { BW, BH } from './bp.js?v=48'; import { mfgBench, mfgCaption, mfgRoom } from './mfgdraw.js?v=48'; import { suitRoom } from './suitdraw.js?v=48'; import { webLab } from './labdraw.js?v=48'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=48';
+import { discPlayer, palmPlayer } from './discview.js?v=48'; import { CUE, openAt, primed, shown, roomScan, wakeShow } from './wake.js?v=48';
 export const BLUE = [.2, .58, 1]; const NOWV = [0, 0, 0, 0];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], HOT = [1, .63, .25], WHITE = [.95, .99, 1];
 export class Draw {
@@ -113,7 +113,7 @@ export function scene(D, W, S) { // S: boot progress, caption, hands, talk, tigh
   if ((S.listen != null && S.power < .6) || S.boot < 10) { wakeShow(D, W, S); wakeFx(D, W, S); }
   if (W.mod == 'shoot' && S.power > .05) webs(D, W, S);
   if (W.cur && S.power > .5) { const [a, b] = W.hands; gl.depthMask(false); for (let i = 0; i <= 24; i++) { const p = mix(a.p, b.p, i / 24), e = i % 24 == 0; D.glow(p, D.facing(p), e ? .035 : .006 + .006 * W.cur.k, W.cur.k > .4 ? WHITE : ICE, e ? 1 : .8); } gl.depthMask(true); }
-  gl.depthMask(false); if (W.menuA > .03 && W.anchor && S.power > .5) { const m = W.anchor; D.glow(add(m.p, qrot(m.q, [0, 0, -.01])), m.q, .2, ICE, .16 * W.menuA); for (const b of W.tilesNow) tile(D, W, S, b, W.menuA); }
+  gl.depthMask(false); if (W.menuA > .03 && W.anchor && S.power > .5 && W.palm == 'music') palmPlayer(D, W); else if (W.menuA > .03 && W.anchor && S.power > .5) { const m = W.anchor; D.glow(add(m.p, qrot(m.q, [0, 0, -.01])), m.q, .2, ICE, .16 * W.menuA); for (const b of W.tilesNow) tile(D, W, S, b, W.menuA); }
   if (S.practice && S.power > .5) board(D, W, S); gl.depthMask(true);
   if (S.kb && S.kb.k > .02 && S.power > .5) keyboard(D, S.kb);
   if (S.kb && S.kb.charge > .02 && S.kb.at && S.power > .5) kbCharge(D, S.kb);

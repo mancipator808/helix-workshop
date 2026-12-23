@@ -2,7 +2,7 @@
 let ac = null, sound = false, B0 = null, where = () => 0; const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 function bus(){if(B0&&B0.c==ac)return B0;const m=ac.createGain(),k=ac.createDynamicsCompressor(),v=ac.createConvolver(),w=ac.createGain(),pre=ac.createDelay(.1),n=ac.sampleRate,L=n*2.6|0,ir=ac.createBuffer(2,L,n),nb=ac.createBuffer(1,n*3,n),x=nb.getChannelData(0);
   for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/L,a=.55*(1-t)+.04;lp+=a*((Math.random()*2-1)-lp);d[i]=lp*Math.pow(1-t,3.2)}}for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;
-  v.buffer=ir;pre.delayTime.value=.018;k.threshold.value=-15;k.ratio.value=9;k.attack.value=.004;k.release.value=.22;m.gain.value=1.25;w.gain.value=.9;m.connect(k);const z=ac.createGain();z.gain.value=.82;k.connect(z);z.connect(ac.destination);pre.connect(v);v.connect(w);w.connect(m);return B0={c:ac,m,w:pre,nb}}
+  v.buffer=ir;pre.delayTime.value=.018;k.threshold.value=-15;k.ratio.value=9;k.attack.value=.004;k.release.value=.22;m.gain.value=1.25;w.gain.value=.9;m.connect(k);const z=ac.createGain();z.gain.value=.82;k.connect(z);z.connect(ac.destination);pre.connect(v);v.connect(w);w.connect(m);return B0={c:ac,m,w:pre,nb,z}}
 const env=(p,t,v,a,d)=>{p.setValueAtTime(.0001,t);p.exponentialRampToValueAtTime(Math.max(.0002,v),t+a);p.exponentialRampToValueAtTime(.0001,t+a+d)};
 function out(node,o,t){const b=bus(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain(),s=ac.createGain();if(p.pan){p.pan.setValueAtTime(o.pan||0,t);if(o.pan1!=null)p.pan.linearRampToValueAtTime(cl(o.pan1,-1,1),t+(o.len||1))}s.gain.value=o.wet??.35;node.connect(p);p.connect(b.m);p.connect(s);s.connect(b.w)}
 // a pitched layer: start and end pitch, length, level
