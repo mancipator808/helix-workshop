@@ -39,11 +39,13 @@ export class Lab {
   pull(v) { const s = setIn(v), e = thick(v); if (s) { if (s.k == 'slime') return { max: .42, r: .0055, sag: .5, how: 'slime' }; if (s.k == 'rubber') return { max: .34, r: .004, sag: .04, how: 'rubber' }; return { max: cl(.05 + s.s * .16, .05, .16), r: .006, sag: .06, how: 'gel' }; } return { max: cl(.012 + .062 * Math.max(0, Math.log10(e / .001)) ** 1.1, .012, .34), r: .0036, sag: .3, how: e < .01 ? 'thin' : 'thread' }; }
   // what a hand is touching
   pick(h, see) {
-    for (const b of this.items) { if (b.kind == 'goo' || b.st || b.away || b.auto) continue; const l = qrot(qinv(b.q), sub(h.p, b.p)), rr = Math.hypot(l[0], l[2]), dy = Math.max(0, Math.abs(l[1]) - b.h / 2);
-      if (b.kind == 'beaker' && !b.by.length && b.v0.vol > 3 && rr < b.r * .72 && l[1] > -b.h / 2 && l[1] < b.h / 2 + .03 && up(b)[1] > .9) { see(this.goo[b.i], -.02); continue; } const d = Math.hypot(Math.max(0, rr - b.r), dy); if (d < .06) see(b, d + (b.by.length ? .03 : 0)); }
+    for (const b of this.items) { if (b.kind == 'goo' || b.st || b.away || b.auto && !(this.room.mode && b == this.beakers[0])) continue; const l = qrot(qinv(b.q), sub(h.p, b.p)), rr = Math.hypot(l[0], l[2]), dy = Math.max(0, Math.abs(l[1]) - b.h / 2);
+      if (b.kind == 'beaker' && !b.auto && !b.by.length && b.v0.vol > 3 && rr < b.r * .72 && l[1] > -b.h / 2 && l[1] < b.h / 2 + .03 && up(b)[1] > .9) { see(this.goo[b.i], -.02); continue; } const d = Math.hypot(Math.max(0, rr - b.r), dy); if (d < .06) see(b, d + (b.by.length ? .03 : 0)); }
   }
   aim(f) { for (const b of this.items) if (b.kind != 'goo' && !b.st && !b.away && !b.auto) f(b, b.p, b.kind == 'jar' ? .018 : .04); }
-  drop(b, speed, hard) { if (b.kind == 'goo') { this.emit('let', b); return true; } if (b.kind == 'jar') { if (speed > hard) { b.away = .7; b.rest = false; this.emit('hurl', b); } else { this.rest(b); this.emit('shelve', b); } return true; } if (speed <= hard) { this.rest(b); this.emit('seat', b); return true; } return false; }
+  drop(b, speed, hard) { if (b.kind == 'goo') { this.emit('let', b); return true; } if (b.kind == 'jar') { if (speed > hard) { b.away = .7; b.rest = false; this.emit('hurl', b); } else { this.rest(b); this.emit('shelve', b); } return true; } if (speed <= hard) { this.rest(b); this.emit('seat', b); this.room.dropped(b); return true; } return false; }
+  // taking the beaker out of the scan brings the bench back
+  grabbed(b) { if (this.room.mode && b == this.beakers[0]) { this.room.lab(false, true); b.rest = false; } }
   surface(b) { const l = b.v0.vol > 0 ? level(b.v0) : 0; return add(b.p, mul(up(b), -b.h / 2 + BK.floor + l)); }
   step(dt) {
     this.t += dt; const e = k => 1 - Math.exp(-dt * k), W = this.W; let flow = false;
@@ -56,7 +58,9 @@ export class Lab {
       if (!b.flow) b.pouring = null; }
     this.room.step(dt); for (const b of this.beakers) if (b.v0.vol > 0) react(b.v0, dt, true); this.tick = (this.tick || 0) - dt; if (this.tick <= 0) { this.tick = .2; this.info(); } if (this.wasFlow && !flow) { this.save(); this.info(); } this.wasFlow = flow;
     if (flow) { this.blip = (this.blip || 0) - dt; if (this.blip <= 0) { this.blip = .09; this.emit('pour', this.items.find(b => b.flow)); } }
-    for (const g of this.goo) { if (!g.by.length) continue; const a = this.surface(g.src), L = len(sub(g.p, a)), k = this.pull(g.src.v0); g.L = L; g.k = k; g.top = Math.max(g.top || 0, L); if (L > k.max) { const h = g.by[0]; h.hold = null; g.by = []; g.v = [0, 0, 0]; this.drops.push({ t: 0, a, p: g.p, k, b: g.src, sn: k.how == 'gel' || k.how == 'rubber' }); this.emit('snap', { ...g, cm: k.max * 100, how: k.how }); } }
+    for (const g of this.goo) { if (!g.by.length) continue; const a = this.surface(g.src), L = len(sub(g.p, a)), k = this.pull(g.src.v0); g.L = L; g.k = k; g.top = Math.max(g.top || 0, L); if (L > k.max) { const h = g.by[0]; h.hold = null; g.by = []; g.v = [0, 0, 0]; this.drops.push({ t: 0, a, p: g.p, k, b: g.src, sn: k.how == 'gel' || k.how == 'rubber' }); this.emit('snap', { ...g, cm: k.max * 100, how: k.how }); continue; }
+      // carry a strand across to the other beaker and it's tested, end to end
+      const o = this.beakers[1 - g.src.i], d = sub(g.p, o.p); if (o.rest && !o.auto && !this.room.job && Math.hypot(d[0], d[2]) < BK.r + .016 && d[1] > -BK.h / 2 && d[1] < .16) { const h = g.by[0]; h.hold = null; g.by = []; g.v = [0, 0, 0]; this.W.tap({ id: 'check', wait: 0, press: 0 }); } }
     for (const d of this.drops) d.t += dt; this.drops = this.drops.filter(d => d.t < .5);
   }
   flowing(b, dt) {

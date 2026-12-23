@@ -118,7 +118,7 @@ export function mfgBench(D, W, k) { const gl = D.gl, d = W.dock, R = D.rings, r 
   gl.depthMask(false); D.fuzzy(R.thin, mat(d.p, dq, r), BLUE, .8 + hi * .6, .008); flat(D, R.arcs, mat(add(d.p, [0, .002, 0]), qmul(dq, qaxis([0, 0, 1], -D.t * .15)), r * .73), ICE, .35);
   if (W.locked) flat(D, R.thin, mat(d.p, dq, r * 1.06), ICE, .9);
   // two thin rings rise through the piece
-  for (let i = 0; i < 2; i++) { const u = (D.t * .16 + i * .5) % 1; flat(D, R.thin, mat(add(d.p, [0, .012 + u * .32, 0]), dq, (.15 - .05 * u) * k), ICE, Math.sin(u * Math.PI) * .5 * (1 - .75 * W.mfg.f) * k); }
+  if (W.mod == 'mask') for (let i = 0; i < 2; i++) { const u = (D.t * .16 + i * .5) % 1; flat(D, R.thin, mat(add(d.p, [0, .012 + u * .32, 0]), dq, (.15 - .05 * u) * k), ICE, Math.sin(u * Math.PI) * .5 * (1 - .75 * W.mfg.f) * k); }
   gl.depthMask(true); }
 function minis(D, W, k) { const F = W.mfg, yaw = 2 * Math.atan2(W.dock.q[1], W.dock.q[3]), yw = [Math.cos(yaw), Math.sin(yaw)]; for (const b of F.minis) { const id = b.id.slice(6); if (id == W.project) continue; const z = b.k || 1, s = { mask: .32, gauntlet: .28, chest: .2 }[id] * z * k, p = add(b.at.p, [0, .012 * z * b.hot, 0]), q = qmul(b.at.q, qaxis([0, 1, 0], D.t * .3)); metal(D, whole(D, W, id), mat(p, q, s), { yw, hi: b.hot, dim: .8 + .2 * b.hot }); D.gl.depthMask(false); const c = add(p, qrot(b.at.q, [0, -.052 * z, 0])); D.card(word(D, 'mini', b.label, { css: b.hot > .3 ? C.white : C.ice }), c, D.facing(c), .018 * z, k, 1); D.gl.depthMask(true); } }
 // ---------- everything ----------
@@ -133,3 +133,4 @@ function rail(D, W, a) { const F = W.mfg, gl = D.gl, R = D.rings, V = VERSIONS[W
   V.forEach(([v], i) => { const p = F.notch(i), on = i == n; dotAt(D, p, on ? .014 : .009, on ? AMBER : ICE, a); D.card(word(D, 'v', v, { css: on ? C.white : C.steel, z: 60, track: 0 }), add(p, qrot(q0, [0, -.024 * f, .004])), q0, .022 * f, a, 1); });
   const v = V[n], c = add(mix(F.notch(0), F.notch(4), .5), qrot(q0, [0, -.052 * f, .004])); D.card(word(D, 'vt', v[2], { z: 52, wt: 500, track: 0 }), c, q0, .032 * f, a, 1); D.card(word(D, 'vd', [v[1], 'sample history'].filter(Boolean).join('  ·  '), { z: 34, css: C.amber, track: 2 }), add(c, qrot(q0, [0, -.024 * f, 0])), q0, .028 * f, a, 1);
   gl.depthMask(true); D.surf(R.ball, mat(k.p, W.dock.q, .0085 * (1 + .25 * k.hot)), { col: [.5, .8, .95], a, rim: WHITE, hot: 1, gloss: 1 }); gl.depthMask(false); flat(D, R.thin, mat(k.p, D.facing(k.p), .016 + .004 * held), held ? AMBER : WHITE, a * (.5 + .5 * Math.max(held, k.hot))); dotAt(D, k.p, .03, held ? AMBER : ICE, .4 * a); }
+export { flat, cord, dotAt, metal, holo };

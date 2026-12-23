@@ -92,3 +92,4 @@ export function buildCore() { if (core) return core; const L = [], put = (m, id,
     const fan = new Mesh(); for (let i = 0; i < 9; i++) fan.v.push(...moved(tilt(box(.075, .004, .03), .6), [.055 * Math.cos(i / 9 * TAU), 0, .055 * Math.sin(i / 9 * TAU)], null, -i / 9 * TAU).v); mover('fan', m, [m * .16, -.5, .42], [m * .4, 0, 1], [[fan, steel], [cyl(.022, .022, .03, 12), steel], [torus(.105, .011, 32), dark]], { spin: 9 * m }); }
   return core = { still: pack(L), moving: mv, eye: [1, -1].map(m => mul([m * .4, .11, .5], K)), piston: pack([[cyl(1, 1, 1, 14), dark]]), shaft: pack([[cyl(1, 1, 1, 12), steel]]) }; }
 const tilt = (m, a) => { const q = qaxis([1, 0, 0], a), o = new Mesh(), v = m.v; for (let i = 0; i < v.length; i += 6) o.v.push(...qrot(q, [v[i], v[i + 1], v[i + 2]]), ...qrot(q, [v[i + 3], v[i + 4], v[i + 5]])); return o; };
+export { gear, cyl, torus, moved };

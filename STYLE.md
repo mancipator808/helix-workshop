@@ -43,6 +43,8 @@ This room is the model for where the others can go. It has no panels.
 - Something is always quietly working: gears, irises, HELIX's arm. Slow and small, never in the way.
 - HELIX's line floats under the piece without a box.
 
+The web lab follows the same rules. It adds one: a single amber control sits on the thing that needs doing next, so there's always an obvious next step.
+
 ## Motion
 
 | Moment | Timing | Feel |
@@ -61,7 +63,7 @@ This room is the model for where the others can go. It has no panels.
 ## HELIX
 
 - HELIX speaks in short, plain sentences.
-- Outside Manufacturing, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
+- Outside Manufacturing and the web lab, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
 - While listening, the strand tightens and a thin ring pulses at its base. Every heard command gets a visible acknowledgement within 300 ms.
 
 ## Honesty

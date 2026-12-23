@@ -103,8 +103,8 @@ export class World {
     for (const b of this.stashed) if (b.st.t > 1) aim(b, b.p, .02); if (lab) lab.aim(aim); else { this.mfg.aim(aim); this.fab.aim(aim); } for (const p of parts) if (!p.st && this.mfg.vis(p) > .5 && (p.loose || this.ex > .5 && !near)) { const w = this.pose(p); aim(p, add(w.p, qrot(w.q, mul(p.d.c, w.s))), (big ? .03 : .04) * w.s, p); }
     if (this.ex < .5 && !near) aim(this.mask, this.mask.p, .1 * this.mask.s); if (big && !best) { a = .3; aim(this.mask, this.mask.p, .1 * this.mask.s); } if (!this.locked) aim(this.dock, this.dock.p, .08); return best;
   }
-  get strip() { return this.mod == 'mask' ? this.desk : !this.known || this.mod == 'lab'; } // the row of buttons under the dock goes once you know the palm menu, except the web lab's tools
-  get live() { const L = this.paused ? [] : this.strip ? this.btnsNow : this.btnsNow.filter(b => b.panel != null); /* buttons drawn on a panel or board always work */ return [...(this.cards ? this.cards.mix(L) : L), ...(this.paused ? [] : this.mfg.btns), ...(this.menu >= 0 && this.menuA > .6 ? this.tilesNow : [])]; }
+  get strip() { return this.mod == 'mask' || this.mod == 'lab' ? this.desk : !this.known; } // the row of buttons under the dock goes once you know the palm menu. Manufacturing and the web lab never show it in the headset: their controls sit on the things themselves
+  get live() { const L = this.paused ? [] : this.strip ? this.btnsNow : this.btnsNow.filter(b => b.panel != null); /* buttons drawn on a panel or board always work */ return [...(this.cards ? this.cards.mix(L) : L), ...(this.paused ? [] : this.mfg.btns), ...(this.paused ? [] : this.lab.room.btns), ...(this.menu >= 0 && this.menuA > .6 ? this.tilesNow : [])]; }
   grab(h, k) {
     if (k.btn) { this.tap(k.o); return; } let b = k.o; const o2 = this.hands[1 - h.id], part = x => x.d && !x.loose, whole = !k.far && !this.mask.st; h.gt = this.t; h.att = part(b);
     if (this.mfg.big && part(b) && !k.far && o2?.hold == this.mask) b = this.mask;
