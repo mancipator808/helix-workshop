@@ -1,6 +1,6 @@
 // The web shooter: wear it, swap nozzles and cartridges, and fire the mix from the web lab at real walls.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix, qfrom } from './math.js?v=56';
-import { trial, test, snap, setIn, SET } from './chem.js?v=56';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix, qfrom } from './math.js?v=57';
+import { trial, test, snap, setIn, SET } from './chem.js?v=57';
 // name, hole shape, hole in mm, length in mm, how the two fluids meet, cone; then a short note
 export const NOZ = [['Round', 'Round', 1.5, 10, 'Sleeve', 0, 'Thin, saves fluid'], ['Wide', 'Round', 2.4, 8, 'Sleeve', 1, 'Thick and sticky'], ['Ribbon', 'Ribbon', 1.2, 10, 'Sleeve', 0, 'Strongest, uses most'], ['Star', 'Star', 2, 10, 'Sleeve', 0, 'Sets fastest'], ['Triple', 'Triple', 1.1, 10, 'Sleeve', 0, 'Three strands at once'], ['Spray', 'Spray', .6, 6, 'Sleeve', 0, 'Seven fine threads'], ['Mixer', 'Round', 1.8, 14, 'Mixer', 0, 'Blends inside, can clog'], ['Spinneret', 'Spinneret', .6, 8, 'Sleeve', 0, 'Six strands twisted into a rope']].map(([name, shape, bore, len, meet, cone, note]) => ({ name, shape, bore, len, meet, cone: !!cone, note }));
 export const CART = [['Slim tube', 12, 15, 1.5, 'PETG', 'Hand', 'O-ring', '4 to 1', 'Small and light'], ['Syringe', 20, 19, 1.5, 'Syringe plastic', 'Hand', 'O-ring', '4 to 1', 'Thumb powered'], ['Spring', 20, 19, 2, 'PETG', 'Spring', 'Double O-ring', '4 to 1', 'Wound up, pushes hard'], ['Pump tank', 45, 26, 2, 'PETG', 'Pump', 'O-ring', '1 to 1', 'Big, most shots']].map(([name, vol, dia, wall, mat, drive, seal, split, note]) => ({ name, vol, dia, wall, mat, drive, seal, split, note }));

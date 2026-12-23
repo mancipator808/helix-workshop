@@ -38,6 +38,25 @@ Sizes are measured from the model. Prints, the pull test, the jaw clearance and 
 
 `bigmask.js` builds the plated mask and its mechanics, `mfg.js` is how the room behaves, and `mfgdraw.js` draws it.
 
+## Web lab
+
+No panels and no row of buttons in the headset. Numbers float beside what they measure, and one amber control waits on whatever the mix needs next.
+
+| Do this | What happens |
+|---|---|
+| Pick up a jar and tilt it over a beaker, or press **Weigh** on it | It pours. HELIX's arm weighs out the right amount for you |
+| Reach for a beaker | You see what's in it, with Stir, Spin, Warm, Thickness, Empty and Scan it around it |
+| Swirl a beaker in your hand | It mixes, slowly |
+| Drop a beaker in the centrifuge | The lid opens for it, and it spins the air out |
+| Pinch the fluid in one beaker and pull it across to the other | It tests the strand, which then hangs between the beakers |
+| Hold beaker A with both hands and pull apart | It scans the mix and splits it into layers. Take the beaker to go back |
+
+Everything also works by voice and from **This room** on the palm menu. On a computer the buttons stay along the front.
+
+Lumps, air, thickness and strand strength are estimates or simulated, and say so.
+
+`station.js` is how the room behaves, `labkit.js` builds the machines, and `labdraw.js` draws it. `lab.js` and `chem.js` hold the jars, the pouring and the chemistry.
+
 ## Suit maker
 
 Test a fabric, weave it, fit the plates, paint them, and wear it. Choices hang on your left, the next step is on your right, and the marks along the front of the dish take you to any station you've unlocked.

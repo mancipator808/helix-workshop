@@ -1,0 +1,43 @@
+// The web lab's machines as solid models: stirrers you can see into, a centrifuge with a window on its gears, jar caps, the jar rail and a test weight.
+// Sizes are in meters. Like the mask, each packed model carries its material in the length of its normals (MAT in bigmask.js), so a whole machine is one draw.
+import { add, qaxis, qrot } from './math.js?v=57'; import { Mesh } from './shapes.js?v=57'; import { MAT, gear, cyl, torus, moved } from './bigmask.js?v=57';
+import { PAD, SPIN, RAIL, EYE_Z } from './station.js?v=57'; import { JARS, JR } from './lab.js?v=57';
+const TAU = Math.PI * 2, UP = [0, 1, 0];
+// turned on a lathe, with crisp edges: each step of the profile is its own band. a0 and a1 leave a window
+function lathe(prof, n = 48, a0 = 0, a1 = TAU) { const m = new Mesh(), full = a1 - a0 > 6.28, at = ([r, y]) => [...Array(full ? n : n + 1)].map((_, i) => { const a = a0 + (a1 - a0) * i / n; return [r * Math.sin(a), y, r * Math.cos(a)]; }); for (let i = 1; i < prof.length; i++) m.grid([at(prof[i - 1]), at(prof[i])], full); return m; }
+const put = (m, p, turn = 0) => moved(m, p, null, turn), ringAt = (r, w, y, n = 48) => put(torus(r, w, n, 5), [0, y, 0]);
+const box = (w, h, d) => { const m = new Mesh(), P = [w / 2, h / 2, d / 2]; for (const [a, b, c] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) for (const s of [-1, 1]) { const q = (u, v) => { const o = [0, 0, 0]; o[a] = s * P[a]; o[b] = u * P[b]; o[c] = v * P[c]; return o; }; m.quad(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1)); } return m; };
+const pack = L => { const d = new Float32Array(L.reduce((s, [m]) => s + m.v.length, 0)); let o = 0; for (const [{ v }, id] of L) for (let i = 0; i < v.length; i += 6, o += 6) { const l = Math.hypot(v[i + 3], v[i + 4], v[i + 5]) || 1; for (let k = 0; k < 3; k++) { d[o + k] = v[i + k]; d[o + 3 + k] = v[i + 3 + k] / l * id; } } return { data: d }; };
+const round = (n, r, y, f) => [...Array(n)].map((_, i) => { const a = i / n * TAU; return f([r * Math.sin(a), y, r * Math.cos(a)], a, i); });
+const { armor, trim, line, steel, dark, copper, lit } = MAT;
+let kit = null;
+export function labKit() {
+  if (kit) return kit; const K = kit = {}, R = PAD.r, H = PAD.h;
+  // a stirrer: two dark rings on posts, copper coils round the middle, and the magnet turning between them
+  K.stir = pack([[lathe([[.001, 0], [R * .97, 0], [R, .002], [R, .006], [R * .95, .0075], [R * .5, .0075]]), armor], [lathe([[R * .84, H - .007], [R * .97, H - .007], [R, H - .005], [R, H - .0015], [R * .96, H], [R * .84, H], [R * .84, H - .007]]), armor],
+    [ringAt(R * 1.001, .0006, H - .0035), line], [ringAt(R * .84, .0005, H), line], [ringAt(R * .975, .0005, .0068), line], ...round(12, R * .92, H / 2, p => [put(cyl(.0017, .0017, H - .012, 8), p), steel]),
+    ...round(8, R * .7, 0, (p, a) => [...[0, 1, 2, 3].map(j => [put(torus(.0052, .0011, 14, 5), [p[0], .0095 + j * .0024, p[2]]), copper]), [put(cyl(.0032, .0032, .012, 10), [p[0], .0135, p[2]]), dark]]).flat()]);
+  K.magnet = pack([[put(gear(.025, .008, 22, .004, 5), [0, .0115, 0]), steel], [put(gear(.017, .006, 30, .003), [0, .0165, 0]), copper], [put(cyl(.005, .005, .013, 14), [0, .0135, 0]), dark], ...[-1, 1].map(s => [put(cyl(.0042, .0042, .005, 14), [s * .013, .0205, 0]), s > 0 ? lit : steel])]);
+  // the centrifuge. The front is open, so you see the drive underneath and the beaker going round
+  const r = SPIN.r, h = SPIN.h, d = SPIN.deck, a0 = SPIN.window, a1 = TAU - SPIN.window;
+  K.bowl = pack([[lathe([[.001, 0], [r * .94, 0], [r * .98, .003], [r * .98, .008], [r * .9, .01], [.001, .01]], 64), armor], [ringAt(r * .982, .0007, .0055, 64), line], [lathe([[r * .82, d - .003], [r * .95, d - .003], [r * .95, d], [r * .82, d], [r * .82, d - .003]], 64), trim], ...round(5, r * .45, d - .0015, (p, a) => [moved(box(.005, .003, r * .8), p, null, -a), trim]), [ringAt(r * .95, .0006, d, 64), line],
+    [lathe([[r * .94, .009], [r, .012], [r, h - .012], [r * .94, h - .012]], 56, a0, a1), armor], [lathe([[r * .9, h - .012], [r * 1.02, h - .012], [r * 1.05, h - .009], [r * 1.05, h - .002], [r * 1.01, h], [r * .92, h], [r * .9, h - .003], [r * .9, h - .012]], 64), armor], [ringAt(r * 1.052, .0008, h - .0055, 72), line], [ringAt(r * .92, .0006, h, 64), line],
+    ...[a0, a1].map(a => [put(cyl(.0032, .0032, h - .02, 10), [r * .97 * Math.sin(a), h / 2, r * .97 * Math.cos(a)]), steel]), ...[.9, 1.35, 1.8, 2.25, 2.7, 3.58, 4.03, 4.48, 4.93, 5.38].filter(a => a > a0 + .15 && a < a1 - .15).map(a => [moved(box(.005, h * .55, .0016), [r * 1.005 * Math.sin(a), h * .5, r * 1.005 * Math.cos(a)], null, -a), trim]),
+    ...round(10, r * .66, 0, p => [[put(cyl(.0042, .0042, .012, 10), [p[0], .015, p[2]]), dark], ...[0, 1, 2].map(j => [put(torus(.0062, .0013, 14, 5), [p[0], .0125 + j * .003, p[2]]), copper])]).flat()]);
+  K.sun = pack([[put(gear(.03, .012, 30, .006, 6), [0, .018, 0]), steel], [put(cyl(.007, .007, d + .012, 18), [0, (d + .012) / 2 + .006, 0]), steel]]); K.planet = pack([[put(gear(.0145, .004, 14, .0065), [0, .018, 0]), copper], [put(cyl(.003, .003, .014, 10), [0, .018, 0]), dark]]);
+  // what turns: an arm with a cradle at one end and its counterweight at the other
+  K.arm = pack([[put(box(.1, .005, .012), [-.006, d + .008, 0]), steel], [put(torus(.037, .0022, 40, 8), [.03, d + .014, 0]), trim], [put(torus(.037, .0006, 40, 4), [.03, d + .0166, 0]), line], [put(cyl(.0145, .0145, .024, 24), [-.054, d + .02, 0]), steel], [put(torus(.0147, .0008, 24, 4), [-.054, d + .026, 0]), lit], [put(cyl(.009, .012, .012, 18), [0, d + .014, 0]), armor]]);
+  K.lid = pack([[lathe([[r * .9, 0], [r * 1.02, 0], [r * 1.02, .005], [r * .96, .008], [r * .9, .006]], 64), trim], [ringAt(r * 1.021, .0006, .0025, 64), line], [put(box(.02, .008, .012), [0, .003, -r * 1.02]), steel], [put(cyl(.006, .007, .008, 18), [0, r * .42 + .002, 0]), trim], [ringAt(.0072, .0006, r * .42 + .004, 20), line]]);
+  // a jar's collar and dosing cap
+  const j = JR.r, y = JR.h; K.cap = pack([[lathe([[j * 1.03, 0], [j * 1.1, .001], [j * 1.1, .005], [j * 1.03, .006]], 28), trim], [ringAt(j * 1.105, .0005, .003, 28), line], [lathe([[j * .62, y - .006], [j * .8, y - .005], [j * .8, y + .003], [j * .68, y + .006], [j * .3, y + .006], [j * .24, y + .011], [.001, y + .011]], 24), armor], [ringAt(j * .81, .0005, y - .001, 24), line], ...round(12, j * .8, y - .001, p => [put(cyl(.0009, .0009, .007, 5), p), steel])]);
+  // the rail the jars stand on, with a clamp for each one, and the carriage that waits under the next one you need
+  const n = 48, half = (JARS.length - 1) / 2 * RAIL.step + .05, arc = (q, yy) => [...Array(n + 1)].map((_, i) => { const a = -half + 2 * half * i / n; return [q * Math.sin(a), yy, EYE_Z - q * Math.cos(a)]; }), yy = RAIL.y - JR.h / 2;
+  K.rail = pack([[new Mesh().tube(arc(RAIL.r - .013, yy - .006), .0021, false, 7), steel], [new Mesh().tube(arc(RAIL.r + .013, yy - .006), .0021, false, 7), steel], [new Mesh().tube(arc(RAIL.r - .0155, yy - .006), .0007, false, 4), line], ...JARS.flatMap((_, i) => { const a = (i - (JARS.length - 1) / 2) * RAIL.step, p = [RAIL.r * Math.sin(a), yy, EYE_Z - RAIL.r * Math.cos(a)]; return [[moved(lathe([[.001, -.004], [j * .9, -.004], [j * 1.06, -.0025], [j * 1.06, -.0005], [.001, -.0005]], 24), p), armor], [moved(box(.007, .004, .032), add(p, [0, -.006, 0]), null, a), dark]]; })]);
+  K.sled = pack([[put(box(.026, .006, .036), [0, -.012, 0]), armor], [put(box(.027, .0012, .037), [0, -.012, 0]), lit], ...[-1, 1].map(s => [put(cyl(.004, .004, .004, 12), [s * .008, -.0165, 0]), copper])]);
+  // the 20 gram weight that hangs on a finished strand, one unit tall
+  K.weight = pack([[lathe([[.001, -1], [.42, -1], [.46, -.94], [.46, -.42], [.38, -.34], [.14, -.32], [.14, -.2], [.2, -.16], [.2, -.08], [.001, -.08]], 32), steel], [ringAt(.462, .012, -.68, 32), copper], [moved(torus(.08, .024, 18, 6), [0, 0, 0], [0, 0, 1]), steel]]);
+  K.claw = pack([[torus(1, .075, 36, 8), trim], [torus(1.07, .022, 36, 4), line], [put(box(.5, .3, .34), [0, 0, -1.2]), armor], ...[-1, 1].map(s => [put(cyl(.1, .1, .36, 10), [s * .78, 0, -.72]), copper])]);
+  // tangled chains, for a look inside a polymer
+  { const m = new Mesh(); let s = 11; const q = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { let a = q() * TAU, p = [Math.sqrt(q()) * .85 * Math.sin(a), q() - .5, Math.sqrt(q()) * .85 * Math.cos(a)]; const L = [p]; for (let k = 0; k < 14; k++) { a += (q() - .5) * 2.1; p = [p[0] + Math.sin(a) * .11, Math.max(-.5, Math.min(.5, p[1] + (q() - .5) * .3)), p[2] + Math.cos(a) * .11]; const l = Math.hypot(p[0], p[2]); if (l > .93) { p = [p[0] * .93 / l, p[1], p[2] * .93 / l]; a += 1.2; } L.push(p); } m.tube(L, .016, false, 5); } K.chains = m; }
+  return K;
+}

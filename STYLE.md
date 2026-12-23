@@ -43,6 +43,8 @@ This room is the model for the others. It has no panels.
 - Something is always quietly working: gears, irises, HELIX's arm. Slow and small, never in the way.
 - HELIX's line floats under the piece without a box.
 
+The web lab follows the same rules. It adds one: a single amber control sits on the thing that needs doing next, so there's always an obvious next step.
+
 ## Suit maker: a place for everything
 
 The same idea, for a room with steps and choices in it. Any new room with choices should follow this.
@@ -89,7 +91,7 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 ## HELIX
 
 - HELIX speaks in short, plain sentences.
-- Outside Manufacturing, the Fabricator, the Suit maker and the hub, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
+- Outside Manufacturing, the Fabricator, the Suit maker, the hub and the web lab, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
 - While listening, the strand tightens and a thin ring pulses at its base. Every heard command gets a visible acknowledgement within 300 ms.
 
 ## Honesty
