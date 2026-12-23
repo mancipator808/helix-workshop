@@ -55,6 +55,12 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - The form is 40 cm tall, solid, with a working frame inside. It only moves when you turn it.
 - Numbers from the test chamber are labelled as samples.
 
+### The vault
+
+- It shows once, on the first visit after each start, and takes about five seconds from your hand landing.
+- Coral is locked, mint is let in, amber is what's inside. Only one shows at a time.
+- The middle suit walks out to the dock and the room forms around it, so there's never a cut.
+
 ## Fabricator: the machine is the interface
 
 It follows the Manufacturing rules, with the machine in place of the piece.
