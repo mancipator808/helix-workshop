@@ -56,3 +56,21 @@ Everything also works by voice and from **This room** on the palm menu. On a com
 Lumps, air, thickness and strand strength are estimates or simulated, and say so.
 
 `station.js` is how the room behaves, `labkit.js` builds the machines, and `labdraw.js` draws it. `lab.js` and `chem.js` hold the jars, the pouring and the chemistry.
+
+## Fabricator
+
+One machine over the dock, about the size of a desktop printer. Parts sent from Manufacturing print on it one after another.
+
+| Do this | What happens |
+|---|---|
+| Reach for the machine while it prints | Pause and Speed appear on its front, with the piece's size |
+| Pinch the plate or the print and slide sideways | The plate turns, so you can see round the print |
+| Look at a finished print and pinch, or close your hand | It comes to your hand, and the next one starts |
+| Hold a whole finished piece | The suit maker's ring opens at the back right. Let go in it, or throw the piece at it |
+| Let go of a print over the scrap bin, or throw it there | It's gone for good |
+
+Start print, Pause, Speed, To Suit maker and Bring back are also in the right palm menu under This room, and the voice commands work as before.
+
+The solid part is what's printed, and the hologram above it is what's still to come. Prints are simulated and the times are estimates.
+
+`fab.js` is how the room behaves, and `fabdraw.js` draws it, including the scrap bin that Manufacturing shares.
