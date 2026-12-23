@@ -7,6 +7,12 @@ Press **Turn on voice** on the page, allow the microphone, then start AR. Say "H
 
 Speech is recognised inside the browser (`ears/`), so nothing you say leaves the headset. `voice.js` holds the list of commands and what each one does, and `strip.js` holds the cards shown in each room.
 
+## Music
+
+Press **Add music** on the page, before you start AR, and pick song files for each of the five discs. `songs.js` keeps them in the browser's own storage on that device. They are never uploaded, so don't add song files to this repository, which is public. A disc with no songs plays a loop made in code.
+
+Pinch a cover to play its disc, pinch the same cover again for the next song, and pinch the deck to pause. "HELIX, next song" and "HELIX, next disc" work too. Clearing the browser's site data removes the songs.
+
 ## Manufacturing
 
 The piece floats over the hologram pad, about life size, within reach.

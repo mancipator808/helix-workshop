@@ -1,5 +1,5 @@
 // The split keyboard: two halves that fold out under your hands, and a writing strip between them.
-import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=45';
+import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=46';
 export const KP = .0195, KS = .017;
 // [label, row, column, width, kind]; columns run 0..5 across each half, row 0 is the number row
 const LAYOUT = [
