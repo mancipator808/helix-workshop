@@ -1,8 +1,8 @@
 // The web lab's machines: a dosing scale, magnetic stirrers, a centrifuge, a warmer, a probe arm and lab mode. HELIX runs them on the beakers.
 // The chemistry comes from chem.js. Lumps, trapped air and machine timings are a simple simulation, and the panels say so.
-import { cl, add, mul, mix, qid, qmul, qaxis, qrot, qmix } from './math.js?v=49';
-import { R, fresh, addTo, thick } from './chem.js?v=49';
-import { BK, JR } from './lab.js?v=49';
+import { cl, add, mul, mix, qid, qmul, qaxis, qrot, qmix } from './math.js?v=47';
+import { R, fresh, addTo, thick } from './chem.js?v=47';
+import { BK, JR } from './lab.js?v=47';
 
 // where things sit, in meters from the middle of the dock
 export const BENCH = { top: .04, w: .62, z0: -.13, z1: .105 }, PAD = { x: [-.2, -.045], z: -.035, r: .054, h: .012 }, SPIN = { x: .175, z: -.02, r: .092, h: .082 }, RAIL = { y: .27, r: .7, step: .083 };

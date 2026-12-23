@@ -1,5 +1,5 @@
 // Shapes for the wrist shooter: an original slim design. Forward is -z, up (away from your wrist) is +y. Meters.
-import { Mesh } from './shapes.js?v=49'; import { spinneretParts } from './spinneret.js?v=49';
+import { Mesh } from './shapes.js?v=47'; import { spinneretParts } from './spinneret.js?v=47';
 const turn = (m, prof, o = [0, 0, 0], n = 28, f = () => 1) => m.grid(prof.map(([r, z]) => [...Array(n)].map((_, i) => { const a = -i / n * 6.2832, k = r * f(a, z); return [o[0] + k * Math.cos(a), o[1] + k * Math.sin(a), o[2] + z]; })), true);
 const loop = (m, r, z, o = [0, 0, 0], w = .0005, n = 36) => m.tube([...Array(n)].map((_, i) => { const a = i / n * 6.2832; return [o[0] + r * Math.cos(a), o[1] + r * Math.sin(a), o[2] + z]; }), w, true, 5);
 const arc = (r, z, a0, a1, n = 40) => [...Array(n + 1)].map((_, i) => { const a = a0 + (a1 - a0) * i / n; return [r * 1.12 * Math.sin(a), -.029 + r * .86 * Math.cos(a), z]; });
