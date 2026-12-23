@@ -1,7 +1,7 @@
 // The giant mask for the Manufacturing room: 18 solid plates with real thickness, cut from the workshop's own mask surface,
 // over an inner frame with working mechanics. Built in meters at real head size; the room draws it about six times bigger.
 // Each packed mesh carries its material in the length of its normals (see MAT), so a whole part is one draw.
-import { add, sub, mul, dot, cross, norm, len, qfrom, qrot, qaxis } from './math.js?v=52'; import { Mesh, K, EYE, W, around, face, buildMask } from './shapes.js?v=52';
+import { add, sub, mul, dot, cross, norm, len, qfrom, qrot, qaxis } from './math.js?v=53'; import { Mesh, K, EYE, W, around, face, buildMask } from './shapes.js?v=53';
 export const MAT = { armor: 1, trim: 2, line: 3, steel: 4, dark: 5, copper: 6, lit: 7 };
 const D = Math.PI / 180, SQ = .6, TAU = Math.PI * 2; // SQ makes degrees round the head and height roughly even
 // ---------- the mask's surface: a point and which way is out ----------
@@ -91,4 +91,5 @@ export function buildCore() { if (core) return core; const L = [], put = (m, id,
     [[0, .28, .11, 24], [.155, .33, .055, 12], [.02, .455, .072, 16], [-.12, .2, .05, 11]].forEach(([z, y, r, n], i) => mover('gear', m, [m * .5, y, z], [m, 0, 0], [[gear(r, r * .74, n, .035, 5), i % 2 ? steel : copper]], { spin: (i ? -1 : 1) * m * .7 * 24 / n }));
     const fan = new Mesh(); for (let i = 0; i < 9; i++) fan.v.push(...moved(tilt(box(.075, .004, .03), .6), [.055 * Math.cos(i / 9 * TAU), 0, .055 * Math.sin(i / 9 * TAU)], null, -i / 9 * TAU).v); mover('fan', m, [m * .16, -.5, .42], [m * .4, 0, 1], [[fan, steel], [cyl(.022, .022, .03, 12), steel], [torus(.105, .011, 32), dark]], { spin: 9 * m }); }
   return core = { still: pack(L), moving: mv, eye: [1, -1].map(m => mul([m * .4, .11, .5], K)), piston: pack([[cyl(1, 1, 1, 14), dark]]), shaft: pack([[cyl(1, 1, 1, 12), steel]]) }; }
+export { cyl, box, gear, torus, moved, rod, pack }; // the Fabricator is built from the same solids
 const tilt = (m, a) => { const q = qaxis([1, 0, 0], a), o = new Mesh(), v = m.v; for (let i = 0; i < v.length; i += 6) o.v.push(...qrot(q, [v[i], v[i + 1], v[i + 2]]), ...qrot(q, [v[i + 3], v[i + 4], v[i + 5]])); return o; };
