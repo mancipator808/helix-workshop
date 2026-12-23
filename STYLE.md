@@ -53,6 +53,24 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - The form is 40 cm tall, solid, with a working frame inside. It only moves when you turn it.
 - Numbers from the test chamber are labelled as samples.
 
+## Fabricator: the machine is the interface
+
+It follows the Manufacturing rules, with the machine in place of the piece.
+
+- The machine is solid and floats over the pad at desktop size. Its front stays open, so nothing blocks the print or your hand.
+- Moving parts do real jobs: gears turn the screws, the screws lift the carriage, and the carriage sits at the layer being printed.
+- Solid means printed, hologram means still to come. The newest layers glow amber, then cool.
+- Controls appear only when they'd change something, so none sit between you and a finished print.
+- A place to put something, like the suit maker's ring, opens while you're holding something that fits.
+
+## Hub: small models of the real thing
+
+- Each room is a solid model in the same metal as Manufacturing, on its own small dish. It shows the room's real state: the piece on the bench, the mixes, the print so far, the plates on the suit.
+- Under each one is its name, a hairline and what's going on in there. Amber means something is waiting or running, mint means ready.
+- Reach for a room and its model lifts, turns and brightens while the others step back.
+- The boards are dark glass that fades out at the edges, with a hairline under each heading. No frames.
+- Keep everything where it is. People know this room by heart.
+
 ## Motion
 
 | Moment | Timing | Feel |
@@ -71,7 +89,7 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 ## HELIX
 
 - HELIX speaks in short, plain sentences.
-- Outside Manufacturing and the Suit maker, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
+- Outside Manufacturing, the Fabricator, the Suit maker and the hub, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
 - While listening, the strand tightens and a thin ring pulses at its base. Every heard command gets a visible acknowledgement within 300 ms.
 
 ## Honesty
