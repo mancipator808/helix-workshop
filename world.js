@@ -1,7 +1,7 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=53';
-import { Lab } from './lab.js?v=53'; import { TOOLS } from './station.js?v=53'; import { Hub } from './hub.js?v=53'; import { Disc } from './disc.js?v=53'; import { Fab } from './fab.js?v=53'; import { Suit } from './suit.js?v=53'; import { buildGauntlet, buildChest } from './pieces.js?v=53';
-export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Mfg, SPOT } from './mfg.js?v=53'; import { Shooter } from './shooter.js?v=53';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=54';
+import { Lab } from './lab.js?v=54'; import { TOOLS } from './station.js?v=54'; import { Hub } from './hub.js?v=54'; import { Disc } from './disc.js?v=54'; import { Fab } from './fab.js?v=54'; import { Suit } from './suit.js?v=54'; import { buildGauntlet, buildChest } from './pieces.js?v=54';
+export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Mfg, SPOT } from './mfg.js?v=54'; import { Shooter } from './shooter.js?v=54';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -116,7 +116,7 @@ export class World {
   }
   drop(h, quiet) {
     const b = h.hold, pk = h.pk || [0, 0, 0]; h.let = this.t; h.undo = null; h.hold = null; b.by = b.by.filter(x => x != h); b.two = null; if (b.by.length) { b.by[0].lp = b.by[0].p; b.by[0].lq = b.by[0].q; return; } b.far = false; if (b.rail) return; if (b == this.mask && this.mod == 'mask' && !this.practice) { /* it always settles back over the pad */ this.last = len(pk); b.docked = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; if (!quiet) this.emit(this.mfg.big ? 'turned' : 'dock', b); return; }
-    const sp = len(b.v); if (sp < .14) b.v = [0, 0, 0]; else if (sp > 2.6) b.v = mul(b.v, 2.6 / sp); if (len(b.w) < .5) b.w = [0, 0, 0]; if (quiet) return; this.last = len(pk); if (b.d && !this.practice && this.mfg.flick(b, pk)) return; if (this.locked && this.last > HARD && b != this.dock && !['goo', 'sleeve', 'print'].includes(b.kind)) { this.keep(b); return; }
+    const sp = len(b.v); if (sp < .14) b.v = [0, 0, 0]; else if (sp > 2.6) b.v = mul(b.v, 2.6 / sp); if (len(b.w) < .5) b.w = [0, 0, 0]; if (quiet) return; this.last = len(pk); if (b.d && !this.practice && (this.mfg.flick(b, pk) || this.mfg.scrap(b))) return; if (this.locked && this.last > HARD && b != this.dock && !['goo', 'sleeve', 'print'].includes(b.kind)) { this.keep(b); return; }
     if (b.kind && this.owner(b).drop(b, this.last, HARD, h)) return; if (b.rest) return; if (b.d && this.mod == 'mask' && this.last > HARD && !this.practice) { this.goHome(b); this.emit('kept', b); return; } /* a part thrown anywhere else goes back to its place */ if (this.last > HARD && b != this.dock) { this.toss(b, pk); return; }
     if (b.d && !this.mask.st) { const w = this.home(b); if (len(sub(add(b.p, qrot(b.q, mul(b.d.c, b.s))), this.mfg.center({ ...b, loose: false }))) < .055 * Math.max(1, w.s * .5) && sp < .8) { this.goHome(b); this.emit('click', b); return; } }
     if (b == this.mask && sp < .6) { const d = this.seat(); if (len(sub(b.p, d.p)) < .11) { b.docked = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; this.emit('dock', b); return; } }

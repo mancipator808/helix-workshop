@@ -1,7 +1,7 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=53';
-import { Mesh, circle, ticks } from './shapes.js?v=53'; import { BOARD_H } from './hub.js?v=53'; import { BK, JR, STAGE } from './lab.js?v=53'; import { buildGear } from './gear.js?v=53'; import { HALF, HW, HD, KP, KS } from './kb.js?v=53'; import { PIECES } from './world.js?v=53'; import { KINDS } from './notes.js?v=53'; import { BW, BH } from './bp.js?v=53'; import { mfgBench, mfgCaption, mfgRoom } from './mfgdraw.js?v=53'; import { suitRoom } from './suitdraw.js?v=53'; import { fabRoom } from './fabdraw.js?v=53'; import { webLab } from './labdraw.js?v=53'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=53';
-import { discPlayer, palmPlayer } from './discview.js?v=53'; import { CUE, openAt, primed, shown, roomScan, wakeShow } from './wake.js?v=53';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=54';
+import { Mesh, circle, ticks } from './shapes.js?v=54'; import { BOARD_H } from './hub.js?v=54'; import { BK, JR, STAGE } from './lab.js?v=54'; import { buildGear } from './gear.js?v=54'; import { HALF, HW, HD, KP, KS } from './kb.js?v=54'; import { PIECES } from './world.js?v=54'; import { KINDS } from './notes.js?v=54'; import { BW, BH } from './bp.js?v=54'; import { mfgBench, mfgCaption, mfgRoom } from './mfgdraw.js?v=54'; import { suitRoom } from './suitdraw.js?v=54'; import { fabRoom } from './fabdraw.js?v=54'; import { webLab } from './labdraw.js?v=54'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=54';
+import { discPlayer, palmPlayer } from './discview.js?v=54'; import { CUE, openAt, primed, shown, roomScan, wakeShow } from './wake.js?v=54';
 export const BLUE = [.2, .58, 1]; const NOWV = [0, 0, 0, 0];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], HOT = [1, .63, .25], WHITE = [.95, .99, 1];
 export class Draw {

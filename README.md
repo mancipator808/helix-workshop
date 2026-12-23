@@ -29,6 +29,7 @@ The piece floats over the hologram pad, about life size, within reach.
 | Point at a part, or touch it | Its size and controls appear around it |
 | Pinch a part | It comes to your hand at life size |
 | Throw a part at the Fabricator, on your right | A copy prints there, and the part flies back to its place. Throw as many as you like and they wait in a line beside the Fabricator, next one first |
+| Let go of a loose part or a finished print over the scrap bin, on your left | It dissolves. A print is gone for good. A part of the piece grows back in its place |
 | Look at a finished print, on the Fabricator or in the row beside it, and pinch or close your hand | It comes to your hand, and the next one in the line starts. Let go and it stays where you put it. Leave it on the bed and it moves to the row by itself |
 
 On a computer, drag the piece to move it, drag empty space to look around, and use the buttons under it.
@@ -36,3 +37,21 @@ On a computer, drag the piece to move it, drag empty space to look around, and u
 Sizes are measured from the model. Prints, the pull test, the jaw clearance and the version dates are simulated or sample values, and say so.
 
 `bigmask.js` builds the plated mask and its mechanics, `mfg.js` is how the room behaves, and `mfgdraw.js` draws it.
+
+## Fabricator
+
+One machine over the dock, about the size of a desktop printer. Parts sent from Manufacturing print on it one after another.
+
+| Do this | What happens |
+|---|---|
+| Reach for the machine while it prints | Pause and Speed appear on its front, with the piece's size |
+| Pinch the plate or the print and slide sideways | The plate turns, so you can see round the print |
+| Look at a finished print and pinch, or close your hand | It comes to your hand, and the next one starts |
+| Hold a whole finished piece | The suit maker's ring opens at the back right. Let go in it, or throw the piece at it |
+| Let go of a print over the scrap bin, or throw it there | It's gone for good |
+
+Start print, Pause, Speed, To Suit maker and Bring back are also in the right palm menu under This room, and the voice commands work as before.
+
+The solid part is what's printed, and the hologram above it is what's still to come. Prints are simulated and the times are estimates.
+
+`fab.js` is how the room behaves, and `fabdraw.js` draws it, including the scrap bin that Manufacturing shares.
