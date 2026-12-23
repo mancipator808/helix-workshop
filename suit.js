@@ -2,7 +2,7 @@
 // There are no panels: choices hang in an arc on your left, facts and the next step sit on your right, and the five stations are marks on the dish's rim.
 // Your hands turn the form, pull the suit open and carry colours onto it. See STYLE.md for why, and suitdraw.js for how it looks.
 // It is all a preview. Test numbers are placeholders, and the Quest only tracks your head and hands, so the form is sized from your head height.
-import { cl, add, sub, mul, dot, len, norm, mix, qinv, qrot, qmul, qaxis } from './math.js?v=59';
+import { cl, add, sub, mul, dot, len, norm, mix, qinv, qrot, qmul, qaxis } from './math.js?v=60';
 export const STAGES = [['fabric', 'Fabric test'], ['loom', 'Loom'], ['fit', 'Plate fitting'], ['paint', 'Paint booth'], ['wear', 'Suit swap']];
 // three swatches and what the chamber "measures": stretch %, heat °C, rain shed %, thousands of rubs. Placeholders until a real swatch is tested
 export const SWATCH = [{ id: 'graphite', name: 'Graphite knit', sub: 'NYLON / ELASTANE', col: [.15, .17, .2], hex: '#2c333c', r: [38, 180, 92, 20] },
@@ -31,7 +31,8 @@ export class Suit {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.queue = null; this.tray = []; this.H = 0; this.arms = [0, 1, 2, 3].map(i => ({ a: Math.PI / 4 + i * Math.PI / 2, tip: null, ap: [0, -1, 0] })); this.pose = [restArm(1), restArm(-1)]; this.show = { cham: 0, form: 0 }; this.ring = { y: .52, r: .16 }; this.spin = this.spinV = 0; this.ex = this.exT = 0; this.pull = 0; this.duo = null; this.reachA = 0; this.near = 0; this.hot = -1; this.btns = []; this.pool = {}; this.eye = null;
     this.grip = { name: 'Suit', kind: 'grip', rail: true, p: [0, -9, 0], q: [0, 0, 0, 1], s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1, touch: [] };
     const c = (id, name) => ({ id, name, kind: 'choice', p: [0, -9, 0], q: [0, 0, 0, 1], s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 }); this.choices = { sw: SWATCH.map((x, i) => c('su:sw' + i, x.name)), wv: WEAVES.map((x, i) => c('su:wv' + i, x)), pf: FINISH.map((x, i) => c('su:pf' + i, x[0])), cw: SUITS.map((x, i) => ({ ...c('su:cw' + i, x[0]), rail: true })) }; this.f = this.ft = 0; this.roll = null; this.rowT = 0; this.test = { i: -1, t: 0 }; this.fitT = 0; this.wearT = 0; this.paused = false; this.stageT = 9;
-    let s = {}; try { s = JSON.parse(localStorage.suit || '{}'); } catch {} this.st = { ...fresh(), ...s }; if (this.st.sw >= 0) this.test = { i: this.st.tested[this.st.sw] ? 4 : 0, t: 0 }; }
+    let s = {}; try { s = JSON.parse(localStorage.suit || '{}'); } catch {} this.st = { ...fresh(), ...s }; { const S = this.st, F = fresh(); if (!STAGES.some(x => x[0] == S.stage)) S.stage = F.stage; if (!SWATCH[S.sw]) S.sw = -1; for (const k of ['tested', 'plates', 'fin', 'undo', 'def']) if (!S[k] || Array.isArray(F[k]) && !(S[k].length >= F[k].length)) S[k] = F[k]; } // a save from an older version may be missing things
+    if (this.st.sw >= 0) this.test = { i: this.st.tested[this.st.sw] ? 4 : 0, t: 0 }; }
   keep() { try { localStorage.suit = JSON.stringify(this.st); } catch {} }
   feed(queue) { this.queue = queue; }
   get stage() { return this.st.stage; }
@@ -59,7 +60,7 @@ export class Suit {
   far(o) { const x = this.choices.cw.indexOf(o) - this.f + NS / 2; return x - Math.floor(x / NS) * NS - NS / 2; }
   spotOf(o) { if (o.id.startsWith('su:cw')) { const d = this.far(o), [x, y] = colAt(d); return this.rat([-x, .25 - Math.sign(d) * y, .05]); } const L = this.offer, i = L.indexOf(o), n = L.length, st = Math.min(20, 100 / Math.max(1, n - 1)) * (n < 4 ? 1.3 : 1), a = (180 - ((n - 1) / 2 - i) * st) * Math.PI / 180, r = this.stage == 'fabric' ? .26 : .27; return this.rat([Math.cos(a) * r - .02, (this.stage == 'fabric' ? .18 : .25) + Math.sin(a) * r, .05]); }
   sync() { const Q = this.queue?.suit || [], keep = this.tray; this.tray = Q.filter(n => PIECE_NAME[n.piece]).map((n, i) => { const o = keep.find(b => b.src == n) || { name: n.name, kind: 'part', piece: n.piece, src: n, q: this.base.q, s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 }; o.i = i; if (!o.p) o.p = this.traySpot(i); return o; }); }
-  traySpot(i) { return this.rat([.37 + .085 * i, .07, .06 + .02 * i]); }
+  traySpot(i) { return this.rat([.33 + .095 * i, .08, -.13 + .015 * i]); } // behind the sticky note pads and the blueprints, clear of both
   size(b) { const x = this.W.fab.bounds(b.piece); return x.s * .5; }
   gap(b, p) { const x = this.W.fab.bounds(b.piece), s = this.size(b), l = qrot(qinv(b.q), sub(p, b.p)); let d = 0; for (let k = 0; k < 3; k++) { const o = Math.abs(l[k]) - x.ext[k] * s / 2; if (o > 0) d += o * o; } return Math.sqrt(d); }
   pick(h, see) { for (const o of this.offer) { const d = len(sub(h.p, o.p)), r = o.tall ? .025 + o.tall * .25 : .045; if (o.lit !== 0 && d < r) see(o, d - .02); } if (this.stage != 'fabric') { const d = this.off3(h.p); if (d < .045) see(this.grip, .04 + d * .2); }
