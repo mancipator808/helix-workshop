@@ -1,10 +1,10 @@
 // "What can I say?": a strip of cards along the front of the dock. Each card is a real command: say it, or tap it.
-import { add, cl, qaxis, qmul, qrot } from './math.js?v=45'; import { ICE, panelBg } from './draw.js?v=45'; import { closest, parse } from './voice.js?v=45';
+import { add, cl, qaxis, qmul, qrot } from './math.js?v=46'; import { ICE, panelBg } from './draw.js?v=46'; import { closest, parse } from './voice.js?v=46';
 const NAME = { hub: 'Hub', mask: 'Manufacturing', lab: 'Web lab', shoot: 'Shooter', fab: 'Fabricator', suit: 'Suit maker' }, STAY = 20;
 // What to show in each room, six to a page: [what you say, what it does, why it is a good one right now]. The third is only there when it is.
 // A new room adds a line here, and its phrases in voice.js.
 const ROOM = {
-  hub: (W, S) => { const F = W.fab.state, n = S.queue.fab.length; return [['Web lab', 'Go there'], ['Shooter range', 'Go there'], ['Manufacturing', 'Go there'], ['Suit maker', 'Go there'], ['Fabricator', 'Go there', F == 'ready' ? 'Print is ready' : F == 'idle' && n ? n + ' waiting' : ''], ['Make a note', 'Sticky note'], ['Catch me up', 'Status'], ['Play music', 'Disc player'], ['Next song', 'Disc player'], ['Stop music', 'Disc player']]; },
+  hub: (W, S) => { const F = W.fab.state, n = S.queue.fab.length; return [['Web lab', 'Go there'], ['Shooter range', 'Go there'], ['Manufacturing', 'Go there'], ['Suit maker', 'Go there'], ['Fabricator', 'Go there', F == 'ready' ? 'Print is ready' : F == 'idle' && n ? n + ' waiting' : ''], ['Make a note', 'Sticky note'], ['Catch me up', 'Status'], ['Play music', 'Disc player'], ['Next song', 'Disc player'], ['Next disc', 'Disc player'], ['Stop music', 'Disc player']]; },
   mask: W => [W.exT ? ['Put it together', 'Close it up', 'It is in pieces'] : ['Pull it apart', 'See the parts'], ['Measure it', 'Fit check'], ['Strength test', 'Pull test'], ['Show versions', 'Older ones'], ['Print this', 'Fabricator'], ['Real size', 'Scale'],
     ...[['gauntlet', 'Show the gauntlet'], ['chest', 'Show the chest plate'], ['mask', 'Show the mask']].filter(x => x[0] != W.project).map(x => [x[1], 'On the bench']), ['Tidy up', 'Reset']],
   lab: W => { const L = W.lab, P = L.room.pads, full = L.beakers.map(b => b.v0.vol > .5), any = k => P.some((p, i) => full[i] && p[k] > .01), lumps = any('lumps'), air = any('air');
