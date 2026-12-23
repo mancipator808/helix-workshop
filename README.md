@@ -11,7 +11,11 @@ Speech is recognised inside the browser (`ears/`), so nothing you say leaves the
 
 Press **Add music** on the page, before you start AR, and pick song files for each of the five discs. `songs.js` keeps them in the browser's own storage on that device. They are never uploaded, so don't add song files to this repository, which is public. A disc with no songs plays a loop made in code.
 
-Pinch a cover to play its disc, pinch the same cover again for the next song, and pinch the deck to pause. "HELIX, next song" and "HELIX, next disc" work too. Clearing the browser's site data removes the songs.
+Pinch a cover to play its disc, pinch the same cover again for the next song, and pinch the deck to pause. "HELIX, next song", "HELIX, next disc" and "HELIX, turn it up" work too.
+
+In any room, turn your **left** palm up for the music player: back, pause and next, with a ring around the disc for volume. Your **right** palm is the menu. While the shooter is on your right wrist, the menu moves to your left palm. Music stays at the volume you set. The workshop's own sounds play lower while it's on.
+
+ Clearing the browser's site data removes the songs.
 
 ## Manufacturing
 
