@@ -1,6 +1,6 @@
 // More pieces for the manufacturing bench: an original gauntlet and chest plate, built the same way as the mask
 // (parts that pull apart, each made of raised armor plates, glass panels and glowing seam lines). Meters; the piece is centered.
-import { Mesh } from './shapes.js?v=46'; import { add, mul } from './math.js?v=46';
+import { Mesh } from './shapes.js?v=49'; import { add, mul } from './math.js?v=49';
 const T = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
 // a plate: F(u, v, lift) gives a point on the surface; the middle of the plate is raised, so its edges read as a bevel
 const plate = (F, u0, u1, v0, v1, nu = 18, nv = 18, h = .003, o = 0) => T(nv, j => T(nu, i => { const e = Math.min(Math.min(i, 1 - i) / .14, Math.min(j, 1 - j) / .14, 1); return F(u0 + (u1 - u0) * i, v0 + (v1 - v0) * j, o + h * (1 - (1 - e) ** 2)); }));
