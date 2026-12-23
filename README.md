@@ -29,6 +29,7 @@ The piece floats over the hologram pad, about life size, within reach.
 | Point at a part, or touch it | Its size and controls appear around it |
 | Pinch a part | It comes to your hand at life size |
 | Throw a part at the Fabricator, on your right | A copy prints there, and the part flies back to its place. Throw as many as you like and they wait in a line beside the Fabricator, next one first |
+| Let go of a loose part or a finished print over the scrap bin, on your left | It dissolves. A print is gone for good. A part of the piece grows back in its place |
 | Look at a finished print, on the Fabricator or in the row beside it, and pinch or close your hand | It comes to your hand, and the next one in the line starts. Let go and it stays where you put it. Leave it on the bed and it moves to the row by itself |
 
 On a computer, drag the piece to move it, drag empty space to look around, and use the buttons under it.
