@@ -34,7 +34,7 @@ The workshop should feel clean, precise and cinematic. Everything is a floating 
 
 ## Manufacturing: the piece is the interface
 
-This room is the model for where the others can go. It has no panels.
+This room is the model for the others. It has no panels.
 
 - The piece floats over the hologram pad at a size you can hold, about life size, in dark metal under strip lights with thin ice seams. You can make it bigger, but it never starts that way.
 - A readout is a number, a hairline and a small uppercase name, tied to the part it describes by a thin leader. No box behind it.
@@ -42,6 +42,16 @@ This room is the model for where the others can go. It has no panels.
 - Hands do the big things: pull apart to open, one hand to turn, throw to send. Light runs from your pinch to what it's moving.
 - Something is always quietly working: gears, irises, HELIX's arm. Slow and small, never in the way.
 - HELIX's line floats under the piece without a box.
+
+## Suit maker: a place for everything
+
+The same idea, for a room with steps and choices in it. Any new room with choices should follow this.
+
+- **What you can pick hangs on your left**, as the thing itself: squares of cloth, beads of paint, little suits. Pinch one, or carry it onto the form.
+- **Facts and the next step sit on your right.** The mint button is the way on and is always there. Other buttons show when you reach in.
+- **Where you are is marked along the front of the dish**: white for here, mint for done, dim for not yet.
+- The form is 40 cm tall, solid, with a working frame inside. It only moves when you turn it.
+- Numbers from the test chamber are labelled as samples.
 
 ## Fabricator: the machine is the interface
 
@@ -79,7 +89,7 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 ## HELIX
 
 - HELIX speaks in short, plain sentences.
-- Outside Manufacturing, the Fabricator and the hub, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
+- Outside Manufacturing, the Fabricator, the Suit maker and the hub, captions use the HELIX quote panel: a small spaced `HELIX` header with the line below it, drawn on with the scan edge.
 - While listening, the strand tightens and a thin ring pulses at its base. Every heard command gets a visible acknowledgement within 300 ms.
 
 ## Honesty

@@ -38,6 +38,20 @@ Sizes are measured from the model. Prints, the pull test, the jaw clearance and 
 
 `bigmask.js` builds the plated mask and its mechanics, `mfg.js` is how the room behaves, and `mfgdraw.js` draws it.
 
+## Suit maker
+
+Test a fabric, weave it, fit the plates, paint them, and wear it. Choices hang on your left, the next step is on your right, and the marks along the front of the dish take you to any station you've unlocked.
+
+| Do this | What happens |
+|---|---|
+| Pinch a fabric, weave, colour or suit on your left | It's used. In the paint booth you can also carry a colour onto the plates, the trim or the fabric |
+| Pinch the suit and move your hand sideways | It turns |
+| Pinch the air with both hands and pull them apart | The suit opens, down to the frame inside. In the fabric test, the cloth stretches |
+| Touch a plate | Its name, and whether you printed it |
+| Hold a printed part out to an arm | The arm takes it and fits it |
+
+`suit.js` is how the room behaves, `suitkit.js` builds the solid things and their materials, and `suitdraw.js` draws it.
+
 ## Fabricator
 
 One machine over the dock, about the size of a desktop printer. Parts sent from Manufacturing print on it one after another.
