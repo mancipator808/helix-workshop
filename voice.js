@@ -97,6 +97,7 @@ export class Voice {
     if (id != 'help' && id != 'more' && id != 'name' && id != 'huh') { const was = W.cards.hide(); if (was && id == 'never') return a.say('Closed.'); }
     if (W.mod == 'suit') { // a few words mean something else in this room
       const U = W.suit, L = U.stage == 'loom' && !U.st.woven; if (id == 'wear') return this.suit('swear', inRoom); if ((id == 'pause' || id == 'resume') && L) return U.paused == (id == 'pause') ? a.say(U.paused ? 'It is already paused.' : 'It is already weaving.') : a.tap('su:lpause');
+      if (id == 'apart' || id == 'together') { show(); const want = id == 'apart' ? 1 : 0; return !!U.exT == !!want ? a.say(want ? 'It is already open.' : 'It is already closed.') : a.tap('sopen'); }
       if (id == 'undo') return U.st.undo.length ? a.tap('su:pundo') : a.say('Nothing to undo.'); }
     if (id == 'name' && !a.awake()) return a.say('I am asleep. Say, HELIX, wake up.'); if (id == 'hi' && !a.awake()) return a.say('Still here. Say, HELIX, wake up.');
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
