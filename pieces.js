@@ -1,6 +1,6 @@
 // More pieces for the manufacturing bench: an original gauntlet and chest plate, built the same way as the mask
 // (parts that pull apart, each made of raised armor plates, glass panels and glowing seam lines). Meters; the piece is centered.
-import { Mesh } from './shapes.js?v=47'; import { add, mul } from './math.js?v=47';
+import { Mesh } from './shapes.js?v=48'; import { add, mul } from './math.js?v=48';
 const T = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
 // a plate: F(u, v, lift) gives a point on the surface; the middle of the plate is raised, so its edges read as a bevel
 const plate = (F, u0, u1, v0, v1, nu = 18, nv = 18, h = .003, o = 0) => T(nv, j => T(nu, i => { const e = Math.min(Math.min(i, 1 - i) / .14, Math.min(j, 1 - j) / .14, 1); return F(u0 + (u1 - u0) * i, v0 + (v1 - v0) * j, o + h * (1 - (1 - e) ** 2)); }));
@@ -9,6 +9,8 @@ function finish(parts, rot) { if (rot) { const [a, b] = rot, ca = Math.cos(a), s
   for (const p of parts) { const v = p.subs.filter(s => s.look != 'line' || p.subs.length == 1).flatMap(s => s.m.v), n = v.length / 6, step = Math.max(1, Math.floor(n / (p.small ? 120 : 420))); p.pts = []; for (let i = 0; i < n; i += step) p.pts.push([v[i * 6], v[i * 6 + 1], v[i * 6 + 2]]); p.c = mul(p.pts.reduce(add), 1 / p.pts.length); } return parts; }
 const part = (parts, name, off, subs, small) => parts.push({ name, off: mul(off, .075), small: !!small, subs });
 const solid = R => ({ m: new Mesh().grid(R), look: 'solid' }), glass = R => ({ m: new Mesh().grid(R), look: 'glass' }), line = m => ({ m, look: 'line' }), hot = m => ({ m, look: 'hot' });
+// some pieces are built turned a little so they show well on the bench: turn about y, then tip about x. The Suit maker undoes this to seat them on the dummy
+export const TILT = { gauntlet: [.75, -.22] };
 // gauntlet: the forearm runs along z with the wrist toward -z, top of the arm +y; layered faceted plates with a ridge down the middle
 export function buildGauntlet() {
   const P = [], L = .25, F = (a, t, o = 0) => { const flare = t < .16 ? .012 * (1 - t / .16) ** 2 : 0, r = .044 - .011 * t + flare + o, facet = 1 + .045 * Math.cos(6 * a), ridge = .006 * Math.max(0, Math.cos((a - Math.PI / 2) * 3)) * (Math.sin(a) > 0 ? 1 : 0); return [r * facet * 1.08 * Math.cos(a), (r * facet * .92 + ridge) * Math.sin(a), L / 2 - t * L]; };
@@ -21,7 +23,7 @@ export function buildGauntlet() {
   const G = (u, v, o = 0) => [.037 * u * (1 - .15 * v), .025 + .011 * (1 - u * u) - .014 * v * v + o, -L / 2 - .01 - .078 * v], guard = [0, 1, 2].map(i => plate(G, -1, 1, i * .34, i * .34 + .3, 16, 6, .0022)), gl = new Mesh(); guard.forEach(R => edge(R, gl)); part(P, 'Knuckle guard', [0, .5, -1.3], [...guard.map(R => solid(R)), line(gl)]);
   const pane = plate(F, Math.PI / 2 - .34, Math.PI / 2 + .34, .36, .56, 12, 10, .0012, .0062), pl = edge(pane, new Mesh(), .0006); for (let i = 1; i < 4; i++) pl.tube(T(6, u => F(Math.PI / 2 - .26 + .52 * u, .36 + .05 * i, .0078)), .0004); part(P, 'Display', [0, 1.9, .3], [glass(pane), line(pl)], true);
   const mount = plate(F, Math.PI / 2 - .32, Math.PI / 2 + .32, .66, .83, 10, 8, .004, .007), ml = new Mesh(); ml.tube(T(8, u => F(Math.PI / 2 - .22 + .44 * u, .745, .0118)), .001); part(P, 'Shooter mount', [0, 2.2, -.5], [solid(mount), line(edge(mount, new Mesh())), hot(ml)], true);
-  return finish(P, [.75, -.22]);
+  return finish(P, TILT.gauntlet);
 }
 // chest plate: facing +z, top of the chest +y; sculpted chest plates over a glowing spine, segmented abs, side panels and a collar
 export function buildChest() {
