@@ -1,9 +1,9 @@
 // Draws the Fabricator room: one compact machine over the dock, about the size of a desktop printer. Its gears turn the plate and the lead screws,
 // the screws lift the carriage, and the three arms on the carriage print the piece. What isn't printed yet is a hologram. There are no panels:
 // every readout is tied to the thing it describes (see fab.js for how the room behaves, and STYLE.md for why).
-import { cl, add, sub, mul, dot, mix, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=54';
-import { Mesh, K } from './shapes.js?v=54'; import { MAT, cyl, box, gear, torus, moved, rod, pack } from './bigmask.js?v=54'; import { PLATE } from './fab.js?v=54';
-import { ICE, WHITE, BLUE, latheMesh, flexArm, grabMarks, miniSuit, ease2 } from './draw.js?v=54'; import { flat, cord, dotAt, metal, holo, whole, tag, word, ctrlTex } from './mfgdraw.js?v=54';
+import { cl, add, sub, mul, dot, mix, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=55';
+import { Mesh, K } from './shapes.js?v=55'; import { MAT, cyl, box, gear, torus, moved, rod, pack } from './bigmask.js?v=55'; import { PLATE } from './fab.js?v=55';
+import { ICE, WHITE, BLUE, flexArm, grabMarks, ease2 } from './draw.js?v=55'; import { suit } from './hubdraw.js?v=55'; import { flat, cord, dotAt, metal, holo, whole, tag, word, ctrlTex } from './mfgdraw.js?v=55';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], CORAL = [1, .54, .48], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2, D2R = Math.PI / 180;
 const C = { ice: '#8fe6ff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0', coral: '#ff8a7a' };
 const HOTEDGE = [2.4, 1.05, .28, .007]; // the newest layers glow, then cool within 7 mm
@@ -67,8 +67,8 @@ function packCup() { const { armor, trim, lit, dark, line, steel, copper } = MAT
   m.push([wall([[.05, .066], [.057, .078], [.0585, H]]), armor], [wall([[.046, .066], [.054, .08], [.0555, H]]), dark], [moved(cyl(.05, .05, .003, 40), [0, .065, 0]), trim], [moved(cyl(.026, .03, .036, 36), [0, .02, 0]), armor], [moved(cyl(.012, .012, .03, 20), [0, .05, 0]), steel], [moved(gear(.034, .018, 30, .005), [0, .048, 0]), copper]);
   ringAt(.057, .0022, H, trim); ringAt(.057, .0009, H + .0022, lit); ringAt(.0515, .0007, .068, line); ringAt(.0285, .0007, .03, lit); ringAt(.0298, .0007, .008, line); for (let i = 0; i < 6; i++) { const a = (i * 60 + 30) * D2R; m.push([rod([on(.029, a, .034), on(.049, a, .064)], .0017, 1, 5), steel]); } return pack(m.filter(([, id]) => id)); }
 // ---------- the suit maker's ring: there while you're holding a whole piece ----------
-function gate(D, W, k) { const F = W.fab, gl = D.gl, t = D.t, a = Math.max(F.gateK, F.sent ? 1 - ease2((F.sent.t - .8) / .3) : 0) * k, c = F.gate, q = D.facing(c), hi = F.gateHot ? 1 : 0; if (a < .02) return; const col = hi ? WHITE : ICE, r = .085 * (.7 + .3 * a);
-  miniSuit(D, W, add(c, qrot(q, [0, -.03, -.03])), qmul(q, qaxis([0, 1, 0], .3 * Math.sin(t * .6))), 1.15 * a, hi, t); gl.depthMask(false); flat(D, D.rings.bold, mat(c, q, r), col, .9 * a); flat(D, D.rings.thin, mat(c, q, r * 1.12), ICE, .5 * a); flat(D, D.rings.arcs, mat(c, qmul(q, qaxis([0, 0, 1], t * (.4 + 2 * hi))), r * .88), col, .5 * a); D.glow(c, q, r * 1.4, ICE, (.14 + .2 * hi) * a);
+function gate(D, W, k, yw) { const F = W.fab, gl = D.gl, t = D.t, a = Math.max(F.gateK, F.sent ? 1 - ease2((F.sent.t - .8) / .3) : 0) * k, c = F.gate, q = D.facing(c), hi = F.gateHot ? 1 : 0; if (a < .02) return; const col = hi ? WHITE : ICE, r = .085 * (.7 + .3 * a);
+  suit(D, W, add(c, qrot(q, [0, -.066, -.03])), q, a, hi, t, { yw, hi: .5 * hi }); gl.depthMask(false); flat(D, D.rings.bold, mat(c, q, r), col, .9 * a); flat(D, D.rings.thin, mat(c, q, r * 1.12), ICE, .5 * a); flat(D, D.rings.arcs, mat(c, qmul(q, qaxis([0, 0, 1], t * (.4 + 2 * hi))), r * .88), col, .5 * a); D.glow(c, q, r * 1.4, ICE, (.14 + .2 * hi) * a);
   if (F.offer) cord(D, F.offer.p, c, ICE, .45 * a, { run: 1, r: .0008, b: add(mix(F.offer.p, c, .5), [0, .05, 0]) }); const lp = add(c, qrot(q, [0, -r - .022, 0])); D.card(word(D, 'gate', hi ? 'Let go to send' : 'Suit maker', { css: hi ? '#f2fbff' : C.ice }), lp, q, .024, a, 1); gl.depthMask(true); }
 // ---------- what's waiting to print, in line on the left. The next one up is nearest ----------
 function line(D, W, S, k, yw) { const F = W.fab, Q = F.queue?.fab || [], n = Math.min(4, Q.length), gl = D.gl, q = W.dock.q, at = i => F.from([-.33 - .115 * i, .23 + .01 * i, -.16 + .05 * i]), seen = D.fabLine || (D.fabLine = new WeakMap()); if (!n || k <= .01) return;
@@ -97,7 +97,7 @@ export function fabRoom(D, W, S) {
   if (F.sent) { const f = F.sent, u = ease2(f.t / .85), b = F.bounds(f.piece), p = add(mix(f.p, F.gate, u), [0, .06 * Math.sin(u * Math.PI), 0]); if (u < 1) solid(D, W, { piece: f.piece, p, q: qmul(f.q, qaxis([0, 1, 0], u * 3)), s: 1 - .75 * u }, k, { yw, hi: .6 }); gl.depthMask(false); cord(D, f.p, p, ICE, .6 * (1 - u), { run: 1 }); D.glow(F.gate, D.facing(F.gate), .2, WHITE, .7 * cl(1 - Math.abs(f.t - .85) * 5)); gl.depthMask(true); }
   // three arms under the carriage: working the layer, folded up out of the way, or idly checking the plate
   const arm = { col: [.22, .26, .3], rim: mul(ICE, .7), a: .98, gloss: 1.5, form: k * ease2((T - .8) / .7) }; if (T > .8) ARMS.forEach((a, i) => { const sh = at(on(CR - .012, a, F.lift - .014)), dn = qrot(q, [0, -1, 0]), park = on(CR - .06, a, F.lift - .055 + .003 * Math.sin(t * 1.1 + i)), goal = E ? add(E, on(busy ? .013 : .03, a, busy ? 0 : .006 * Math.sin(t * .9 + i * 2))) : park; F.tips = F.tips || []; const tip = F.tips[i] = F.tips[i] ? mix(F.tips[i], goal, e(busy ? 22 : 4)) : goal; flexArm(D, sh, norm(qrot(q, on(-.5, a, -1))), at(tip), dn, arm, col, busy, .0062, 11); });
-  scrapBin(D, W, k); gate(D, W, k); line(D, W, S, k * ease2((T - .5) / .7), yw);
+  scrapBin(D, W, k); gate(D, W, k, yw); line(D, W, S, k * ease2((T - .5) / .7), yw);
   // light and words last, without writing depth
   gl.depthMask(false); for (const [m, M, a, y] of ghosts) holo(D, m, M, (a ?? .8) * k, y ?? sy); if (sy < 50) { const c = [B.p[0], sy, B.p[2]]; flat(D, D.rings.thin, mat(c, up, .2), WHITE, .9); D.glow(c, FLAT, .3, ICE, .35); }
   const heat = live ? busy ? 1 : .4 : 0; F.heat = (F.heat || 0) + (heat - (F.heat || 0)) * e(1.5); D.glow(at([0, -.016, 0]), up, .13, AMBER, .5 * F.heat * k); D.glow(at([0, DECK - .01, 0]), up, .2, BLUE, .35 * k);

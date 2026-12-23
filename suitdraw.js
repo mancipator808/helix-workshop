@@ -1,9 +1,9 @@
 // Draws the Suit maker: the body form under its ring of flexible arms, the fabric test chamber, the plates and paint, and the two panels.
 // Nothing in here changes the room; suit.js decides what happens and where the arms are.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, qmix, mat, mmul } from './math.js?v=54';
-import { Mesh } from './shapes.js?v=54'; import { TILT } from './pieces.js?v=54';
-import { ICE, WHITE, BLUE, pad, flexArm, latheMesh, fabTex, ease2, roomTitleTex, panelBg } from './draw.js?v=54';
-import { STAGES, SWATCH, TESTS, WEAVES, FINISH, SUITS, PLATES, PIECE_NAME, FH, PW, PH, PHM } from './suit.js?v=54';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, qmix, mat, mmul } from './math.js?v=55';
+import { Mesh } from './shapes.js?v=55'; import { TILT } from './pieces.js?v=55';
+import { ICE, WHITE, BLUE, pad, flexArm, latheMesh, fabTex, ease2, roomTitleTex, panelBg } from './draw.js?v=55';
+import { STAGES, SWATCH, TESTS, WEAVES, FINISH, SUITS, PLATES, PIECE_NAME, FH, PW, PH, PHM } from './suit.js?v=55';
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), AMBER = [1, .63, .25], MINT = [.45, 1, .62];
 const fin = i => rgb(FINISH[i][1]), fabCol = (U, f) => f >= 0 ? fin(f) : (SWATCH.find(s => s.id == U.st.yarn) || SWATCH[0]).col, ROWS = 260; // weave rows per meter
 // ---------- the form's shape, in units of its height: feet at 0, top of the head at 1, facing you (+z) ----------
@@ -17,7 +17,7 @@ const span = (y0, y1, dy) => { const n = Math.max(1, Math.round(Math.abs(y1 - y0
 const tor = (y, o = 0, n = 36, w0, w1, open) => { const [, a, b, zo] = look(TOR, y); return ring(a + o, b + o, zo, y, n, w0, w1, 0, open); };
 const leg = (s, y, o = 0, n = 22, w0, w1, open) => { const [, r, x, zo] = look(LEG, y); return ring(r + o, r * 1.06 + o, zo, y, n, w0, w1, s * x, open); };
 let F; // meshes, built on first use
-function forms() { if (F) return F; F = {}; const M = () => new Mesh(), front = (s, a) => s > 0 ? [a, Math.PI - a] : [a, Math.PI - a];
+export function forms() { if (F) return F; F = {}; const M = () => new Mesh(), front = (s, a) => s > 0 ? [a, Math.PI - a] : [a, Math.PI - a];
   F.torso = M().grid(span(.47, .9, .008).map(y => tor(y)), true);
   F.legs = M(); for (const s of [1, -1]) F.legs.grid(span(.53, .04, .009).map(y => leg(s, y)), true);
   F.feet = M(); for (const s of [1, -1]) F.feet.grid([[-.036, .016, .04], [-.012, .023, .05], [.03, .026, .042], [.07, .025, .026], [.1, .019, .013], [.11, .006, .006]].map(([z, w, h]) => [...Array(16)].map((_, j) => { const a = j / 16 * 6.2832; return [s * .05 + w * Math.cos(a), h / 2 + h / 2 * Math.sin(a), z]; })), true);
