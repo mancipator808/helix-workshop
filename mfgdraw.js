@@ -1,8 +1,8 @@
 // Draws the Manufacturing room: the giant piece on its floor rings, what's inside it, readouts that sit on the parts, light from your hands,
 // and the Fabricator off to the right. There are no panels in here (see mfg.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, dot, len, mix, norm, cross, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=49';
-import { Mesh } from './shapes.js?v=49'; import { MAT, buildCore } from './bigmask.js?v=49'; import { RAIL, SCAN_AT, LOAD_AT, BUILD, SPOT, VERSIONS, stuff, flyAt } from './mfg.js?v=49';
-import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, finished, ease2 } from './draw.js?v=49';
+import { cl, add, sub, mul, dot, len, mix, norm, cross, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=50';
+import { Mesh } from './shapes.js?v=50'; import { MAT, buildCore } from './bigmask.js?v=50'; import { RAIL, SCAN_AT, LOAD_AT, BUILD, SPOT, VERSIONS, stuff, flyAt } from './mfg.js?v=50';
+import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, finished, ease2 } from './draw.js?v=50';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2;
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 // ---------- shaders ----------
@@ -81,7 +81,7 @@ function station(D, W, S, k) { const F = W.mfg, fab = W.fab, gl = D.gl, R = D.ri
   finished(D, W, k);
   D.surf(R.bold, mat(add(b, qrot(q, [0, .27, -.05])), up, .18 * k), { col: [.2, .24, .28], a: .9, rim: col, hot: .4, gloss: 1.2 });
   [0, 1].forEach(i => { const s = i ? 1 : -1, sh = add(b, qrot(q, [s * .175, .265, -.05])), w = busy ? [Math.sin(t * 2.1 + i * 2) * .04 + s * .015, 0, Math.cos(t * 2.7 + i * 2) * .035] : [s * .08, .17, 0], tip = add(busy ? head : b, qrot(q, w)); flexArm(D, sh, qrot(q, [-s * .4, .5, .1]), tip, busy ? [0, -1, 0] : norm(qrot(q, [-s * .5, -1, .2])), { col: [.26, .29, .33], rim: mul(ICE, .6), a: .97, gloss: 1.4, form: k }, col, busy, .008, 6); });
-  gl.depthMask(false); const n = (S.queue.fab || []).length, x = j ? Math.floor(j.prog * 100) + '%' : 'Fabricator', y = j ? j.name + (st == 'ready' ? ', done' : st == 'paused' ? ', paused' : ', simulated print') + (fab.shelf.length ? ' · ' + fab.shelf.length + ' done' : '') : want ? 'Throw it here' : n ? n + ' waiting' : 'Ready'; tag(D, W, 'fab', x, y, add(b, qrot(q, [-.02, .0, .15])), 1, [.03, -.08], k, { css: busy || want ? C.amber : st == 'ready' ? C.mint : C.ice, col, size: .9 }); gl.depthMask(true); }
+  gl.depthMask(false); const n = (S.queue.fab || []).length, x = j ? Math.floor(j.prog * 100) + '%' : 'Fabricator', y = j ? j.name + (st == 'ready' ? ', done' : st == 'paused' ? ', paused' : ', simulated print') + (fab.shelf.length ? ' · ' + fab.shelf.length + ' set aside' : '') : want ? 'Throw it here' : n ? n + ' waiting' : 'Ready'; tag(D, W, 'fab', x, y, add(b, qrot(q, [-.02, .0, .15])), 1, [.03, -.08], k, { css: busy || want ? C.amber : st == 'ready' ? C.mint : C.ice, col, size: .9 }); gl.depthMask(true); }
 // the line of parts waiting to print, running round beside you from the ring. The next one up is nearest and brightest, and they slide along as it moves
 function queueLine(D, W, S, k) { const F = W.mfg, fab = W.fab, Q = S.queue.fab || [], n = Math.min(6, Q.length), q = W.dock.q, yaw = 2 * Math.atan2(q[1], q[3]), yw = [Math.cos(yaw), Math.sin(yaw)], gl = D.gl; if (!n || k <= .01) return; const at = i => F.at(add(SPOT.fab, [.2 + .105 * i, .1 + .012 * i, .12 + .11 * i])), spots = D.mfgLine || (D.mfgLine = new WeakMap());
   gl.depthMask(false); cord(D, F.at(add(SPOT.fab, [.11, .02, .1])), add(at(n - 1), [0, -.065, 0]), AMBER, .45 * k, { r: .0006, run: 1 }); gl.depthMask(true);
