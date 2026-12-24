@@ -1,7 +1,7 @@
 // Draws the workshop with WebGL 2. Colors are premultiplied, so black is see-through over the real room.
-import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=60';
-import { Mesh, circle, ticks } from './shapes.js?v=60'; import { BK, JR, STAGE } from './lab.js?v=60'; import { buildGear } from './gear.js?v=60'; import { HALF, HW, HD, KP, KS } from './kb.js?v=60'; import { PIECES } from './world.js?v=60'; import { KINDS } from './notes.js?v=60'; import { BW, BH } from './bp.js?v=60'; import { mfgBench, mfgCaption, mfgRoom } from './mfgdraw.js?v=60'; import { vaultRoom } from './vaultdraw.js?v=60'; import { suitRoom, suitCaption } from './suitdraw.js?v=60'; import { fabRoom } from './fabdraw.js?v=60'; import { webLab } from './labdraw.js?v=60'; import { hub, hubLine } from './hubdraw.js?v=60'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=60';
-import { palmPlayer } from './discview.js?v=60'; import { CUE, openAt, primed, shown, roomScan, wakeShow } from './wake.js?v=60';
+import { cl, add, sub, mul, dot, len, norm, cross, qid, qmul, qaxis, qrot, qfrom, mat, mmul, mix } from './math.js?v=61';
+import { Mesh, circle, ticks } from './shapes.js?v=61'; import { BK, JR, STAGE } from './lab.js?v=61'; import { buildGear } from './gear.js?v=61'; import { HALF, HW, HD, KP, KS } from './kb.js?v=61'; import { PIECES } from './world.js?v=61'; import { KINDS } from './notes.js?v=61'; import { BW, BH } from './bp.js?v=61'; import { mfgBench, mfgCaption, mfgRoom } from './mfgdraw.js?v=61'; import { vaultRoom } from './vaultdraw.js?v=61'; import { suitRoom, suitCaption } from './suitdraw.js?v=61'; import { fabRoom } from './fabdraw.js?v=61'; import { webLab } from './labdraw.js?v=61'; import { hub, hubLine } from './hubdraw.js?v=61'; import { spinTurn, turned, twistOut, spinCard } from './spinneret.js?v=61';
+import { palmPlayer } from './discview.js?v=61'; import { CUE, openAt, primed, shown, roomScan, wakeShow } from './wake.js?v=61';
 export const BLUE = [.2, .58, 1]; const NOWV = [0, 0, 0, 0];
 export const ICE = [.69, .9, .95], RED = [1, .43, .37], HOT = [1, .63, .25], WHITE = [.95, .99, 1];
 export class Draw {
@@ -11,7 +11,7 @@ export class Draw {
   }
   prog(v, f) { const gl = this.gl, p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.linkProgram(p); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return { p, u }; }
   setup() {
-    this.tex = new Map(); this.buf = new Map(); this.frame = this.frame || 0;
+    this.tex = new Map(); this.buf = new Map(); this.an = undefined; this.frame = this.frame || 0;
     this.solid = this.prog(`in vec3 p,n;uniform mat4 M,V;uniform vec3 eye,liq;out vec3 w,k,l;void main(){vec3 P=p;if(liq.x>0.)P.y*=clamp(liq.x-liq.y*p.x-liq.z*p.z,0.,1.);vec4 a=M*vec4(P,1);w=a.xyz;k=mat3(M)*n;l=p;gl_Position=V*a;}`,
       `in vec3 w,k,l;uniform vec3 eye,col,rim;uniform float a,glow,hot,t,cut,scan,gloss,form;uniform vec4 wv;out vec4 o;
       float hs(vec3 p){p=fract(p*vec3(.1031,.11369,.13787));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
