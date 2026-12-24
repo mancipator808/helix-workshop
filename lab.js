@@ -1,7 +1,7 @@
 // The web lab: jars on a shelf, two beakers on the dock, pouring, and pulling a strand to see how it behaves.
-import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix } from './math.js?v=60';
-import { R, fresh, addTo, pour, react, look, pct, mM, setIn, thick, test, snap, SET, POLY, STAGE } from './chem.js?v=60';
-import { Station } from './station.js?v=60'; export { STAGE };
+import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix } from './math.js?v=61';
+import { R, fresh, addTo, pour, react, look, pct, mM, setIn, thick, test, snap, SET, POLY, STAGE } from './chem.js?v=61';
+import { Station } from './station.js?v=61'; export { STAGE };
 // id, label, color, how see-through, fastest pour per second
 export const JARS = [['h2o', 'Water', [.55, .8, .95], .3, 22], ['algp', 'Alginate', [.86, .78, .6], .95, 1.1], ['guar', 'Guar gum', [.93, .9, .8], .95, .5], ['pva', 'PVA 4%', [.7, .86, .95], .35, 16], ['pvas', 'PVA 10%', [.62, .82, .95], .45, 14], ['glue', 'School glue', [.97, .97, .95], .97, 10],
   ['lact', 'Calcium lactate', [.96, .96, 1], .95, 1.6], ['cacl', 'Calcium chloride', [.72, .95, .9], .35, 12], ['bor', 'Borax', [.8, .8, 1], .35, 12], ['ace', 'Vinegar', [.95, .85, .55], .4, 14], ['gly', 'Glycerin', [1, .93, .8], .4, 9], ['lat', 'Latex', [1, .96, .86], .97, 10]];
