@@ -1,9 +1,9 @@
 // The web lab's machines: a dosing scale, magnetic stirrers, a centrifuge, a warmer, a probe arm and lab mode. HELIX runs them on the beakers,
 // or your hands do. There are no panels: the controls gather round whatever you reach for, and one amber control waits on the thing that needs doing next.
 // The chemistry comes from chem.js. Lumps, trapped air and machine timings are a simple simulation, and the room says so.
-import { cl, add, sub, mul, dot, len, mix, norm, qid, qmul, qaxis, qrot, qmix } from './math.js?v=64';
-import { R, fresh, addTo, thick } from './chem.js?v=64';
-import { BK, JR } from './lab.js?v=64';
+import { cl, add, sub, mul, dot, len, mix, norm, qid, qmul, qaxis, qrot, qmix } from './math.js?v=65';
+import { R, fresh, addTo, thick } from './chem.js?v=65';
+import { BK, JR } from './lab.js?v=65';
 
 // where things sit, in meters from the middle of the dock
 export const BENCH = { top: .002 }, PAD = { x: [-.105, .105], z: -.01, r: .054, h: .024 }, SPIN = { x: .3, z: -.075, r: .086, h: .1, deck: .03, window: .95, yaw: -.4 }, RAIL = { y: .27, r: .7, step: .083 };
@@ -120,7 +120,7 @@ export class Station {
     const b = B[i], p = this.pads[i]; if (!this.free(b)) return this.blocked(b);
     if (id == 'warm') { p.warm = !p.warm; this.cue(p.warm ? 'fit' : 'close'); this.say(p.warm ? 'Warming ' + b.k + ' to ' + WARM_TO + ' degrees. Lumps melt faster warm.' : 'Heat off.'); return true; }
     if (id == 'stir') { this.job = { k: 'stir', t: 0, i, had: p.lumps > .01 }; this.cue('join'); this.say(p.lumps > .01 ? 'Powder clumps, so I am stirring it out.' : 'Stirring ' + b.k + '.'); return true; }
-    if (id == 'spin') { b.auto = true; this.job = { k: 'spin', t: 0, i, air: p.air }; this.cue('pull'); this.say(p.air > .005 ? 'Into the centrifuge. There is air in it.' : 'Into the centrifuge. There is not much air to find.'); return true; }
+    if (id == 'spin') { b.auto = true; this.job = { k: 'spin', t: 0, i, air: p.air, rpm: 0, done: 0 }; this.cue('pull'); this.say(p.air > .005 ? 'Into the centrifuge. There is air in it.' : 'Into the centrifuge. There is not much air to find.'); return true; }
     if (id == 'probe') { this.job = { k: 'probe', t: 0, i }; this.cue('menu'); return true; }
   }
   blocked(b) { this.say('Put ' + (b.kind == 'jar' ? 'the ' + b.name.toLowerCase() : b.name.toLowerCase()) + ' back first.'); this.auto = false; return false; }
