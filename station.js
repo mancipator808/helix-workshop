@@ -1,9 +1,9 @@
 // The web lab's machines: a dosing scale, magnetic stirrers, a centrifuge, a warmer, a probe arm and lab mode. HELIX runs them on the beakers,
 // or your hands do. There are no panels: the controls gather round whatever you reach for, and one amber control waits on the thing that needs doing next.
 // The chemistry comes from chem.js. Lumps, trapped air and machine timings are a simple simulation, and the room says so.
-import { cl, add, sub, mul, dot, len, mix, norm, qid, qmul, qaxis, qrot, qmix } from './math.js?v=63';
-import { R, fresh, addTo, thick } from './chem.js?v=63';
-import { BK, JR } from './lab.js?v=63';
+import { cl, add, sub, mul, dot, len, mix, norm, qid, qmul, qaxis, qrot, qmix } from './math.js?v=64';
+import { R, fresh, addTo, thick } from './chem.js?v=64';
+import { BK, JR } from './lab.js?v=64';
 
 // where things sit, in meters from the middle of the dock
 export const BENCH = { top: .002 }, PAD = { x: [-.105, .105], z: -.01, r: .054, h: .024 }, SPIN = { x: .3, z: -.075, r: .086, h: .1, deck: .03, window: .95, yaw: -.4 }, RAIL = { y: .27, r: .7, step: .083 };
@@ -134,6 +134,8 @@ export class Station {
   // what still stands between this mix and the shooter
   problem(i = 0) { const p = this.pads[i]; return p.lumps > .01 ? 'It still has lumps. Stir it.' : p.air > .005 ? 'There is air in it. Spin it out.' : ''; }
   release(b) { b.auto = false; b.rest = true; if (!b.grow && b.s != 1) b.grow = 1; }
+  // the mix is about to change under a machine, so the machine stops first
+  halt() { if (this.job || this.auto || this.mode) { const warm = this.pads.map(p => p.warm); this.cancel(); this.pads.forEach((p, i) => p.warm = warm[i]); } }
   cancel() { this.job = null; this.sel = this.hint = null; this.selA = 0; this.lid = 0; this.auto = false; this.mode = false; for (const b of [...this.L.beakers, ...this.L.jars]) if (b.auto) { b.auto = false; b.s = 1; } for (const p of this.pads) p.warm = false; }
   // powder that lands in a beaker clumps, however it got there
   watch() {

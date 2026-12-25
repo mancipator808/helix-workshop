@@ -1,5 +1,5 @@
 // The disc player floats at the hub's left. Pinch a cover to load its disc, pinch it again for that disc's next song, pinch the deck to pause or play. No drawing in here.
-import { add, sub, len, mix, qid, qmul, qaxis, qrot, qinv, qmix, cl } from './math.js?v=63';
+import { add, sub, len, mix, qid, qmul, qaxis, qrot, qinv, qmix, cl } from './math.js?v=64';
 export const ALBUMS = [['night', 'Night Drive', 'rings'], ['focus', 'Focus', 'dots'], ['garage', 'Garage Mix', 'stripes'], ['late', 'Late Shift', 'sunset'], ['lab', 'Lab Hours', 'waves']];
 export const SLEEVE = .1, DECK = .115, TILT = .5, SWAP = .7; // meters, meters, radians, seconds for a disc to fly onto the deck
 export const PALM = { ring: .065, sweep: 2.4, card: .1267, w: .17, tall: .1058, bar: .1426, len: .1519, keys: .1135, gap: .0425 }; // the palm player, in meters from the middle of its disc. The volume ring runs this many radians each way from the top. The song bar is this long

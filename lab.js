@@ -1,7 +1,7 @@
 // The web lab: jars on a shelf, two beakers on the dock, pouring, and pulling a strand to see how it behaves.
-import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix } from './math.js?v=63';
-import { R, fresh, addTo, pour, react, look, pct, mM, setIn, thick, test, snap, SET, POLY, STAGE } from './chem.js?v=63';
-import { Station } from './station.js?v=63'; export { STAGE };
+import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix } from './math.js?v=64';
+import { R, fresh, addTo, pour, react, look, pct, mM, setIn, thick, test, snap, SET, POLY, STAGE } from './chem.js?v=64';
+import { Station } from './station.js?v=64'; export { STAGE };
 // id, label, color, how see-through, fastest pour per second
 export const JARS = [['h2o', 'Water', [.55, .8, .95], .3, 22], ['algp', 'Alginate', [.86, .78, .6], .95, 1.1], ['guar', 'Guar gum', [.93, .9, .8], .95, .5], ['pva', 'PVA 4%', [.7, .86, .95], .35, 16], ['pvas', 'PVA 10%', [.62, .82, .95], .45, 14], ['glue', 'School glue', [.97, .97, .95], .97, 10],
   ['lact', 'Calcium lactate', [.96, .96, 1], .95, 1.6], ['cacl', 'Calcium chloride', [.72, .95, .9], .35, 12], ['bor', 'Borax', [.8, .8, 1], .35, 12], ['ace', 'Vinegar', [.95, .85, .55], .4, 14], ['gly', 'Glycerin', [1, .93, .8], .4, 9], ['lat', 'Latex', [1, .96, .86], .97, 10]];
@@ -20,10 +20,10 @@ export class Lab {
   save() { try { localStorage.weblab = JSON.stringify(this.beakers.map(b => ({ vol: b.v0.vol, sp: b.v0.sp, x: b.v0.x, ind: b.v0.ind, T: b.v0.T }))); } catch {} }
   load() { try { const d = JSON.parse(localStorage.weblab); d.forEach((o, i) => { if (!(o.vol > 0 && o.vol <= BK.max)) return; const v = fresh('beaker'); Object.assign(v, { vol: o.vol, sp: o.sp, ind: o.ind || {}, T: 21 }); Object.assign(v.x, o.x); react(v, .001, true); const w = fresh('beaker'); addTo(w, 'h2o', .0001); pour(w, v, .0001); this.beakers[i].v0 = v; }); } catch {} }
   // remember the mix so a bad pour can be taken back
-  mark(b, from) { this.past.push({ t: this.t, v: this.beakers.map(x => structuredClone(x.v0)) }); if (this.past.length > 20) this.past.shift(); b.last = from; this.result = null; }
-  undo() { const p = this.past.pop(); if (!p) return false; this.beakers.forEach((b, i) => b.v0 = p.v[i]); this.result = null; this.info(); this.save(); return true; }
-  empty(i) { if (this.beakers[i].v0.vol <= 0) return false; this.mark(this.beakers[i]); this.beakers[i].v0 = fresh('beaker'); this.info(); this.save(); return true; }
-  example() { this.room.recipe = 0; this.mark(this.beakers[0]); for (const [i, L] of [[0, [['h2o', 100], ['algp', 3]]], [1, [['h2o', 100], ['lact', 5]]]]) { const v = fresh('beaker'); for (const [k, n] of L) addTo(v, k, n); this.beakers[i].v0 = v; } this.info(); this.save(); }
+  mark(b, from) { this.past.push({ t: this.t, v: this.beakers.map(x => structuredClone(x.v0)), pads: this.room.pads.map(p => ({ lumps: p.lumps, air: p.air, sum: p.sum, vol: p.vol, made: p.made })) }); if (this.past.length > 20) this.past.shift(); b.last = from; this.result = null; }
+  undo() { if (!this.past.length) return false; this.room.halt(); const p = this.past.pop(); this.beakers.forEach((b, i) => { b.v0 = p.v[i]; Object.assign(this.room.pads[i], p.pads[i]); }); /* as stirred and as bubbly as it was */ this.result = null; this.info(); this.save(); return true; }
+  empty(i) { this.room.halt(); if (this.beakers[i].v0.vol <= 0) return false; this.mark(this.beakers[i]); this.beakers[i].v0 = fresh('beaker'); this.info(); this.save(); return true; }
+  example() { this.room.halt(); this.room.recipe = 0; this.mark(this.beakers[0]); for (const [i, L] of [[0, [['h2o', 100], ['algp', 3]]], [1, [['h2o', 100], ['lact', 5]]]]) { const v = fresh('beaker'); for (const [k, n] of L) addTo(v, k, n); this.beakers[i].v0 = v; Object.assign(this.room.pads[i], { lumps: 0, air: 0, sum: 0, vol: 0 }); } /* fresh powder, so it's lumpy */ this.info(); this.save(); }
   tidy(now) { this.room.cancel(); for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); if (now) { const s = this.spot(b.kind == 'goo' ? b.src : b); b.p = s.p; b.q = s.q; } } }
   rest(b) { if (b.kind == 'goo') return; b.rest = true; b.away = 0; if (!b.st && !b.grow && b.s < 1) b.grow = 1; b.v = [0, 0, 0]; b.w = [0, 0, 0]; }
   // what is in a beaker, in plain words
