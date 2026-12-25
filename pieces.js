@@ -1,14 +1,14 @@
 // More pieces for the manufacturing bench: an original gauntlet and chest plate, built the same way as the mask
 // (parts that pull apart, each made of raised armor plates, glass panels and glowing seam lines). Meters; the piece is centered.
-import { Mesh } from './shapes.js?v=67'; import { add, mul } from './math.js?v=67';
-const T = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
+import { Mesh } from './shapes.js?v=68'; import { add, mul } from './math.js?v=68';
+export const T = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
 // a plate: F(u, v, lift) gives a point on the surface; the middle of the plate is raised, so its edges read as a bevel
 const plate = (F, u0, u1, v0, v1, nu = 18, nv = 18, h = .003, o = 0) => T(nv, j => T(nu, i => { const e = Math.min(Math.min(i, 1 - i) / .14, Math.min(j, 1 - j) / .14, 1); return F(u0 + (u1 - u0) * i, v0 + (v1 - v0) * j, o + h * (1 - (1 - e) ** 2)); }));
 const edge = (R, m, w = .0007) => { const n = R.length - 1, c = R[0].length - 1; m.tube([...R[0], ...R.map(r => r[c]), ...[...R[n]].reverse(), ...R.map(r => r[0]).reverse()], w, true, 4); return m; };
-function finish(parts, rot) { if (rot) { const [a, b] = rot, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), R = ([x, y, z]) => { const y1 = y * cb - z * sb, z1 = y * sb + z * cb; return [x * ca + z1 * sa, y1, -x * sa + z1 * ca]; }; for (const p of parts) { p.off = R(p.off); for (const s of p.subs) { const v = s.m.v; for (let i = 0; i < v.length; i += 3) { const q = R([v[i], v[i + 1], v[i + 2]]); v[i] = q[0]; v[i + 1] = q[1]; v[i + 2] = q[2]; } } } }
+export function finish(parts, rot) { if (rot) { const [a, b] = rot, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), R = ([x, y, z]) => { const y1 = y * cb - z * sb, z1 = y * sb + z * cb; return [x * ca + z1 * sa, y1, -x * sa + z1 * ca]; }; for (const p of parts) { p.off = R(p.off); for (const s of p.subs) { const v = s.m.v; for (let i = 0; i < v.length; i += 3) { const q = R([v[i], v[i + 1], v[i + 2]]); v[i] = q[0]; v[i + 1] = q[1]; v[i + 2] = q[2]; } } } }
   for (const p of parts) { const v = p.subs.filter(s => s.look != 'line' || p.subs.length == 1).flatMap(s => s.m.v), n = v.length / 6, step = Math.max(1, Math.floor(n / (p.small ? 120 : 420))); p.pts = []; for (let i = 0; i < n; i += step) p.pts.push([v[i * 6], v[i * 6 + 1], v[i * 6 + 2]]); p.c = mul(p.pts.reduce(add), 1 / p.pts.length); } return parts; }
-const part = (parts, name, off, subs, small) => parts.push({ name, off: mul(off, .075), small: !!small, subs });
-const solid = R => ({ m: new Mesh().grid(R), look: 'solid' }), glass = R => ({ m: new Mesh().grid(R), look: 'glass' }), line = m => ({ m, look: 'line' }), hot = m => ({ m, look: 'hot' });
+export const part = (parts, name, off, subs, small) => parts.push({ name, off: mul(off, .075), small: !!small, subs });
+export const solid = R => ({ m: new Mesh().grid(R), look: 'solid' }), glass = R => ({ m: new Mesh().grid(R), look: 'glass' }), line = m => ({ m, look: 'line' }), hot = m => ({ m, look: 'hot' });
 // some pieces are built turned a little so they show well on the bench: turn about y, then tip about x. The Suit maker undoes this to seat them on the dummy
 export const TILT = { gauntlet: [.75, -.22] };
 // gauntlet: the forearm runs along z with the wrist toward -z, top of the arm +y; layered faceted plates with a ridge down the middle

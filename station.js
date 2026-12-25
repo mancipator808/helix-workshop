@@ -1,9 +1,9 @@
 // The web lab's machines: a dosing scale, magnetic stirrers, a centrifuge, a warmer, a probe arm and lab mode. HELIX runs them on the beakers,
 // or your hands do. There are no panels: the controls gather round whatever you reach for, and one amber control waits on the thing that needs doing next.
 // The chemistry comes from chem.js. Lumps, trapped air and machine timings are a simple simulation, and the room says so.
-import { cl, add, sub, mul, dot, len, mix, norm, qid, qmul, qaxis, qrot, qmix } from './math.js?v=67';
-import { R, fresh, addTo, thick } from './chem.js?v=67';
-import { BK, JR } from './lab.js?v=67';
+import { cl, add, sub, mul, dot, len, mix, norm, qid, qmul, qaxis, qrot, qmix } from './math.js?v=68';
+import { R, fresh, addTo, thick } from './chem.js?v=68';
+import { BK, JR } from './lab.js?v=68'; import { CRAFT } from './craft.js?v=68';
 
 // where things sit, in meters from the middle of the dock
 export const BENCH = { top: .002 }, PAD = { x: [-.105, .105], z: -.01, r: .054, h: .024 }, SPIN = { x: .3, z: -.075, r: .086, h: .1, deck: .03, window: .95, yaw: -.4 }, RAIL = { y: .27, r: .7, step: .083 };
@@ -13,8 +13,10 @@ export const TOOLS = [['dose', 'Dose'], ['stir', 'Stir'], ['spin', 'Spin'], ['wa
 export const RECIPES = [
   { name: 'Example 1', A: [['h2o', 100], ['algp', 3]], B: [['h2o', 100], ['lact', 5]] },
   { name: 'Example 2', A: [['h2o', 80], ['glue', 20], ['algp', 2]], B: [['h2o', 100], ['lact', 5]] },
-  { name: 'Example 3', A: [['h2o', 80], ['glue', 20], ['algp', 3]], B: [['h2o', 100], ['lact', 5]] }];
-const ACTS = new Set(['dose', 'stir', 'spin', 'warm', 'probe', 'labmode', 'auto', 'recipe']), LUMPY = ['alg', 'guar'];
+  { name: 'Example 3', A: [['h2o', 80], ['glue', 20], ['algp', 3]], B: [['h2o', 100], ['lact', 5]] },
+  ...CRAFT.map((c, i) => ({ name: c.fluid, A: c.A, B: c.B, makes: i }))]; // fluids for the weapons you make. These get bottled, not tested as a strand
+export const BOTTLE = { at: [0, .2, .05], fill: [.7, 3.1], cap: 3.5, go: 3.9, end: 4.9 }; // seconds
+const ACTS = new Set(['dose', 'stir', 'spin', 'warm', 'probe', 'labmode', 'auto', 'recipe', 'bottle']), LUMPY = ['alg', 'guar'];
 const smooth = (a, b, x) => { const u = cl((x - a) / (b - a)); return u * u * (3 - 2 * u); }, arc = (a, m, b, u) => mix(mix(a, m, u), mix(m, b, u), u);
 const lumpy = v => LUMPY.reduce((s, k) => s + (v.x[k] || 0), 0);
 // how much of an ingredient is in there, in the unit its jar pours. The last thing listed in a jar is the one only that jar has
@@ -47,6 +49,9 @@ export class Station {
   think() {
     const L = this.L, B = L.beakers, full = B.map(b => b.v0.vol > .5), res = L.result, rows = this.rows(), odd = this.foreign(); this.plan = { rows, odd }; this.hint = null; if (this.job || this.auto || this.mode) return;
     const clump = [0, 1].find(i => full[i] && this.pads[i].lumps > .01), fizz = [0, 1].find(i => full[i] && this.pads[i].air > .005), r = rows.find(x => !x.ok);
+    if (this.makes >= 0) { // a weapon's fluid: weigh, stir, bottle, and off to the suit
+      const empty = !full[0] && !full[1]; if (this.gotIt && (empty || !odd && !r)) this.hint = { id: 'suit', label: 'Go to the suit' }; else if (odd) this.hint = { id: 'auto', label: 'Start clean' }; else if (!r) this.hint = { id: 'bottle', label: 'Bottle it' };
+      if (this.hint) return; }
     if (res && res.st && (res.grade != 'Success' || clump == null && fizz == null)) this.hint = res.grade == 'Success' ? { id: 'shoot', label: 'Take it to the shooter' } : null;
     else if (r && !odd) this.hint = r.step ? { id: r.step, i: r.i, label: r.step == 'stir' ? 'Stir it' : 'Spin out the air' } : { id: 'dose', i: r.i, jar: r.jar, label: 'Weigh ' + (r.unit == 'g' ? +(r.want - r.got).toFixed(1) + ' g' : Math.ceil(r.want - r.got) + ' mL') };
     else if (clump != null) this.hint = { id: 'stir', i: clump, label: 'Stir it' }; else if (fizz != null) this.hint = { id: 'spin', i: fizz, label: 'Spin out the air' }; else if (B[0].v0.vol >= 5) this.hint = { id: 'check', label: 'Test the strand' };
@@ -64,7 +69,7 @@ export class Station {
     this.tools.forEach((T, i) => { const c = this.L.beakers[i].p; T.forEach((b, j) => put(b, add(add(c, mul(side, (j % 2 ? 1 : -1) * .089)), [0, .048 - (j >> 1) * .043, 0]))); });
     this.spinBtns.forEach((b, i) => put(b, this.at([SPIN.x + (i ? .046 : -.046), SPIN.h + .075, SPIN.z + .03])));
     const above = j => add(this.L.spot(j).p, add([0, .066, 0], qrot(this.W.dock.q, [0, 0, .02]))); if (this.sel?.kind == 'jar') { const r = this.wanted(this.sel); if (r) this.jarBtn.label = 'Weigh ' + (r.unit == 'g' ? +(r.want - r.got).toFixed(1) + ' g' : Math.ceil(r.want - r.got) + ' mL'); put(this.jarBtn, above(this.sel)); }
-    const n = this.hint, b = this.next1; if (n) { b.label = n.label; b.wide = n.label.length > 13; b.hw = b.wide ? .064 : .046; put(b, n.jar ? above(n.jar) : n.i != null ? add(this.L.beakers[n.i].p, [0, .078, 0]) : this.at(n.id == 'shoot' ? [0, .02, .13] : [0, .19, 0])); }
+    const n = this.hint, b = this.next1; if (n) { b.label = n.label; b.wide = n.label.length > 13; b.hw = b.wide ? .064 : .046; put(b, n.jar ? above(n.jar) : n.i != null ? add(this.L.beakers[n.i].p, [0, .078, 0]) : this.at(n.id == 'shoot' || n.id == 'suit' ? [0, .02, .13] : [0, .19, 0])); }
     this.recipeBtns.forEach((b, i) => put(b, this.at([LIST.x[0] + .035, .045 - i * .042, LIST.z + .06 + i * .012]))); put(this.backBtn, this.at([0, -.015, .215]));
   }
   // ---------- your hands ----------
@@ -92,20 +97,27 @@ export class Station {
       const v = this.L.beakers[i].v0, p = this.pads[i], others = S[bk].filter(([id]) => id != 'h2o' && R[id][2] == 'mL').reduce((s, [id]) => s + holds(v, id), 0);
       for (const [id, want] of S[bk]) { const got = id == 'h2o' ? Math.max(0, v.vol - others) : holds(v, id), jar = this.L.jars.find(j => j.id == id); out.push({ bk, i, id, jar, want, got, unit: R[id][2], name: jar.name, ok: got >= want * .97 }); }
       if (S[bk].some(([id]) => LUMPY.includes(Object.keys(R[id][3])[0]))) { const smoothed = lumpy(v) > 0 && p.lumps < .01; out.push({ bk, i, step: 'stir', name: 'Stir smooth', goal: 'no lumps', ok: smoothed }, { bk, i, step: 'spin', name: 'Spin out air', goal: 'no bubbles', ok: smoothed && p.air < .005 }); }
-    } return out;
+    }
+    if (this.job?.k == 'bottle' || this.gotIt && this.L.beakers.every(b => b.v0.vol < .5)) for (const r of out) r.ok = true; // it's in the bottle, so the empty beakers aren't asking for more
+    return out;
   }
   // is there anything in the beakers that this recipe doesn't call for?
   foreign() { return this.L.beakers.some((b, i) => { const ref = fresh('beaker'), v = b.v0; for (const [id, n] of RECIPES[this.recipe]['AB'[i]]) addTo(ref, id, n); return v.vol > ref.vol * 1.05 || ['x', 'sp'].some(s => Object.keys(v[s]).some(k => v[s][k] > (ref[s][k] || 0) * 1.1 + .05)); }); }
+  // the weapon this recipe is for, and whether its fluid is already waiting at the suit, or used
+  get makes() { return RECIPES[this.recipe].makes ?? -1; }
+  get gotIt() { const c = this.makes, S = this.W.suit.gear.st; return c >= 0 && (S.mix[c] || S.made[c]); }
+  choose(i) { this.recipe = i; this.auto = false; this.save(); }
+  get mixed() { return this.rows().every(r => r.ok) && !this.foreign(); }
   free(b) { return b.rest && !b.by.length && !b.st && !b.away; }
   // the beaker a tool should work on: whichever needs it most, otherwise A, otherwise whatever has something in it
   target(k) { const P = this.pads, B = this.L.beakers; if (k && P[1][k] > P[0][k] + .01) return 1; return B[0].v0.vol > .5 ? 0 : B[1].v0.vol > .5 ? 1 : -1; }
   owns(id) { return ACTS.has(id); }
   act(id) {
-    if (id == 'recipe') { this.recipe = (this.recipe + 1) % RECIPES.length; this.auto = false; this.save(); this.say(RECIPES[this.recipe].name + '. Take the jar that lights up, or let me weigh it.'); return true; }
+    if (id == 'recipe') { this.recipe = (this.recipe + 1) % RECIPES.length; this.auto = false; this.save(); const c = this.makes; this.say(RECIPES[this.recipe].name + (c >= 0 ? ', for the ' + CRAFT[c].name.toLowerCase() : '') + '. Take the jar that lights up, or let me weigh it.'); return true; }
     if (id == 'labmode') return this.lab(!this.mode);
     if (this.mode) this.lab(false, true);
     const J = this.job; if (J) { if (J.k == id && id == 'stir') { J.end = true; this.auto = false; return true; } this.say(id == 'auto' ? 'I am already on it.' : 'One thing at a time. Let this finish.'); return false; }
-    if (id == 'auto') { if (this.foreign()) { this.L.mark(this.L.beakers[0]); for (const b of this.L.beakers) b.v0 = fresh('beaker'); this.L.info(); this.say('Starting clean. Undo brings the old mix back.'); } else this.say('Mixing ' + RECIPES[this.recipe].name + '.'); this.auto = true; return true; }
+    if (id == 'auto') { if (this.gotIt && this.L.beakers.every(b => b.v0.vol < .5)) return this.start('bottle'); if (this.foreign()) { this.L.mark(this.L.beakers[0]); for (const b of this.L.beakers) b.v0 = fresh('beaker'); this.L.info(); this.say('Starting clean. Undo brings the old mix back.'); } else this.say('Mixing ' + RECIPES[this.recipe].name + '.'); this.auto = true; return true; }
     this.auto = false; if (id == 'stir' || id == 'spin') this.L.result = null; return this.start(id);
   }
   start(id) {
@@ -115,6 +127,10 @@ export class Station {
       if (!this.free(r.jar) || !this.free(B[r.i])) return this.blocked(this.free(r.jar) ? B[r.i] : r.jar);
       const n = r.want - r.got; this.L.mark(B[r.i], r.jar); this.job = { k: 'dose', t: 0, jar: r.jar, i: r.i, id: r.id, base: r.got, want: r.want, n, got: 0, unit: r.unit, from: this.L.spot(r.jar), pour: r.unit == 'g' ? 1.8 : 1.4 };
       r.jar.auto = true; this.cue('pull'); this.say((r.unit == 'g' ? +n.toFixed(1) + ' grams' : Math.round(n) + ' milliliters') + ' of ' + r.name.toLowerCase() + ' into ' + r.bk + '. Weighing as I pour.'); return true;
+    }
+    if (id == 'bottle') {
+      const c = this.makes; if (c < 0) { this.say('That one goes to the shooter, not in a bottle.'); return false; } if (this.gotIt) { this.say(this.W.suit.gear.st.made[c] ? 'The ' + CRAFT[c].name.toLowerCase() + ' is already built.' : 'One is enough. It is already waiting at the suit.'); return false; } if (!this.mixed) { this.say(this.foreign() ? 'There is something else in there. Start clean.' : 'It is not finished yet.'); return false; }
+      for (const b of B) if (!this.free(b)) return this.blocked(b); this.L.mark(B[0]); this.job = { k: 'bottle', t: 0, c, fill: 0, p: this.at(BOTTLE.at), s: 0, had: B.map(b => b.v0.vol) }; this.W.suit.gear.st.mix[c] = true; this.W.suit.keep(); /* yours from here, even if you walk off while it fills */ this.cue('pull'); return true;
     }
     const i = this.pick?.i ?? this.target({ stir: 'lumps', spin: 'air' }[id]); if (i < 0) { this.say('Both beakers are empty. Weigh something in first.'); return false; }
     const b = B[i], p = this.pads[i]; if (!this.free(b)) return this.blocked(b);
@@ -159,7 +175,7 @@ export class Station {
       if (this.scan >= 1 && !this.forecast) { const f = this.forecast = this.L.forecast(), bad = this.problem(); f.ready = f.grade == 'Success' && !bad; this.cue(f.ready ? 'good' : 'bad'); this.say(f.ready ? 'Holds about ' + Math.round(Math.min(f.str, f.grip)) + ' grams. Ready to load on the shooter.' : bad || f.why || 'Not ready yet.'); } }
   }
   // mixing a whole recipe, one step after another
-  next() { const r = this.rows().find(x => !x.ok); if (r) { if (!this.start(r.step || 'dose')) this.auto = false; return; } if (!this.pads[0].probe) { this.start('probe'); return; } this.auto = false; this.W.tap({ id: 'check', wait: 0, press: 0 }); }
+  next() { const r = this.rows().find(x => !x.ok); if (r) { if (!this.start(r.step || 'dose')) this.auto = false; return; } if (this.makes >= 0) { this.auto = false; if (!this.gotIt) this.start('bottle'); return; } if (!this.pads[0].probe) { this.start('probe'); return; } this.auto = false; this.W.tap({ id: 'check', wait: 0, press: 0 }); }
   dose(J, dt, b, p) {
     const j = J.jar, up = smooth(0, .9, J.t), t0 = .9, t1 = t0 + .45, t2 = t1 + J.pour, flip = smooth(t0, t1, J.t) * (1 - smooth(t2, t2 + .35, J.t)), back = smooth(t2 + .35, t2 + 1.25, J.t);
     const home = this.L.spot(j), over = add(this.padSpot(J.i).p, [0, BK.h / 2 + OVER + JR.h / 2, 0]), mid = add(mix(home.p, over, .5), [0, .07, 0]);
@@ -180,5 +196,12 @@ export class Station {
     if (T > 2.1 && !J.told) { J.told = 1; this.cue('join'); this.say('Two thousand rpm. The bubbles get forced up and out.'); } if (T > 6 && !J.told2) { J.told2 = 1; p.air = 0; this.cue('ready'); this.say('Bubble-free. No air pockets to snap a strand.'); }
     if (T > 8) { b.s = 1; b.auto = false; this.lid = 0; this.finish(); }
   }
+  // both beakers run up into one bottle, which caps itself and goes over to the suit maker
+  bottle(J, dt) {
+    const B = this.L.beakers, T = J.t, O = BOTTLE; J.s = smooth(0, .6, T); J.fill = smooth(O.fill[0], O.fill[1], T); J.cap = smooth(O.fill[1], O.cap, T); const u = smooth(O.go, O.end, T); J.u = u; J.p = add(this.at(add(O.at, mul([-.75, .22, -.5], u * u))), [0, .05 * J.s - .05 + .004 * Math.sin(T * 2), 0]);
+    B.forEach((b, i) => { const v = b.v0, want = J.had[i] * (1 - J.fill); if (v.vol <= 0) return; if (want < .6) { b.v0 = fresh('beaker'); return; } const f = want / v.vol; if (f >= 1) return; v.vol = want; for (const s of ['sp', 'x', 'ind', 'met']) for (const k in v[s]) v[s][k] *= f; });
+    if (J.fill > 0 && J.fill < 1 && (J.blip = (J.blip || 0) - dt) <= 0) { J.blip = .12; this.L.emit('pour', { p: J.p }); }
+    if (T >= O.cap && !J.did) { J.did = 1; const C = CRAFT[J.c]; this.cue('lock'); this.say('Bottled. One ' + C.fluid.toLowerCase() + ', for the ' + C.name.toLowerCase() + '. ' + (this.toldPlay ? 'Off to the suit.' : 'What it does in there is make-believe.')); this.toldPlay = 1; }
+    if (T >= O.go && !J.gone) { J.gone = 1; this.cue('flick'); } if (T >= O.end) this.finish(); }
   probe(J, dt, b, p) { J.go = smooth(0, .9, J.t) * (1 - smooth(2.9, 3.8, J.t)); J.dip = smooth(.9, 1.3, J.t) * (1 - smooth(2.5, 2.9, J.t)); if (J.t > 2.1 && !J.read) { J.read = 1; this.read[J.i] = 0; p.probe = thick(b.v0); this.cue('lock'); const w = this.L.describe(b.v0)[2]; this.say(w + '. About ' + Math.round(p.probe * 1000).toLocaleString('en-US') + ' millipascal seconds.'); } if (J.t > 3.8) this.finish(); }
 }

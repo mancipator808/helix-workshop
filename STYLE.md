@@ -57,6 +57,8 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - **Weapons belong to the suit.** Each one sits in a bay that opens for it: doors on the gauntlets, a cap on the shoulders, and the middle of the chest. A bay glows amber while it's open and flashes white once as something locks in.
 - A bay opens before you get there, so you can see where something goes. Letting go does the rest.
 - Weapon light is ice, with amber for missiles and flares. It always says it's a light show.
+- **Something you still have to make is an outline.** It turns solid when it's built. Each made weapon keeps one colour from its bottle to its light, and none of them are red.
+- What's missing is named beside the suit, and the button takes you to the room that makes it.
 
 ### The vault
 

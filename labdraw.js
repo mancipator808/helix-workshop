@@ -1,11 +1,11 @@
 // Draws the web lab: two beakers on see-into stirrers over the hologram pad, the jars on their rail, the centrifuge and HELIX's arm. No panels:
 // every number floats beside the thing it measures, and controls show up round what you reach for (see station.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=67';
-import { Mesh } from './shapes.js?v=67'; import { labKit } from './labkit.js?v=67'; import { flat, cord, dotAt, metal, holo } from './mfgdraw.js?v=67';
-import { BK, JR, STAGE } from './lab.js?v=67'; import { R as STUFF } from './chem.js?v=67';
-import { BENCH, PAD, SPIN, RAIL, LIST, MOUTH, RECIPES, mass } from './station.js?v=67';
-import { POLY, SET, mM, thick } from './chem.js?v=67';
-import { BLUE, ICE, WHITE, flexArm, fabTex, latheMesh, ease2, wrap } from './draw.js?v=67';
+import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=68';
+import { Mesh } from './shapes.js?v=68'; import { labKit } from './labkit.js?v=68'; import { flat, cord, dotAt, metal, holo } from './mfgdraw.js?v=68';
+import { BK, JR, STAGE } from './lab.js?v=68'; import { R as STUFF } from './chem.js?v=68';
+import { vial } from './craftdraw.js?v=68'; import { CRAFT } from './craft.js?v=68'; import { BENCH, PAD, SPIN, RAIL, LIST, MOUTH, RECIPES, mass } from './station.js?v=68';
+import { POLY, SET, mM, thick } from './chem.js?v=68';
+import { BLUE, ICE, WHITE, flexArm, fabTex, latheMesh, ease2, wrap } from './draw.js?v=68';
 
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], CORAL = [1, .54, .48], C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0', coral: '#ff8a7a' };
 const line = rim => ({ glow: 1, a: 0, rim }), FLAT = qaxis([1, 0, 0], -Math.PI / 2), comma = n => Math.round(n).toLocaleString('en-US');
@@ -81,6 +81,8 @@ export function webLab(D, W, S) {
   L.beakers.forEach((b, i) => { const k = b.s * pop(i), X = mat(low(b, 0), b.q, [BK.r * k, BK.h * k, BK.r * k]); glass(R.glass, X, { hot: b.hot }); D.surf(R.marks, X, line(mul(ICE, .8))); D.surf(R.thin, mat(low(b, BK.h), qmul(b.q, FLAT), BK.r * 1.06 * k), line(ICE)); });
   L.jars.forEach((b, i) => { const k = jarK(b, i); if (k > .02) glass(R.jar, mat(low(b, 0), b.q, [JR.r * k, JR.h * k, JR.r * k]), { hot: b.hot }); });
   D.labLid();
+  // bottling: the fluid climbs out of both beakers in a ribbon and winds into the bottle
+  if (J?.k == 'bottle') { const c = CRAFT[J.c].col, z = J.s * (1.5 - .9 * (J.u || 0)), lip = add(J.p, [0, .03 * z, 0]); vial(D, J.p, qmul(dk.q, qaxis([0, 1, 0], t * .8)), z, c, J.fill, J.cap || 0, J.did ? .6 : 0); if (J.fill > 0 && J.fill < 1) L.beakers.forEach((b, i) => { if (b.v0.vol <= 0) return; const a = L.surface(b), s = i ? 1 : -1, g = cl(J.t * 3 - 2.1), n = 18, P = [...Array(n + 1)].map((_, j) => { const u = j / n * g, w = u * 7 - t * 5, r = .016 * Math.sin(u * Math.PI); return add(add(mix(a, lip, u), [0, .09 * Math.sin(u * Math.PI) * u, 0]), qrot(dk.q, [s * .03 * Math.sin(u * Math.PI) + Math.cos(w) * r, 0, Math.sin(w) * r])); }); strand(P, P.map((_, j) => .0024 * (1 - .4 * j / n)), { col: mix(L.lookNow[i].col, c, .5), a: .85, gloss: 1.1, rim: WHITE }); }); clear(() => { dotAt(D, J.p, .07 * z, c, .3 + .5 * J.fill); if (J.did && J.t < 3.9) flat(D, R.thin, mat(J.p, D.facing(J.p), .02 + .16 * (J.t - 3.5)), WHITE, 1 - (J.t - 3.5) / .4); }); }
   // each jar's collar and dosing cap
   L.jars.forEach((b, i) => { const k = jarK(b, i); if (k > .02 && away > .5) model(K.cap, low(b, 0), b.q, k, { dim: sel && sel != b && sel.kind != 'jar' ? 1 - .5 * sa : 1, hi: b.hot * .5, ln: b == nextJar ? AMBER : undefined }); });
 
@@ -108,6 +110,7 @@ function readouts(D, W, M, L, H, at, face, low, J, idle, away, pop) {
   // the recipe, written beside the beaker it belongs to
   const quiet = away * (sel == L.beakers[0] || sel == L.beakers[1] || sel == 'spin' ? 1 - .85 * sa : 1), mark = (r, i) => [r.ok ? '✓' : i == now ? '›' : '·', r.name, r.goal ? (r.ok ? 'done' : r.goal) : r.ok ? r.want + ' ' + r.unit : r.got > .05 * r.want ? r.got.toFixed(r.unit == 'g' ? 1 : 0) + ' / ' + r.want + ' ' + r.unit : r.want + ' ' + r.unit, r.ok ? C.mint : i == now ? C.amber : C.steel, r.ok || i == now ? 1 : 0], col = b => rows.map((r, i) => [r, i]).filter(([r]) => r.bk == b).map(([r, i]) => mark(r, i));
   list(D, 'A', RECIPES[M.recipe].name + '  ·  Beaker A', col('A'), at([LIST.x[0], LIST.y, LIST.z]), turned(-1), quiet * pop(2));
+  if (M.makes >= 0) word(D, 'mk', 'For the ' + CRAFT[M.makes].name.toLowerCase(), at([LIST.x[0], LIST.y + .092, LIST.z]), turned(-1), .028, quiet * pop(2), { css: C.amber, z: 56, wt: 500, track: 1 });
   if (!res) list(D, 'B', 'Beaker B', col('B'), at([LIST.x[1], LIST.y, LIST.z]), turned(1), quiet * pop(3)); else strandTest(D, W, M, L, res, at, face, turned, quiet);
   // what's on each scale, engraved in front of it
   L.beakers.forEach((b, i) => { const c = at([PAD.x[i], .014, PAD.z + .083]), q = qmul(W.dock.q, qaxis([1, 0, 0], -.95)), there = b.rest && !b.auto, d = dose && J.i == i, T = d ? (J.base + J.got).toFixed(J.unit == 'g' ? 2 : 0) + ' / ' + J.want + ' ' + J.unit : there ? mass(b.v0).toFixed(1) + ' g' : '–'; word(D, 'm' + i, b.k + '   ' + T, c, q, .03, away * pop(1 + i), { css: d ? J.done ? C.mint : '#ffc98a' : C.white, z: 66, wt: 500, track: 1 }); });

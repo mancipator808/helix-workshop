@@ -1,5 +1,5 @@
 // HELIX's ears. Say his name, then what you want. Speech becomes text inside the headset (see ears/), and this file decides what it means.
-import { SUITS } from './suit.js?v=67';
+import { RECIPES } from './station.js?v=68'; import { SUITS } from './suit.js?v=68';
 const NAMES = ['helix', 'helux', 'heelix', 'helex', 'helics', 'healix', 'hillix', 'helixs', 'elix', 'felix', 'halix', 'hilix', 'helicks', 'helic', 'helixes'];
 const near = (a, b) => { if (a == b) return 0; const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] != b[j - 1])); d = t; } } return p[b.length]; };
 export const plain = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -15,6 +15,9 @@ const SAY = [
   ['go:hub', 'hub', 'go home', 'home base', 'main room', 'go back', 'take me home'], ['go:mask', 'manufacturing', 'workbench', 'manufacture'], ['go:lab', 'web lab', 'weblab', 'the lab', 'to lab', 'open lab', 'chemistry'],
   ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'],
   ['piece:gauntlet', 'gauntlet'], ['piece:chest', 'chest plate', 'chestplate', 'chest piece'], ['piece:mask', 'the mask', 'show mask', 'my mask', 'load mask', 'helmet'],
+  ['piece:ioncore', 'ion|iron core'], ['piece:frostnozzle', 'frost nozzle'], ['piece:arccoil', 'arc|ark coil'], ['piece:novaring', 'nova ring'], ['print:ioncore', 'print|make ion|iron core'], ['print:frostnozzle', 'print|make frost nozzle'], ['print:arccoil', 'print|make arc|ark coil'], ['print:novaring', 'print|make nova ring'],
+  ['mix:0', 'stabilizer|stabiliser', 'mix|make stabilizer|stabiliser'], ['mix:1', 'coolant', 'mix|make coolant'], ['mix:2', 'conductive gel', 'mix|make conductive gel'], ['mix:3', 'glow gel', 'mix|make glow gel'], ['bottle', 'bottle it', 'bottle that', 'bottle mix', 'bottle up'],
+  ['suit:gw8', 'ion|iron cannon', 'build|make ion|iron cannon'], ['suit:gw9', 'frost jet', 'build|make frost jet'], ['suit:gw10', 'arc|ark caster', 'build|make arc|ark caster'], ['suit:gw11', 'nova burst', 'build|make nova burst'],
   ['print:mask', 'print mask'], ['print:gauntlet', 'print gauntlet'], ['print:chest', 'print chest'],
   ['apart', 'pull apart', 'political part', 'take apart', 'pull it|mask|that|this apart', 'take it|mask|that|this apart', 'explode', 'separate', 'show parts', 'disassemble', 'break it down', 'apart', 'pull it|suit|mask|that|this open', 'pull open'], ['together', 'back together', 'put it together', 'put everything together', 'assemble', 'reassemble', 'close it up', 'close suit|mask'],
   ['size', 'real size', 'actual size', 'life size', 'true size', 'full size'], ['reset', 'reset', 'tidy up', 'tidy', 'start over', 'put everything back'], ['back', 'bring back', 'bring it back', 'bring everything back', 'show everything', 'come back'], ['hide', 'hide everything', 'clear the room', 'clear everything', 'move everything', 'hide the workshop'],
@@ -75,8 +78,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=67');
-      this.work = new Worker('ears/listen.js?v=67', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=68');
+      this.work = new Worker('ears/listen.js?v=68', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate, words: WORDS }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -135,7 +138,8 @@ export class Voice {
       if (id == 'warm' && quit && on) { for (const p of R.pads) p.warm = false; return a.say('Heat off.'); }
       if (id == 'warm' && !quit && R.pads[R.target()]?.warm) return a.say('It is already warming.');
       if (quit && !on || !quit && on && id != 'warm') return a.say({ stir: ['Already stirring.', 'Nothing is stirring.'], warm: ['', 'The heat is already off.'], labmode: ['Lab mode is already on.', 'Lab mode is already off.'], practice: ['Practice is already on.', 'Practice is already off.'] }[id][+quit]); }
-    if (['check', 'example', 'undo', 'emptya', 'emptyb', 'dose', 'stir', 'spin', 'warm', 'probe', 'labmode', 'auto', 'recipe'].includes(id)) return inRoom('lab', id);
+    if (id == 'mix') { show(); if (W.mod != 'lab') W.open('lab'); const R = W.lab.room, i = RECIPES.findIndex(r => r.makes == arg); if (R.job) return a.say('One thing at a time. Let this finish.'); R.choose(i); return R.gotIt ? R.start('bottle') : a.tap(R.mixed ? 'bottle' : 'auto'); }
+    if (['bottle', 'check', 'example', 'undo', 'emptya', 'emptyb', 'dose', 'stir', 'spin', 'warm', 'probe', 'labmode', 'auto', 'recipe'].includes(id)) return inRoom('lab', id);
     if (['fire', 'compare', 'wear', 'clean', 'cnoz', 'ccart', 'scan'].includes(id)) return inRoom('shoot', id);
     if (id == 'fstart' && W.mod == 'mask' && /\bprint (it|this|that)\b/.test(plain(raw))) return inRoom('mask', 'tofab'); // the button in here says Print it, and means the piece in front of you
     if (id == 'fstart') return inRoom('fab', W.fab.state == 'paused' ? 'fpause' : id); // starting a paused print means carrying on with it

@@ -1,22 +1,23 @@
 // Manufacturing: the piece is the room. It stands in front of you, taller than you can reach round, and your hands open it, turn it and throw
 // its parts to the Fabricator. No drawing in here (see mfgdraw.js). Loads, clearances, materials and version dates are placeholders.
-import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot, qinv } from './math.js?v=67'; import { buildBigMask } from './bigmask.js?v=67';
+import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot, qinv } from './math.js?v=68'; import { buildBigMask } from './bigmask.js?v=68'; import { CRAFT, craftPiece } from './craft.js?v=68';
 // what a part will be printed in
-export const stuff = n => /lens|Display|spine/.test(n) ? 'Clear resin' : /Eye|eyelid|guard|Ab|vents/i.test(n) ? 'PETG' : /cuff|Collar|side$/.test(n) ? 'TPU 95A' : 'PETG-CF';
+export const stuff = n => /lens|Display|spine|chamber/i.test(n) ? 'Clear resin' : /Eye|eyelid|guard|Ab|vents/i.test(n) ? 'PETG' : /cuff|Collar|side$/.test(n) ? 'TPU 95A' : 'PETG-CF';
 // how each piece came together, oldest first: version, date, what changed, the parts that arrived
 const both = (...n) => n.flatMap(x => ['Left ' + x, 'Right ' + x]);
 export const VERSIONS = {
   mask: [['V1', 'Oct 28', 'Inner frame only', []], ['V2', 'Nov 9', 'Back and sides', [...both('temple', 'back plate', 'nape'), 'Crown cap']], ['V3', 'Nov 21', 'Eyes added', ['Eye frames', ...both('lens', 'eyelids')]], ['V4', 'Dec 3', 'Face plates', ['Crest', 'Nose', ...both('forehead', 'cheek', 'jaw', 'vents')]], ['V5', 'Dec 19', 'Chin cup, 2 mm clearance', ['Chin cup']]],
   gauntlet: [['V1', '', 'Forearm plates only', ['Forearm plates']], ['V2', '', 'Closed underneath', ['Under plates', 'Side guards']], ['V3', '', 'Cuff and knuckle guard', ['Wrist cuff', 'Knuckle guard']], ['V4', '', 'Display added', ['Display']], ['V5', '', 'Shooter mount added', ['Shooter mount']]],
   chest: [['V1', '', 'Chest plates only', ['Left chest', 'Right chest']], ['V2', '', 'Center spine added', ['Center spine']], ['V3', '', 'Ab plates added', ['Ab plates']], ['V4', '', 'Side panels added', ['Left side', 'Right side']], ['V5', '', 'Collar added', ['Collar']]],
+  ...Object.fromEntries(Object.entries({ ioncore: ['Ion chamber', 'Lower cap', 'Top cap', 'Rib cage', 'Contact belt'], frostnozzle: ['Cold tank', 'Cooling fins', 'Throat', 'Bell', 'Feed valves'], arccoil: ['Base plate', 'Coil post', 'Winding', 'Crown ring', 'Spark horns'], novaring: ['Back ring', 'Focus ring', 'Clamps', 'Lens', 'Petals'] }).map(([id, L]) => [id, L.map((n, i) => ['V' + (i + 1), '', n + (i ? ' added' : ' only'), [n]])])),
 };
 export const RAIL = { w: .34, y: .1, z: .1 };
 export const SCAN_AT = [.8, 2.9], LOAD_AT = [.6, 2.6]; // seconds: when the scan and the load start and finish
 export const BUILD = { plates: [.5, 2.1], scan: [3, 4.6], done: 4.8 }; // the piece assembling itself when you walk in
-export const FULL = { mask: 1.15, gauntlet: 1.05, chest: .75 }; // each piece's starting size (1 is life size), floating over the pad within reach
+export const FULL = { mask: 1.15, gauntlet: 1.05, chest: .75, ...Object.fromEntries(CRAFT.map(c => [c.piece, 1.75])) }; // each piece's starting size (1 is life size), floating over the pad within reach
 export const SPOT = { stage: [0, .32, -1.45], fab: [.86, .06, -.5], suit: [-1.1, .15, -.9], helix: [-1.2, .38, -.42], bin: [-.52, .02, .2] }; // from the dock. The piece only backs off to the stage when you make it much bigger
 const REGROW = 2.4; // seconds before the piece grows back a part you scrapped
-const NAMES = { mask: 'Mask', gauntlet: 'Gauntlet', chest: 'Chest plate' }, FLICK = 1.2; // m/s: fast enough to count as a throw at the Fabricator
+const NAMES = { mask: 'Mask', gauntlet: 'Gauntlet', chest: 'Chest plate', ...Object.fromEntries(CRAFT.map(c => [c.piece, c.part])) }, FLICK = 1.2; // m/s: fast enough to count as a throw at the Fabricator
 const smooth = x => { x = cl(x); return x * x * (3 - 2 * x); };
 export const flyAt = (a, v, b, u) => { const e = 1 - Math.pow(1 - u, 1.7), q = 1 - e, c = add(a, mul(v, .22)), d = add(b, [0, .75, 0]); return add(add(mul(a, q * q * q), mul(c, 3 * q * q * e)), add(mul(d, 3 * q * e * e), mul(b, e * e * e))); };
 export class Mfg {
@@ -81,7 +82,7 @@ export class Mfg {
     if (id == 'print') { if (this.sel) this.launch(this.sel, [0, .6, 0]); return true; }
     if (id == 'putback') { if (this.sel) { for (const h of [...this.sel.by]) W.drop(h, true); W.goHome(this.sel); } return true; }
     if (id == 'send') { this.emit('how'); return true; }
-    if (id == 'tofab' || id == 'tosuit') { const to = id == 'tofab' ? 'fab' : 'suit'; const p = to == 'fab' && (W.parts.find(x => x.by.length) || this.sel); /* a part you hold or reach for goes on its own; otherwise it's the whole piece */ if (p) { this.launch(p, [0, .6, 0]); return true; } this.close(); this.flights.push({ t: 0, to, whole: true, name: NAMES[W.project], piece: W.project, from: W.mask.p, q: W.mask.q, s: 1, v: [0, 1, 0] }); this.emit('fly', W.mask); return true; }
+    if (id == 'tofab' || id == 'tosuit') { const to = id == 'tofab' || craftPiece(W.project) >= 0 /* a weapon part has to be printed first */ ? 'fab' : 'suit'; if (id == 'tosuit' && to == 'fab') { this.sel = null; this.emit('first'); } const p = to == 'fab' && (W.parts.find(x => x.by.length) || this.sel); /* a part you hold or reach for goes on its own; otherwise it's the whole piece */ if (p) { this.launch(p, [0, .6, 0]); return true; } this.close(); this.flights.push({ t: 0, to, whole: true, name: NAMES[W.project], piece: W.project, from: W.mask.p, q: W.mask.q, s: 1, v: [0, 1, 0] }); this.emit('fly', W.mask); return true; }
     return false;
   }
   // a scrapped part can be hurried back. One at the Fabricator can't
@@ -146,7 +147,7 @@ export class Mfg {
   }
   // controls fan out over the part. They keep the same size to your eye, near or far
   lay(head) {
-    const W = this.W, face = p => { const v = sub(head, p); return qaxis([0, 1, 0], Math.atan2(v[0], v[2])); }; let n = 0; for (const b of this.minis) if (b.id != 'bench:' + W.project) { const p = this.at([-.29 - n * .12, .02, .0 + n * .04]); n++; b.k = 1; b.hw = b.hh = .055 * b.k; b.at = { p, q: face(p) }; }
+    const W = this.W, face = p => { const v = sub(head, p); return qaxis([0, 1, 0], Math.atan2(v[0], v[2])); }; const N = [0, 0]; for (const b of this.minis) if (b.id != 'bench:' + W.project) { const up = craftPiece(b.id.slice(6)) >= 0 ? 1 : 0, n = N[up]++, p = this.at(up ? [-.3 - n * .105, .2, -.06 + n * .035] /* weapon parts, on a row of their own */ : [-.28 - n * .1, .02, -.02 * n]); b.k = 1; b.hw = b.hh = .055 * b.k; b.at = { p, q: face(p) }; }
     if (!this.sel) return; const T = this.tools, c = this.center(this.sel), w = W.pose(this.sel), d = Math.max(.25, len(sub(head, c))), q = face(c), k = Math.max(.022, d * .034), z = this.sel.d.lo ? mul(sub(this.sel.d.hi, this.sel.d.lo), w.s / 2) : [.05 * w.s, .05 * w.s, 0], rx = Math.max(Math.max(z[0], z[2] * .7) + k * 2.6, k * (T.length > 3 ? 5.6 : 4.4)), ry = z[1] + k * 1.7; this.ring = { c, q, rx, ry, k };
     T.forEach((b, i) => { const a = (T.length == 1 ? 90 : 158 - i * 136 / (T.length - 1)) * Math.PI / 180; b.k = k; b.ang = a; b.hw = k * 1.9; b.hh = k * .85; b.at = { p: add(c, qrot(q, [Math.cos(a) * rx, Math.sin(a) * ry, z[2] * .6 + .02])), q }; });
   }
@@ -159,7 +160,7 @@ export function mfgSays(e, b, { say, tip, play, send, missing }) {
   else if (e == 'nochin') { play('bad'); say((b == 'fit' ? 'The fit check' : 'The pull test') + ' only knows the chin cup so far. Bring up the mask first.'); }
   else if (e == 'away') { play('bad'); say(b.gone?.bin ? 'One second. A new ' + b.name.toLowerCase() + ' is on its way.' : 'The ' + b.name.toLowerCase() + ' is at the Fabricator.'); }
   else if (e == 'ver') { play('pull'); say('Pinch the slider and drag back through the versions.'); } else if (e == 'version') { play('touch'); if (b[0] == 'V1') tip('v1', 'This is where it started.'); }
-  else if (e == 'how') say('Throw a part at the Fabricator, on your right. For the whole thing, say send to the fabricator.');
+  else if (e == 'first') tip('first', 'It has to be printed first. Sending it to the fabricator.'); else if (e == 'how') say('Throw a part at the Fabricator, on your right. For the whole thing, say send to the fabricator.');
   else if (e == 'same') play('touch'); else if (e == 'off') play('close');
   else if (e == 'rise') play('rise'); else if (e == 'plate') play('plate', Math.random() * 1.4 - .7); else if (e == 'scan') { play('scanup'); }
   else if (e == 'duo') play('join'); else if (e == 'opened') { play('open'); tip('opened', b + ' parts. Do keep track of them. Take one, or throw it at the Fabricator.'); }

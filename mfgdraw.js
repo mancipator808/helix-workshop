@@ -1,8 +1,8 @@
 // Draws the Manufacturing room: the giant piece on its floor rings, what's inside it, readouts that sit on the parts, light from your hands,
 // and the Fabricator off to the right. There are no panels in here (see mfg.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, dot, len, mix, norm, cross, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=67';
-import { Mesh } from './shapes.js?v=67'; import { MAT, buildCore } from './bigmask.js?v=67'; import { RAIL, SCAN_AT, LOAD_AT, BUILD, SPOT, VERSIONS, stuff, flyAt } from './mfg.js?v=67';
-import { scrapBin } from './fabdraw.js?v=67'; import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, finished, ease2 } from './draw.js?v=67';
+import { cl, add, sub, mul, dot, len, mix, norm, cross, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=68';
+import { Mesh } from './shapes.js?v=68'; import { MAT, buildCore } from './bigmask.js?v=68'; import { RAIL, SCAN_AT, LOAD_AT, BUILD, SPOT, VERSIONS, stuff, flyAt } from './mfg.js?v=68';
+import { scrapBin } from './fabdraw.js?v=68'; import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, finished, ease2 } from './draw.js?v=68';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2;
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 // ---------- shaders ----------
@@ -121,7 +121,7 @@ export function mfgBench(D, W, k) { const gl = D.gl, d = W.dock, R = D.rings, r 
   // two thin rings rise through the piece
   if (W.mod == 'mask') for (let i = 0; i < 2; i++) { const u = (D.t * .16 + i * .5) % 1; flat(D, R.thin, mat(add(d.p, [0, .012 + u * .32, 0]), dq, (.15 - .05 * u) * k), ICE, Math.sin(u * Math.PI) * .5 * (1 - .75 * W.mfg.f) * k); }
   gl.depthMask(true); }
-function minis(D, W, k) { const F = W.mfg, yaw = 2 * Math.atan2(W.dock.q[1], W.dock.q[3]), yw = [Math.cos(yaw), Math.sin(yaw)]; for (const b of F.minis) { const id = b.id.slice(6); if (id == W.project) continue; const z = b.k || 1, s = { mask: .32, gauntlet: .28, chest: .2 }[id] * z * k, p = add(b.at.p, [0, .012 * z * b.hot, 0]), q = qmul(b.at.q, qaxis([0, 1, 0], D.t * .3)); metal(D, whole(D, W, id), mat(p, q, s), { yw, hi: b.hot, dim: .8 + .2 * b.hot }); D.gl.depthMask(false); const c = add(p, qrot(b.at.q, [0, -.052 * z, 0])); D.card(word(D, 'mini', b.label, { css: b.hot > .3 ? C.white : C.ice }), c, D.facing(c), .018 * z, k, 1); D.gl.depthMask(true); } }
+function minis(D, W, k) { const F = W.mfg, yaw = 2 * Math.atan2(W.dock.q[1], W.dock.q[3]), yw = [Math.cos(yaw), Math.sin(yaw)]; for (const b of F.minis) { const id = b.id.slice(6); if (id == W.project) continue; const z = b.k || 1, s = ({ mask: .32, gauntlet: .28, chest: .2 }[id] || .52) * z * k, p = add(b.at.p, [0, .012 * z * b.hot, 0]), q = qmul(b.at.q, qaxis([0, 1, 0], D.t * .3)); metal(D, whole(D, W, id), mat(p, q, s), { yw, hi: b.hot, dim: .8 + .2 * b.hot }); D.gl.depthMask(false); const c = add(p, qrot(b.at.q, [0, -.052 * z, 0])); D.card(word(D, 'mini', b.label, { css: b.hot > .3 ? C.white : C.ice }), c, D.facing(c), .018 * z, k, 1); D.gl.depthMask(true); } }
 // ---------- everything ----------
 export function mfgRoom(D, W, S) { const gl = D.gl, F = W.mfg, k = ease2((W.modT - .1) / .5) * cl((S.boot - .45) * 1.4); if (k <= 0) return; const R = D.rings;
   gl.depthMask(false); floor(D, W, k); gl.depthMask(true); piece(D, W, k); helper(D, W, k); station(D, W, S, k * ease2((F.bt - 1) / 1)); queueLine(D, W, S, k * ease2((F.bt - 1.4) / 1)); minis(D, W, k); scrapBin(D, W, k); for (const f of F.flights) flight(D, W, f); gl.depthMask(false); threads(D, W); readouts(D, W, k); tests(D, W, k); gl.disable(gl.DEPTH_TEST); controls(D, W); gl.enable(gl.DEPTH_TEST);
