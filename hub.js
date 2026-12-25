@@ -1,5 +1,5 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=61';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=62';
 export const BOARD_H = .42; // board height in meters
 export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker'], ['fab', 'Fabricator']];
 export class Hub {

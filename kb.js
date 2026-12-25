@@ -1,5 +1,5 @@
 // The split keyboard: two halves that fold out under your hands, and a writing strip between them.
-import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=61';
+import { cl, add, sub, mul, dot, len, norm, qaxis, qmul, qrot, qinv } from './math.js?v=62';
 export const KP = .0195, KS = .017;
 // [label, row, column, width, kind]; columns run 0..5 across each half, row 0 is the number row
 const LAYOUT = [
@@ -17,15 +17,17 @@ export class Keys {
   show(on, c, yaw) { if (on == this.open) return; this.open = on; if (on && c) this.place(c, yaw); this.cool = .5; this.fing = {}; this.emit(on ? 'open' : 'close'); }
   local(h, p) { return qrot(qinv(h.q), sub(p, h.p)); }
   keyAt(side, l) { for (const k of HALF[side]) if (Math.abs(l[0] - k.x) < k.w * KP / 2 && Math.abs(l[2] - k.z) < KP / 2) return k; return null; }
+  // is this fingertip over the keys or the word pills? Then it's typing, and nothing behind the keyboard should feel it
+  over(p) { return this.open && !!p && (this.halves.some(h => { const l = this.local(h, p); return Math.abs(l[0]) < HW / 2 + .015 && Math.abs(l[2]) < HD / 2 + .015 && l[1] > -.05 && l[1] < .06; }) || this.sug.some((_, i) => len(sub(p, this.pill(i))) < .035)); }
   pill(i) { return add(this.mid.p, qrot(this.mid.q, [(i - 1) * .055, .06, -.03])); }
   suggest() { const m = this.text.match(/([a-zA-Z']+)$/), w = m ? m[1].toLowerCase() : ''; this.sug = w.length < 1 ? [] : [...new Set(WORDS.filter(x => x.startsWith(w) && x != w))].sort((a, b) => a.length - b.length).slice(0, 3); }
   press(c, at) { let t = this.text; const start = !t.trim() || /[.?!\n]\s*$/.test(t), was = t;
     if (c == 'Delete') t = t.slice(0, -1); else if (c == 'Shift') { this.shift = !this.shift; this.emit('key', c, at); return; } else if (c == 'Undo') { t = this.hist.pop() ?? t; this.text = t; this.suggest(); this.keep(); this.emit('key', c, at); return; }
     else if (c == 'Note') { if (t.trim()) { this.emit('sticky', t.trim()); t = ''; } else this.emit('empty'); } else if (c == 'Save' || c == 'Enter') { if (t.trim()) { this.notes.push({ text: t.trim(), at: Date.now() }); this.emit('save', t.trim()); t = ''; } else this.emit('empty'); }
-    else if (c == 'Copy') { this.clip = t; this.emit('copy'); } else if (c == 'Paste') t += this.clip || ''; else if (c == 'Find') { this.emit('find'); return; } else if (c == 'Mix') t += (t && !/\s$/.test(t) ? ' ' : '') + 'Mix: '; else if (c == 'Measure') t += (t && !/\s$/.test(t) ? ' ' : '') + '__ cm';
+    else if (c == 'Copy') { if (t.trim()) { this.clip = t; this.emit('copy'); } else this.emit('nocopy'); } else if (c == 'Paste') t += this.clip || ''; else if (c == 'Find') { this.emit('find'); return; } else if (c == 'Mix') t += (t && !/\s$/.test(t) ? ' ' : '') + 'Mix: '; else if (c == 'Measure') t += (t && !/\s$/.test(t) ? ' ' : '') + '__ cm';
     else if (c == ' ') t += ' '; else if (c.length == 1 && /[A-Z]/.test(c)) { t += start || this.shift ? c : c.toLowerCase(); this.shift = false; } else t += c;
     if (t != was) { this.hist.push(was); if (this.hist.length > 60) this.hist.shift(); } this.text = t.slice(-400); this.pulse = 1; this.suggest(); this.keep(); this.emit('key', c, at); }
-  pick(i, at) { const w = this.sug[i]; if (!w) return; this.text = this.text.replace(/([a-zA-Z']+)$/, m => (m[0] == m[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w)) + ' '; this.suggest(); this.keep(); this.emit('key', 'word', at); }
+  pick(i, at) { const w = this.sug[i]; if (!w) return; this.hist.push(this.text); if (this.hist.length > 60) this.hist.shift(); this.text = this.text.replace(/([a-zA-Z']+)$/, m => (m[0] == m[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w)) + ' '; this.suggest(); this.keep(); this.emit('key', 'word', at); }
   // inp: what the headset says about each hand (palm, facing, open); bones: the finger bones
   step(dt, inp, bones, head, yaw, busy) {
     this.k += ((this.open ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 9)); this.cool -= dt; this.hot.clear(); this.pulse = Math.max(0, (this.pulse || 0) - dt * 3);

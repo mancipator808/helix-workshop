@@ -1,6 +1,6 @@
 // Sticky notes: peel one off a pad, toss it at a real wall and it sticks; pinch it to pull it back; throw it hard to crumple it.
-import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=61';
-import { cross1 } from './shooter.js?v=61';
+import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=62';
+import { cross1 } from './shooter.js?v=62';
 export const KINDS = { idea: [1, .86, .42], problem: [1, .5, .45], todo: [.45, .92, .8] };
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000), R4 = v => v.map(x => Math.round(x * 10000) / 10000);
 export class Notes {
@@ -9,6 +9,9 @@ export class Notes {
   spawn(text, kind, p, q, held) { const o = { id: ++this.n, text: text || '', kind, p, q, v: [0, 0, 0], st: held != null ? 'held' : 'float', t: 0, wob: Math.random() * 6 }; this.list.push(o); if (held != null) this.hold[held] = { o, off: [0, -.03, 0] }; this.keep(); this.emit('new', o); return o; }
   // pads sit beside the projector: one per color
   pads(dock) { return Object.keys(KINDS).map((kind, i) => ({ kind, p: add(dock.p, qrot(dock.q, [.4, .035, .14 - i * .075])), q: qmul(dock.q, qaxis([1, 0, 0], -Math.PI / 2)) })); }
+  // notes keep the spot they had in the room, but a new visit can start from somewhere else. Any that ended up out of reach, or on a wall that isn't there, line up to the right of the dock. walls: null when the headset hasn't shared any
+  gather(dock, walls) { let n = 0; for (const o of this.list) { if (o.st != 'float' && o.st != 'wall') continue; const d = sub(o.p, dock.p), l = Math.hypot(d[0], d[2]), f = mul(qrot(o.q, [0, 0, 1]), .12); if (o.st == 'wall' && walls ? cross1(add(o.p, f), sub(o.p, f), walls) : l < (o.st == 'wall' ? 4 : 2.5) && o.p[1] > 0 && o.p[1] < 2.6) continue;
+      o.st = 'float'; o.v = [0, 0, 0]; o.p = add(dock.p, qrot(dock.q, [.46 + .1 * (n % 4), .3 + .1 * (Math.floor(n / 4) % 4), -.02 - .03 * Math.floor(n / 16)])); o.q = dock.q; n++; } if (n) this.keep(); return n; }
   face(head, p) { const d = sub(head, p); return qaxis([0, 1, 0], Math.atan2(d[0], d[2])); }
   // writing with the glass pen: touch the tip to a note's face and the ink goes onto the paper. Strokes are kept as 0..1 across and down the note
   write(tip, dt) { if (!tip) return this.endInk(); let best = null, bl = null;
@@ -23,11 +26,12 @@ export class Notes {
   step(dt, hands, head, planes, dock, text) {
     const used = [false, false];
     hands.forEach((h, i) => { const was = this.pin[i]; this.pin[i] = !!(h.ok && h.pinch); const H = this.hold[i];
-      if (H) { used[i] = true; const o = H.o; if (h.ok && h.pinch) { const np = add(h.p, H.off); o.v = mul(sub(np, o.p), 1 / Math.max(dt, 1e-3)); o.vs = o.vs ? add(mul(o.vs, .6), mul(o.v, .4)) : o.v; o.p = np; o.q = this.face(head, o.p); return; }
+      if (H) { used[i] = true; const o = H.o; if (h.ok && h.pinch) { const np = add(h.p, H.off); if (H.lost) o.vs = null; /* the jump after a gap isn't a throw */ else { o.v = mul(sub(np, o.p), 1 / Math.max(dt, 1e-3)); o.vs = o.vs ? add(mul(o.vs, .6), mul(o.v, .4)) : o.v; } H.lost = 0; o.p = np; o.q = this.face(head, o.p); return; }
+        if (!h.ok && (H.lost = (H.lost || 0) + dt) < (o.vs && len(o.vs) > 1.2 ? .1 : .3)) return; // a flicker of tracking doesn't drop it, though a fast throw goes soon
         this.hold[i] = null; const v = o.vs || [0, 0, 0], sp = len(v); if (sp > 3.4) { o.st = 'gone'; o.t = 0; this.emit('crumple', o); } else if (sp > .45) { o.st = 'fly'; o.v = mul(v, Math.min(1.7, 4 / sp)); o.t = 0; this.emit('toss', o); } else { o.st = 'float'; this.emit('place', o); } this.keep(); return; }
       if (!h.ok || !h.pinch || was) return;
       let best = null, bd = .055; for (const o of this.list) { if (o.st == 'gone') continue; const d = len(sub(h.p, o.p)); if (d < bd) { bd = d; best = o; } }
-      if (best) { best.st = 'held'; best.vs = null; this.hold[i] = { o: best, off: sub(best.p, h.p) }; used[i] = true; this.emit('grab', best); return; }
+      if (best) { this.hold = this.hold.map(x => x?.o == best ? null : x); /* passed from one hand to the other */ best.st = 'held'; best.vs = null; this.hold[i] = { o: best, off: sub(best.p, h.p) }; used[i] = true; this.emit('grab', best); return; }
       if (!this.off) for (const pd of this.pads(dock)) if (len(sub(h.p, pd.p)) < .04) { const t = text(); this.spawn(t, pd.kind, h.p, this.face(head, h.p), i); used[i] = true; return; } });
     const walls = planes.filter(P => Math.abs(P.n[1]) < .5);
     // keep notes within reach: never lower than about knee height (the floor is y = 0)
