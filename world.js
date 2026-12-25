@@ -1,7 +1,7 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=65';
-import { Lab } from './lab.js?v=65'; import { TOOLS } from './station.js?v=65'; import { Hub } from './hub.js?v=65'; import { Disc } from './disc.js?v=65'; import { Fab } from './fab.js?v=65'; import { Suit } from './suit.js?v=65'; import { Vault } from './vault.js?v=65'; import { buildGauntlet, buildChest } from './pieces.js?v=65';
-export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Mfg, SPOT } from './mfg.js?v=65'; import { Shooter } from './shooter.js?v=65';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=66';
+import { Lab } from './lab.js?v=66'; import { TOOLS } from './station.js?v=66'; import { Hub } from './hub.js?v=66'; import { Disc } from './disc.js?v=66'; import { Fab } from './fab.js?v=66'; import { Suit } from './suit.js?v=66'; import { Vault } from './vault.js?v=66'; import { buildGauntlet, buildChest } from './pieces.js?v=66';
+export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate']]; import { Mfg, SPOT } from './mfg.js?v=66'; import { Shooter } from './shooter.js?v=66';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
@@ -114,7 +114,7 @@ export class World {
   get strip() { return this.mod == 'mask' || this.mod == 'fab' || this.mod == 'lab' ? this.desk : !this.known; } // the row of buttons under the dock goes once you know the palm menu. Manufacturing, the Fabricator and the web lab never show it in the headset: their controls sit on the things themselves
   get live() { const L = this.paused ? [] : this.strip ? this.btnsNow : this.btnsNow.filter(b => b.panel != null); /* buttons drawn on a panel or board always work */ return [...(this.cards ? this.cards.mix(L) : L), ...(this.paused ? [] : [...this.mfg.btns, ...this.fab.btns]), ...(this.paused ? [] : this.lab.room.btns), ...(this.menu >= 0 && this.menuA > .6 ? this.tilesNow : [])]; }
   grab(h, k) {
-    if (k.btn) { this.tap(k.o); return; } let b = k.o; const o2 = this.hands[1 - h.id], part = x => x.d && !x.loose, whole = !k.far && !this.mask.st; h.gt = this.t; h.att = part(b);
+    if (k.btn) { this.tap(k.o); return; } if (k.o.gone) return; /* it left for the Fabricator, or the scrap bin, just as you closed your hand */ let b = k.o; const o2 = this.hands[1 - h.id], part = x => x.d && !x.loose, whole = !k.far && !this.mask.st; h.gt = this.t; h.att = part(b);
     if (this.mfg.big && part(b) && !k.far && o2?.hold == this.mask) b = this.mask;
     // both hands closing on the mask together means stretch it, even if one landed on a small piece
     if (whole && o2 && o2.hold && !o2.gfar && this.t - o2.gt < .25 && (b == this.mask || h.att) && (o2.hold == this.mask || o2.att)) { const x = o2.hold; b = this.mask; if (x != b) { x.by = []; x.loose = false; o2.hold = b; o2.lp = o2.p; o2.lq = o2.q; b.by = [o2]; b.docked = false; } }
