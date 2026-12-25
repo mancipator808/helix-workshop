@@ -1,8 +1,8 @@
 // The double clap start. Your real room goes dark, then one clean scan runs out from the dock and traces it in fine lines:
 // the floor, the walls, the edges of your furniture, each with its real size. The workshop's rooms appear as the scan passes them.
 // Nothing comes out of your hands, and there are no props, so it suits any room.
-import { cl, add, sub, mul, dot, len, norm, cross, qmul, qaxis, qrot, mat } from './math.js?v=68';
-import { Mesh } from './shapes.js?v=68'; import { ICE, WHITE, ease2 } from './draw.js?v=68';
+import { cl, add, sub, mul, dot, len, norm, cross, qmul, qaxis, qrot, mat } from './math.js?v=69';
+import { Mesh } from './shapes.js?v=69'; import { ICE, WHITE, ease2 } from './draw.js?v=69';
 // every moment of the start, in seconds after the second clap. Sound, light and motion all read from here
 export const CUE = { scan: .45, rooms: .62, online: 1.8, talk: 2.3, boards: 3.6 };
 export const SCAN_T = 3.4; // how long one scan takes, from the first line to the last one fading

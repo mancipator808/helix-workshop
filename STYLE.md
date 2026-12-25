@@ -55,8 +55,9 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - The form is 40 cm tall, solid, with a working frame inside. It only moves when you turn it.
 - Numbers from the test chamber are labelled as samples.
 - **Weapons belong to the suit.** Each one sits in a bay that opens for it: doors on the gauntlets, a cap on the shoulders, and the middle of the chest. A bay glows amber while it's open and flashes white once as something locks in.
+- **A bay comes apart in stages and follows your hands**, forward and back: doors, then plates on pistons, then the cradle, then the clamps. Rings run down into an empty slot in amber, and turn white when something is over it.
 - A bay opens before you get there, so you can see where something goes. Letting go does the rest.
-- Weapon light is ice, with amber for missiles and flares. It always says it's a light show.
+- Weapon light is ice, with amber for missiles, flares and the minigun. The prism is the one that splits into colours. It always says it's a light show.
 - **Something you still have to make is an outline.** It turns solid when it's built. Each made weapon keeps one colour from its bottle to its light, and none of them are red.
 - What's missing is named beside the suit, and the button takes you to the room that makes it.
 
