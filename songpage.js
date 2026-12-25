@@ -1,5 +1,5 @@
 // The "Add music" window on the page: five discs, the songs on each, and a button to add more. Files are picked here, before AR starts.
-import { ALBUMS } from './disc.js?v=66'; import { list, add, remove } from './songs.js?v=66';
+import { ALBUMS } from './disc.js?v=67'; import { list, add, remove } from './songs.js?v=67';
 const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const mins = s => s ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '';
 export class SongPage {

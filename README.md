@@ -59,7 +59,7 @@ Lumps, air, thickness and strand strength are estimates or simulated, and say so
 
 ## Suit maker
 
-Test a fabric, weave it, fit the plates, paint them, and wear it. Choices hang on your left, the next step is on your right, and the marks along the front of the dish take you to any station you've unlocked.
+Test a fabric, weave it, fit the plates, paint them, arm it, and wear it. Choices hang on your left, the next step is on your right, and the marks along the front of the dish take you to any station you've unlocked.
 
 | Do this | What happens |
 |---|---|
@@ -69,6 +69,20 @@ Test a fabric, weave it, fit the plates, paint them, and wear it. Choices hang o
 | Pinch the air with both hands and pull them apart | The suit opens, down to the frame inside. In the fabric test, the cloth stretches |
 | Touch a plate | Its name, and whether you printed it |
 | Hold a printed part out to an arm | The arm takes it and fits it |
+
+### Weapons
+
+The gauntlets, the shoulders and the chest each open up and take a weapon. Pick a loadout on your right (Assault, Scout or Siege), or change one mount at a time. What you change is remembered in the loadout you're on.
+
+| Do this | What happens |
+|---|---|
+| Carry a weapon from your left to a mount | The mounts it fits open as you get close. Let go and it snaps in |
+| Quickly pinch a weapon | HELIX's arms fit it on both sides |
+| Pinch a fitted weapon and pull | It comes out. Drop it on the other side to move it, or let go in the air to take it off |
+| Press **Test fire**, or say "HELIX, fire" | The suit raises its arms and shows you all of it |
+| Wear the suit and curl your two middle fingers | Your own gauntlet fires |
+
+"HELIX, siege", "HELIX, missiles", "HELIX, next loadout" and "HELIX, weapons off" work too. It's all light. `arms.js` holds the weapons, the loadouts and how a swap goes, and `armsdraw.js` builds and draws them.
 
 The first time you go in after the workshop starts, a vault door stands in the way. Lay either hand flat on the scanner beside it, point at it and pinch, or say "HELIX, open the vault". Once it's open you walk straight in until the next start. It's for show: any hand opens it, and nothing about your hand is kept. `vault.js` is how it behaves, and `vaultdraw.js` draws it.
 
