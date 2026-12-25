@@ -1,9 +1,9 @@
 // The spinneret nozzle: a small motor turns a head with six 0.6 mm holes, so six fine strands leave as one twisted rope.
-import { cl, add, sub, mul, dot, cross, norm, qrot, qmul, qaxis, mat } from './math.js?v=61';
-import { Mesh } from './shapes.js?v=61';
-import { test, SET } from './chem.js?v=61';
-import { WHITE, ICE, panelBg, fabTex } from './draw.js?v=61';
-import { NOZ } from './shooter.js?v=61';
+import { cl, add, sub, mul, dot, cross, norm, qrot, qmul, qaxis, mat } from './math.js?v=62';
+import { Mesh } from './shapes.js?v=62';
+import { test, SET } from './chem.js?v=62';
+import { WHITE, ICE, panelBg, fabTex } from './draw.js?v=62';
+import { NOZ } from './shooter.js?v=62';
 const HOLES = 6, RING = .0042, FACE = -.026;
 const lathe = (m, prof, n = 32) => m.grid(prof.map(([r, z]) => [...Array(n)].map((_, i) => { const a = -i / n * 6.2832; return [r * Math.cos(a), r * Math.sin(a), z]; })), true);
 const loop = (m, r, z, w, o = [0, 0]) => m.tube([...Array(32)].map((_, i) => { const a = i / 32 * 6.2832; return [o[0] + r * Math.cos(a), o[1] + r * Math.sin(a), z]; }), w, true, 5);

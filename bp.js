@@ -1,10 +1,10 @@
 // Blueprints: a sheet unrolls on the desk, glass pen drawings made on it become part of it, and it rolls up into a rack.
-import { cl, add, sub, mul, qaxis, qmul, qrot, qinv } from './math.js?v=61';
+import { cl, add, sub, mul, qaxis, qmul, qrot, qinv } from './math.js?v=62';
 export const BW = .42, BH = .28;
 export class Prints {
   constructor(emit) { this.emit = emit; this.k = 0; this.open = -1; this.f = null; this.pin = [false, false]; this.took = [false, false]; this.off = false; try { this.rack = JSON.parse(localStorage.blueprints || '[]'); } catch { this.rack = []; } }
   keep() { try { localStorage.blueprints = JSON.stringify(this.rack.slice(-40)); } catch {} }
-  start(name, p, yaw, i = -1) { if (this.open >= 0) return false; if (i < 0) { const mk = this.rack.filter(b => b.name == name).length + 1; this.rack.push({ name, mark: mk, date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), status: 'Idea', lines: [] }); i = this.rack.length - 1; } this.open = i; this.f = { p, q: qaxis([0, 1, 0], yaw) }; this.rolling = 0; this.keep(); this.emit('unroll', this.rack[i]); return true; }
+  start(name, p, yaw, i = -1) { if (this.open >= 0) return false; if (i < 0) i = this.rack.findIndex((b, j) => b.name == name && !b.lines.length && j >= this.rack.length - 12); /* an empty sheet gets used before a new one is cut */ if (i < 0) { const mk = this.rack.filter(b => b.name == name).length + 1; this.rack.push({ name, mark: mk, date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), status: 'Idea', lines: [] }); i = this.rack.length - 1; } this.open = i; this.f = { p, q: qaxis([0, 1, 0], yaw) }; this.rolling = 0; this.keep(); this.emit('unroll', this.rack[i]); return true; }
   stow() { if (this.open < 0 || this.rolling) return false; this.rolling = 1; this.emit('rollup', this.rack[this.open]); return true; }
   get cur() { return this.open >= 0 ? this.rack[this.open] : null; }
   local(w) { return qrot(qinv(this.f.q), sub(w, this.f.p)); }
