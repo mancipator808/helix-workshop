@@ -1,8 +1,8 @@
 // The glass pen: sketch mode puts a clear pen in your right hand. Pinch to draw in the air; rough lines and circles snap clean and show their size. Touch the tip to a sticky note to write on it.
-import { add, sub, mul, dot, len, norm, cross, qrot, qinv } from './math.js?v=64';
+import { add, sub, mul, dot, len, norm, cross, qrot, qinv } from './math.js?v=65';
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000);
 export class Pen {
-  constructor(emit) { this.emit = emit; this.on = false; this.k = 0; this.lines = []; this.cur = null; this.tip = null; this.dir = [0, -1, 0]; this.ink = 0; this.rev = 0; try { this.lines = JSON.parse(localStorage.sketch || '[]').map(l => ({ ...l, rev: 1 })); } catch {} }
+  constructor(emit) { this.emit = emit; this.on = false; this.k = 0; this.lines = []; this.cur = null; this.tip = null; this.dir = [0, -1, 0]; this.ink = 0; this.rev = 0; try { this.lines = JSON.parse(localStorage.sketch || '[]').filter(l => l && Array.isArray(l.pts) && l.pts.length > 1).map(l => ({ ...l, rev: 1, mid: mul(l.pts.reduce((a, b) => add(a, b), [0, 0, 0]), 1 / l.pts.length) })); /* a circle's middle isn't saved, so work it out again */ } catch {} }
   keep() { try { localStorage.sketch = JSON.stringify(this.lines.slice(-150).map(({ pts, kind, size }) => ({ pts: pts.map(R3), kind, size }))); } catch {} }
   toggle(on = !this.on) { this.on = on; this.cur = null; this.emit(on ? 'pen' : 'nopen'); }
   // points are kept relative to the projector, so the sketch travels with the workshop

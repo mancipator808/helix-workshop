@@ -1,8 +1,8 @@
 // Draws the Suit maker: the form on its turntable under a ring of flexible arms, the fabric in its glass, the plates and paint, and readouts that sit
 // on the thing they describe. There are no panels in here. suit.js decides what happens and where everything is; suitkit.js holds the solid shapes.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, qmix, mat, mmul } from './math.js?v=64';
-import { TILT } from './pieces.js?v=64'; import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=64';
-import { STAGES, SWATCH, TESTS, WEAVES, FINISH, SUITS, PLATES, FH } from './suit.js?v=64'; import { ID, kit, pack, lathe, torAt, metal, cloth, swatch, holo, shine } from './suitkit.js?v=64';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, qmix, mat, mmul } from './math.js?v=65';
+import { TILT } from './pieces.js?v=65'; import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=65';
+import { STAGES, SWATCH, TESTS, WEAVES, FINISH, SUITS, PLATES, FH } from './suit.js?v=65'; import { ID, kit, pack, lathe, torAt, metal, cloth, swatch, holo, shine } from './suitkit.js?v=65';
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2), H = Math.PI / 2;
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' }, STEEL = { P: [.3, .34, .38], g: shine('SATIN') };
 const fin = i => rgb(FINISH[i][1]), yarnOf = U => SWATCH.find(s => s.id == U.st.yarn) || SWATCH[0], fabCol = (U, f) => f >= 0 ? fin(f) : yarnOf(U).col, ROWS = 260; // weave rows per meter
