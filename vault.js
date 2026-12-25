@@ -1,7 +1,7 @@
 // The first time you go into the Suit maker after the workshop starts, it's locked. A vault door stands over the dock with a hand scanner beside it.
 // Lay either hand on the scanner and the vault opens, then the room comes up through it. After that you walk straight in until the next start.
 // It's for show: any hand opens it, and nothing about your hand is read or kept. vaultdraw.js draws it.
-import { cl, add, sub, dot, len, qinv, qmul, qaxis, qrot } from './math.js?v=66';
+import { cl, add, sub, dot, len, qinv, qmul, qaxis, qrot } from './math.js?v=67';
 // seconds your hand rests on the glass, then, counted from the moment it's accepted: the bolts, the door, and the room behind it
 export const SCAN = 1.7, GO = { bolts: .35, door: 1, suits: 1.25, room: 2.7 }, FADE = 1.3;
 export const PANEL = { w: .2, h: .27, y: -.03 }; // y: where the middle of your palm goes, from the panel's middle
@@ -21,7 +21,7 @@ export class Vault {
   // pressing it from a distance, with a controller or with the mouse scans too. A tracked hand that's right there has to lie flat instead
   press() { if (this.state != 'locked' || this.close) return; this.auto = true; }
   // asked for something in the room while it's locked: it happens once you're in
-  ask(id) { if (!/^(s(fabric|loom|fit|paint|wear|open|new)$|su:)/.test(id)) return; if (this.then.length < 4) this.then.push(id); if (this.state == 'locked') this.emit('first'); return 'locked'; }
+  ask(id) { if (!/^(s(fabric|loom|fit|paint|arms|wear|open|new)$|su:)/.test(id)) return; if (this.then.length < 4) this.then.push(id); if (this.state == 'locked') this.emit('first'); return 'locked'; }
   grant(how) { if (this.state != 'locked') return; this.state = 'granted'; this.k = 1; this.g = 0; this.emit(how || 'granted'); }
   step(dt, hands, head) {
     if (head) this.eye = head; if (this.state == 'open') { const was = this.out; this.out += dt; if (was < .9 && this.out >= .9) for (const id of this.then.splice(0)) this.W.emit('button', id, this.W.suit.act(id)); return; }

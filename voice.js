@@ -1,5 +1,5 @@
 // HELIX's ears. Say his name, then what you want. Speech becomes text inside the headset (see ears/), and this file decides what it means.
-import { SUITS } from './suit.js?v=66';
+import { SUITS } from './suit.js?v=67';
 const NAMES = ['helix', 'helux', 'heelix', 'helex', 'helics', 'healix', 'hillix', 'helixs', 'elix', 'felix', 'halix', 'hilix', 'helicks', 'helic', 'helixes'];
 const near = (a, b) => { if (a == b) return 0; const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] != b[j - 1])); d = t; } } return p[b.length]; };
 export const plain = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -20,7 +20,8 @@ const SAY = [
   ['size', 'real size', 'actual size', 'life size', 'true size', 'full size'], ['reset', 'reset', 'tidy up', 'tidy', 'start over', 'put everything back'], ['back', 'bring back', 'bring it back', 'bring everything back', 'show everything', 'come back'], ['hide', 'hide everything', 'clear the room', 'clear everything', 'move everything', 'hide the workshop'],
   ['tofab', 'send to fabricator', 'send fabricator', 'sent to fabricator', 'send to printer', 'send print', 'print this', 'queue this'], ['tosuit', 'send suit maker', 'send suitmaker', 'send to suit'],
   ['fit', 'fit check', 'check fit', 'will it|chin fit', 'does it|chin fit', 'measure'], ['stress', 'pull test', 'stress test', 'strength test'], ['vers', 'versions', 'version history', 'older version|versions', 'previous version'], ['send', 'send it', 'send piece|part|mask', 'send panel'],
-  ['vault', 'open vault', 'the vault', 'unlock vault', 'let me in'], ['suit:sfabric', 'fabric test', 'test fabric|fabrics'], ['suit:sloom', 'loom|lume', 'weaving'], ['suit:sfit', 'fit plates', 'to plates', 'plate fitting', 'plates on'], ['suit:spaint', 'paint booth', 'paint suit', 'painting', 'to paint'], ['suit:swear', 'suit up', 'suit swap', 'suit on', 'put on suit', 'wear suit'],
+  ['vault', 'open vault', 'the vault', 'unlock vault', 'let me in'], ['suit:sfabric', 'fabric test', 'test fabric|fabrics'], ['suit:sloom', 'loom|lume', 'weaving'], ['suit:sfit', 'fit plates', 'to plates', 'plate fitting', 'plates on'], ['suit:spaint', 'paint booth', 'paint suit', 'painting', 'to paint'], ['suit:sarms', 'weapons', 'weapon|weapons station|room|bay', 'loadout|loadouts', 'the armory', 'arm the suit'], ['suit:ld0', 'assault', 'assault loadout'], ['suit:ld1', 'scout', 'scout loadout'], ['suit:ld2', 'siege|seige', 'siege|seige loadout'], ['suit:stock', 'reset loadout'], ['suit:ldn', 'next loadout', 'change|swap|switch loadout|weapons', 'another loadout'], ['suit:bare', 'weapons off', 'take|remove weapons', 'take off weapons', 'disarm'], ['suit:gw0', 'missiles|missile'], ['suit:gw1', 'rail cannon', 'cannon|cannons'], ['suit:gw2', 'flares|flare'], ['suit:gw3', 'core beam', 'chest beam'], ['suit:gw4', 'shield'], ['suit:gw5', 'laser|lasers'], ['suit:gw6', 'pulse'], ['suit:gw7', 'web line|lines'], ['suit:fire', 'fire weapons|lasers|missiles|everything', 'test weapons', 'test fire weapons'],
+  ['suit:swear', 'suit up', 'suit swap', 'suit on', 'put on suit', 'wear suit'],
   ['suit:graphite', 'graphite'], ['suit:ripstop', 'ripstop', 'rip stop'], ['suit:mesh', 'mesh'], ['suit:send', 'send to loom|lume|room', 'use this fabric', 'weave it', 'weave suit'], ['suit:wv0', 'twill'], ['suit:wv1', 'plain weave'], ['suit:wv2', 'ripstop weave|grid', 'rip stop weave|grid'],
   ['suit:cw1', 'strider'], ['suit:cw2', 'ridgeback', 'ridge back'], ['suit:cw3', 'tidewater', 'tide water'], ['suit:cw4', 'lantern'], ['suit:next', 'next suit', 'another suit', 'change suit'], ['suit:prev', 'previous suit', 'last suit'], ['suit:refit', 'refit', 're fit', 'fit again', 'fit plates again', 'plates off'], ['suit:keep', 'keep it', 'keep paint', 'keep that'], ['suit:off', 'suit off', 'take suit off', 'take it off', 'take off suit', 'take off shooter', 'take shooter off', 'put shooter away'], ['suit:save', 'save suit', 'save it', 'make default'],
   ...[['copper'], ['charcoal'], ['ice blue', 'blue'], ['bone white', 'white'], ['olive', 'green'], ['orange'], ['gunmetal', 'gun metal', 'gray|grey'], ['teal']].map((L, i) => ['finish:' + i, ...L.map(c => 'paint|spray|make ' + c)]),
@@ -74,8 +75,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=66');
-      this.work = new Worker('ears/listen.js?v=66', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=67');
+      this.work = new Worker('ears/listen.js?v=67', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate, words: WORDS }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -113,6 +114,7 @@ export class Voice {
       const U = W.suit, L = U.stage == 'loom' && !U.st.woven; if (id == 'wear') return this.suit('swear', inRoom); if ((id == 'pause' || id == 'resume') && L) return U.paused == (id == 'pause') ? a.say(U.paused ? 'It is already paused.' : 'It is already weaving.') : a.tap('su:lpause');
       if (id == 'apart' || id == 'together') { show(); const want = id == 'apart' ? 1 : 0; return !!U.exT == !!want ? a.say(want ? 'It is already open.' : 'It is already closed.') : a.tap('sopen'); }
       if (id == 'reset' && /\bstart over\b/.test(plain(raw))) { show(); return a.tap('snew'); }
+      if (id == 'fire' && U.allOn) return a.tap('su:fire');
       if (id == 'undo') return U.st.undo.length ? a.tap('su:pundo') : a.say('Nothing to undo.'); }
     if (id == 'name' && !a.awake()) return a.say('I am asleep. Say, HELIX, wake up.'); if (id == 'hi' && !a.awake()) return a.say('Still here. Say, HELIX, wake up.');
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));

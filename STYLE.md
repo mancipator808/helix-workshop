@@ -54,6 +54,9 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - **Where you are is marked along the front of the dish**: white for here, mint for done, dim for not yet.
 - The form is 40 cm tall, solid, with a working frame inside. It only moves when you turn it.
 - Numbers from the test chamber are labelled as samples.
+- **Weapons belong to the suit.** Each one sits in a bay that opens for it: doors on the gauntlets, a cap on the shoulders, and the middle of the chest. A bay glows amber while it's open and flashes white once as something locks in.
+- A bay opens before you get there, so you can see where something goes. Letting go does the rest.
+- Weapon light is ice, with amber for missiles and flares. It always says it's a light show.
 
 ### The vault
 
