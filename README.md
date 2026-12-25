@@ -55,6 +55,8 @@ Everything also works by voice and from **This room** on the palm menu. On a com
 
 Lumps, air, thickness and strand strength are estimates or simulated, and say so.
 
+**Next recipe** also goes through the fluids for the weapons you make (see Weapons below). Those get bottled for the suit instead of tested as a strand.
+
 `station.js` is how the room behaves, `labkit.js` builds the machines, and `labdraw.js` draws it. `lab.js` and `chem.js` hold the jars, the pouring and the chemistry.
 
 ## Suit maker
@@ -83,6 +85,21 @@ The gauntlets, the shoulders and the chest each open up and take a weapon. Pick 
 | Wear the suit and curl your two middle fingers | Your own gauntlet fires |
 
 "HELIX, siege", "HELIX, missiles", "HELIX, next loadout" and "HELIX, weapons off" work too. It's all light. `arms.js` holds the weapons, the loadouts and how a swap goes, and `armsdraw.js` builds and draws them.
+
+#### Weapons you make
+
+Four more hang further out on your left as outlines. Each needs a part printed and a fluid mixed before it's yours.
+
+| Weapon | Goes on | Print this | Mix this |
+|---|---|---|---|
+| Ion cannon | Shoulders | Ion core | Stabilizer |
+| Frost jet | Gauntlets | Frost nozzle | Coolant |
+| Arc caster | Gauntlets | Arc coil | Conductive gel |
+| Nova burst | Chest | Nova ring | Glow gel |
+
+Pinch an outline to see what it still needs, and the buttons on your right take you there. The part goes from Manufacturing to the Fabricator, and from there to the suit maker. The fluid is a recipe in the web lab: once it's mixed, press **Bottle it** and it goes over by itself. Then bring the bottle and the part together in your hands, or press **Build it**. A weapon you've made stays made, even if you start the suit over.
+
+"HELIX, ion core", "HELIX, mix the coolant", "HELIX, bottle it" and "HELIX, build the ion cannon" work too. The fluids are real mixes of what's on the lab's shelf. What they do in a weapon is make-believe. `craft.js` lists what each weapon needs, `cores.js` builds the parts, and `craftdraw.js` draws the weapons, the bottles and the light.
 
 The first time you go in after the workshop starts, a vault door stands in the way. Lay either hand flat on the scanner beside it, point at it and pinch, or say "HELIX, open the vault". Once it's open you walk straight in until the next start. It's for show: any hand opens it, and nothing about your hand is kept. `vault.js` is how it behaves, and `vaultdraw.js` draws it.
 
