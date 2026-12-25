@@ -1,8 +1,8 @@
 // The Suit maker's solid things: the frame inside the form with its gears and power core, the nine plates, the arm gantry, the outline suits,
 // and the shaders for painted metal and cloth. suitdraw.js puts them in the room. Everything is in units of the form's height unless it says so.
 // Each packed mesh carries its material in the length of its normals (see ID), so a whole plate is one draw.
-import { cl, add, sub, mul, cross, norm } from './math.js?v=65';
-import { Mesh } from './shapes.js?v=65'; import { ARM } from './suit.js?v=65';
+import { cl, add, sub, mul, cross, norm } from './math.js?v=66';
+import { Mesh } from './shapes.js?v=66'; import { ARM } from './suit.js?v=66';
 export const ID = { paint: 1, steel: 2, line: 3, bolt: 4, dark: 5, copper: 6, trim: 7, cloth: 8 };
 const TAU = Math.PI * 2, T = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
 // ---------- the form's shape: feet at 0, top of the head at 1, facing you (+z) ----------

@@ -1,8 +1,8 @@
 // Draws the Manufacturing room: the giant piece on its floor rings, what's inside it, readouts that sit on the parts, light from your hands,
 // and the Fabricator off to the right. There are no panels in here (see mfg.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, dot, len, mix, norm, cross, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=65';
-import { Mesh } from './shapes.js?v=65'; import { MAT, buildCore } from './bigmask.js?v=65'; import { RAIL, SCAN_AT, LOAD_AT, BUILD, SPOT, VERSIONS, stuff, flyAt } from './mfg.js?v=65';
-import { scrapBin } from './fabdraw.js?v=65'; import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, finished, ease2 } from './draw.js?v=65';
+import { cl, add, sub, mul, dot, len, mix, norm, cross, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=66';
+import { Mesh } from './shapes.js?v=66'; import { MAT, buildCore } from './bigmask.js?v=66'; import { RAIL, SCAN_AT, LOAD_AT, BUILD, SPOT, VERSIONS, stuff, flyAt } from './mfg.js?v=66';
+import { scrapBin } from './fabdraw.js?v=66'; import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, finished, ease2 } from './draw.js?v=66';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2;
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 // ---------- shaders ----------
@@ -58,7 +58,7 @@ function piece(D, W, k) {
   const gl = D.gl, F = W.mfg, t = D.t, m = W.mask, yaw = 2 * Math.atan2(W.dock.q[1], W.dock.q[3]), yw = [Math.cos(yaw), Math.sin(yaw)], sy = scanY(W), n = W.parts.length, ghosts = [], lenses = [], sel = F.sel, dimTo = 1 - .68 * F.selA * (F.selA > 0 && (W.ex > .4 || F.focus) ? 1 : 0), built = sy > 50, form = built ? 0 : 1;
   const draw = (p, M, o) => { const P = packed(p.d); if (sy > -9) { if (P.body) metal(D, P.body, M, o); for (const l of P.lids) metal(D, l.m, l.lid ? lidM(p, l.lid) : M, o); } if (P.lens) lenses.push([P.lens, M, o]); if (form) ghosts.push([p, M]); }, blink = Math.max(W.sq, Math.max(0, 1 - Math.abs((t % 5.2) - .12) / .12) * (built ? 1 : 0));
   let cur; const lidM = (p, l) => { const w = cur; return mat(add(w.p, qrot(w.q, [0, l * blink * (l < 0 ? .0165 : .0095) * w.s, (l < 0 ? .0007 : 0) * w.s])), w.q, w.s); };
-  W.parts.forEach((p, i) => { const v = F.vis(p); if (v < .02 || p.gone) { if (p.gone && p.gone.t > .3) { const w = W.home(p); ghosts.push([p, mat(w.p, w.q, w.s), .55 + .15 * Math.sin(t * 2.4)]); } return; }
+  W.parts.forEach((p, i) => { const v = F.vis(p); if (v < .02 || p.gone) { if (p.gone?.bin && p.gone.t > .3) { /* growing back. A part at the Fabricator leaves a real gap */ const w = W.home(p); ghosts.push([p, mat(w.p, w.q, w.s), .55 + .15 * Math.sin(t * 2.4)]); } return; }
     const w = W.pose(p), b = built ? 1 : lift(F, i, n, F.bt); if (b <= 0) return; cur = { p: add(w.p, qrot(m.q, mul(p.d.off, (1 - b) * 3.2 * m.s))), q: b < 1 ? qmul(w.q, qaxis([.3, 1, .2], (1 - b) * 1.4)) : w.q, s: w.s * k * (.4 + .6 * v) }; const on = p == sel || p.by.length; draw(p, mat(cur.p, cur.q, cur.s), { yw, scan: sy, dim: on ? 1 : dimTo, hi: Math.max(p.hot, on ? F.selA * .5 : 0, W.ex < .5 ? m.hot * .25 : 0) }); });
   if (W.project == 'mask') inside(D, W, k, { yw, scan: sy, dim: dimTo }, ghosts, form);
   gl.depthMask(false); for (const [a, M, o] of lenses) holo(D, a, M, (1.1 + .5 * o.hi) * (o.dim ?? 1), -9, [.62, .93, 1]);

@@ -1,7 +1,7 @@
 // The web lab's machines as solid models: stirrers you can see into, a centrifuge with a window on its gears, jar caps, the jar rail and a test weight.
 // Sizes are in meters. Like the mask, each packed model carries its material in the length of its normals (MAT in bigmask.js), so a whole machine is one draw.
-import { add, qaxis, qrot } from './math.js?v=65'; import { Mesh } from './shapes.js?v=65'; import { MAT, gear, cyl, torus, moved } from './bigmask.js?v=65';
-import { PAD, SPIN, RAIL, EYE_Z } from './station.js?v=65'; import { JARS, JR } from './lab.js?v=65';
+import { add, qaxis, qrot } from './math.js?v=66'; import { Mesh } from './shapes.js?v=66'; import { MAT, gear, cyl, torus, moved } from './bigmask.js?v=66';
+import { PAD, SPIN, RAIL, EYE_Z } from './station.js?v=66'; import { JARS, JR } from './lab.js?v=66';
 const TAU = Math.PI * 2, UP = [0, 1, 0];
 // turned on a lathe, with crisp edges: each step of the profile is its own band. a0 and a1 leave a window
 function lathe(prof, n = 48, a0 = 0, a1 = TAU) { const m = new Mesh(), full = a1 - a0 > 6.28, at = ([r, y]) => [...Array(full ? n : n + 1)].map((_, i) => { const a = a0 + (a1 - a0) * i / n; return [r * Math.sin(a), y, r * Math.cos(a)]; }); for (let i = 1; i < prof.length; i++) m.grid([at(prof[i - 1]), at(prof[i])], full); return m; }

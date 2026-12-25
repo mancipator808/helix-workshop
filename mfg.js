@@ -1,6 +1,6 @@
 // Manufacturing: the piece is the room. It stands in front of you, taller than you can reach round, and your hands open it, turn it and throw
 // its parts to the Fabricator. No drawing in here (see mfgdraw.js). Loads, clearances, materials and version dates are placeholders.
-import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot, qinv } from './math.js?v=65'; import { buildBigMask } from './bigmask.js?v=65';
+import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot, qinv } from './math.js?v=66'; import { buildBigMask } from './bigmask.js?v=66';
 // what a part will be printed in
 export const stuff = n => /lens|Display|spine/.test(n) ? 'Clear resin' : /Eye|eyelid|guard|Ab|vents/i.test(n) ? 'PETG' : /cuff|Collar|side$/.test(n) ? 'TPU 95A' : 'PETG-CF';
 // how each piece came together, oldest first: version, date, what changed, the parts that arrived
@@ -15,7 +15,7 @@ export const SCAN_AT = [.8, 2.9], LOAD_AT = [.6, 2.6]; // seconds: when the scan
 export const BUILD = { plates: [.5, 2.1], scan: [3, 4.6], done: 4.8 }; // the piece assembling itself when you walk in
 export const FULL = { mask: 1.15, gauntlet: 1.05, chest: .75 }; // each piece's starting size (1 is life size), floating over the pad within reach
 export const SPOT = { stage: [0, .32, -1.45], fab: [.86, .06, -.5], suit: [-1.1, .15, -.9], helix: [-1.2, .38, -.42], bin: [-.52, .02, .2] }; // from the dock. The piece only backs off to the stage when you make it much bigger
-const AWAY = 2.4; // seconds a thrown part is gone before it flies back to its place
+const REGROW = 2.4; // seconds before the piece grows back a part you scrapped
 const NAMES = { mask: 'Mask', gauntlet: 'Gauntlet', chest: 'Chest plate' }, FLICK = 1.2; // m/s: fast enough to count as a throw at the Fabricator
 const smooth = x => { x = cl(x); return x * x * (3 - 2 * x); };
 export const flyAt = (a, v, b, u) => { const e = 1 - Math.pow(1 - u, 1.7), q = 1 - e, c = add(a, mul(v, .22)), d = add(b, [0, .75, 0]); return add(add(mul(a, q * q * q), mul(c, 3 * q * q * e)), add(mul(d, 3 * q * e * e), mul(b, e * e * e))); };
@@ -65,7 +65,7 @@ export class Mfg {
   // one part of a piece, as something the Fabricator can print on its own: "mask/Chin cup"
   part(id) { const [piece, name] = id.split('/'); const L = this.defs(piece).filter(p => p.name == name); return L.length ? L : this.W.piece(piece).filter(p => p.name == name); }
   // ---------- tools ----------
-  enter() { this.bt = 0; this.spin = this.spinV = 0; this.sel = null; this.selA = 0; this.openT = 0; this.wide = false; this.W.mask.s = this.sizeTo = this.full; this.W.mask.docked = true; this.W.ex = this.W.exT = 0; for (const p of this.W.parts) { p.gone = null; p.loose = false; p.back = 0; p.grow = 0; p.st = null; } const d = this.W.seat(); this.W.mask.p = d.p; this.W.mask.q = d.q; }
+  enter() { this.bt = 0; this.spin = this.spinV = 0; this.sel = null; this.selA = 0; this.openT = 0; this.wide = false; this.W.mask.s = this.sizeTo = this.full; this.W.mask.docked = true; this.W.ex = this.W.exT = 0; for (const p of this.W.parts) { p.gone = null; p.loose = false; p.back = 0; p.grow = 0; p.st = null; } this.check(); const d = this.W.seat(); this.W.mask.p = d.p; this.W.mask.q = d.q; }
   close() { this.mode = null; }
   tidy() { const W = this.W; for (const h of W.hands) if (h.hold && (h.hold == W.mask || h.hold.d)) W.drop(h, true); if (W.mask.st) W.unstash(W.mask); W.mask.docked = true; for (const p of W.parts) if (p.loose || p.st) { if (p.st) W.unstash(p); W.goHome(p); } }
   begin(mode) { this.mode = this.show = mode; this.t = 0; this.done = false; if (mode != 'ver') { this.sel = this.W.chin; this.spin = this.spinV = 0; } }
@@ -84,11 +84,18 @@ export class Mfg {
     if (id == 'tofab' || id == 'tosuit') { const to = id == 'tofab' ? 'fab' : 'suit'; const p = to == 'fab' && (W.parts.find(x => x.by.length) || this.sel); /* a part you hold or reach for goes on its own; otherwise it's the whole piece */ if (p) { this.launch(p, [0, .6, 0]); return true; } this.close(); this.flights.push({ t: 0, to, whole: true, name: NAMES[W.project], piece: W.project, from: W.mask.p, q: W.mask.q, s: 1, v: [0, 1, 0] }); this.emit('fly', W.mask); return true; }
     return false;
   }
-  restore() { for (const p of this.W.parts) p.gone = null; }
+  // a scrapped part can be hurried back. One at the Fabricator can't
+  restore() { for (const p of this.W.parts) if (p.gone?.bin) p.gone = null; }
+  // ---------- a part you send to print is off the piece until its print is done: on its way there, waiting in line, or on the bed ----------
+  get printing() { const F = this.W.fab, j = F?.job; return [...this.flights.filter(f => f.to == 'fab'), ...(F?.queue?.fab || []), ...(j && j.prog < 1 ? [j] : [])].map(x => x.piece); }
+  // worked out from the queue and the bed each time, so it still holds after changing rooms, switching pieces or reloading
+  check() { const L = this.printing; for (const p of this.W.parts) { const out = L.includes(this.W.project + '/' + p.name); if (out && !p.gone) { for (const h of [...p.by]) this.W.drop(h, true); Object.assign(p, { gone: { t: 0 }, loose: false, back: 0, grow: 0, st: null }); } else if (p.gone && !p.gone.bin) p.gone.done = !out; } }
+  // the parts still at the Fabricator, in words
+  get missing() { const L = this.on ? this.W.parts.filter(p => p.gone && !p.gone.bin && !p.gone.done) : []; return !L.length ? '' : L.length > 1 ? L.length + ' parts' : 'the ' + L[0].name.toLowerCase(); }
   // ---------- throwing a part to the Fabricator ----------
   get fabAt() { return add(this.at(SPOT.fab), [0, .16, 0]); }
   flick(b, pk) { const sp = len(pk); if (!this.on || !b.d || b.st) return false; const c = this.center(b), d = sub(this.fabAt, c); if (len(d) > .7 && (sp < FLICK || (d[0] * pk[0] + d[2] * pk[2]) / ((Math.hypot(d[0], d[2]) * sp) || 1) < .4)) return false; /* let go right over it, or thrown its way */ this.launch(b, pk); return true; }
-  launch(b, v) { const W = this.W; if (b.gone) return; const from = this.center(b), w = W.pose(b); for (const h of [...b.by]) W.drop(h, true); this.close(); this.flights.push({ t: 0, to: 'fab', b, name: b.name, piece: W.project + '/' + b.name, from, q: w.q, s: w.s, v }); Object.assign(b, { gone: { t: 0 }, loose: false, back: 0, grow: 0, v: [0, 0, 0], w: [0, 0, 0], hot: 0 }); this.sel = null; this.emit('fly', { p: from }); }
+  launch(b, v) { const W = this.W; if (b.gone) return; const from = this.center(b), w = W.pose(b); for (const h of [...b.by]) W.drop(h, true); this.close(); this.flights.push({ t: 0, to: 'fab', b, name: b.name, piece: W.project + '/' + b.name, from, q: w.q, s: w.s, v }); Object.assign(b, { gone: { t: 0 }, loose: false, back: 0, grow: 0, st: null, v: [0, 0, 0], w: [0, 0, 0], hot: 0 }); this.sel = null; this.emit('fly', { p: from }); }
   // ---------- the scrap bin: a part let go over it dissolves, and the piece grows its own back in place. A throw at the Fabricator is checked first (see drop in world.js) ----------
   get overBin() { return this.on && this.W.parts.some(p => p.by.length && this.W.fab.overBin(this.center(p))); }
   scrap(b) { const W = this.W, p = this.on && b.d && !b.st && this.center(b); if (!p || !W.fab.overBin(p)) return false; W.fab.gone = { piece: W.project + '/' + b.name, name: b.name, p, q: b.q, size: b.s, t: 0 }; Object.assign(b, { gone: { t: 0, bin: true }, loose: false, back: 0, grow: 0, v: [0, 0, 0], w: [0, 0, 0], hot: 0 }); this.sel = null; this.emit('scrap', b); return true; }
@@ -120,9 +127,9 @@ export class Mfg {
     const b0 = this.bt; this.bt += dt; this.t += dt; for (const x of [BUILD.plates[0], ...[0, 1, 2, 3, 4, 5].map(i => 1.15 + i * .27)]) if (b0 < x && this.bt >= x) this.emit(x == BUILD.plates[0] ? 'rise' : 'plate'); if (b0 < BUILD.scan[0] && this.bt >= BUILD.scan[0]) this.emit('scan');
     this.a = to(this.a, this.mode ? 1 : 0, 9); this.f = to(this.f, this.focus ? 1 : 0, 5); this.hold = to(this.hold || 0, W.ex > .3 || this.focus || W.mask.by.length ? 1 : 0, 3);
     if (!W.mask.by.length) { this.spin += this.spinV * dt; this.spinV *= Math.exp(-dt * 1.8); if (Math.abs(this.spinV) < .01) this.spinV = 0; }
-    if (W.ex > .55) { this.openT += dt; if (!this.wide) { this.wide = true; this.emit('opened', W.parts.length); } } else this.openT = 0; if (this.wide && W.ex < .02) { this.wide = false; this.lock = 0; for (const p of W.parts) if (p.loose && !p.by.length && !p.st) W.goHome(p); this.emit('locked', W.parts.find(p => p.gone)); }
+    if (W.ex > .55) { this.openT += dt; if (!this.wide) { this.wide = true; this.emit('opened', W.parts.length); } } else this.openT = 0; if (this.wide && W.ex < .02) { this.wide = false; this.lock = 0; for (const p of W.parts) if (p.loose && !p.by.length && !p.st) W.goHome(p); this.emit('locked', W.parts.find(p => p.gone?.bin)); }
     if (this.mode == 'fit' && !this.done && this.t > SCAN_AT[1] + .2) { this.done = true; this.emit('fits'); } if (this.mode == 'stress' && !this.done && this.t > LOAD_AT[1] + .2) { this.done = true; this.emit('holds'); } if (this.focus && this.done && this.t > 11) this.close(); // the result stays up long enough to read, then the piece closes again
-    for (const p of W.parts) if (p.gone && (p.gone.t += dt) > AWAY) { // whatever the Fabricator is doing, the part itself always comes back
+    this.check(); for (const p of W.parts) if (p.gone && ((p.gone.t += dt), p.gone.bin ? p.gone.t > REGROW : p.gone.done)) { // a scrapped part grows back, and a printed one flies home once its print is done
       const bin = p.gone.bin; p.gone = null; if (bin) { this.emit('home', p); continue; } Object.assign(p, { p: sub(this.fabAt, mul(p.d.c, .5)), q: W.mask.q, s: .5, loose: true }); W.goHome(p); this.emit('home', p); }
     // the version slider: the knob follows your hand along the rail and settles on the nearest version
     const k = this.knob, h = k.by[0], x = h && qrot(qinv(W.dock.q), h.p)[0]; if (this.mode != 'ver') { if (h) W.drop(h, true); this.drag = null; this.u = to(this.u, 4, 7); }
@@ -133,7 +140,7 @@ export class Mfg {
     const T = this.tools, held = W.parts.find(p => p.by.length), over = W.hands.map(o => o.ok && o.over && o.over.o).find(o => o && o.d && (W.ex > .5 || o.loose) && !o.gone), busy = W.hands.some(o => o.over && T.includes(o.over.o)) || T.some(b => b.hot > .2);
     if (this.duo) { this.sel = null; this.selA = 0; } else if (this.focus) { this.sel = W.chin; this.keep = 1; } else if (held) { this.sel = held; this.keep = 1; } else if (busy) this.keep = 1; else if (over && over != this.sel) { this.dwell = this.next == over ? (this.dwell || 0) + dt : 0; this.next = over; if (this.dwell > .14) { this.sel = over; this.keep = 1; } } else if (over) this.keep = 1; else if ((this.keep = (this.keep || 0) - dt) < 0 || this.mode) this.sel = null;
     if (this.sel && (this.sel.gone || !W.parts.includes(this.sel) || !this.sel.loose && W.ex < .4 && !this.focus)) this.sel = null; this.selA = to(this.selA, this.sel && !W.fab.binHot ? 1 : 0, 9); // over the bin, its controls get out of the way
-    const busyEye = W.parts.some(p => /^Left (lens|eye)|frames/.test(p.name) && p.loose) || this.mode || W.mask.by.length || this.duo; this.armA = to(this.armA || 0, this.bt > BUILD.done ? 1 : 0, 3); this.armW = to(this.armW || 0, W.project == 'mask' && this.bt > BUILD.done + 1 && !busyEye && W.ex < .1 ? 1 : 0, 2.5);
+    const busyEye = W.parts.some(p => /^Left (lens|eye)|frames/.test(p.name) && (p.loose || p.gone)) || this.mode || W.mask.by.length || this.duo; this.armA = to(this.armA || 0, this.bt > BUILD.done ? 1 : 0, 3); this.armW = to(this.armW || 0, W.project == 'mask' && this.bt > BUILD.done + 1 && !busyEye && W.ex < .1 ? 1 : 0, 2.5);
     if (head) { this.head = head; this.lay(head); }
     for (const b of [...this.minis, ...Object.values(this.ctrl)]) { b.wait -= dt; b.hot = Math.max(0, b.hot - dt * 6); b.press = Math.max(0, b.press - dt * 4); if (W.hands.some(o => o.ok && o.over && o.over.o == b)) b.hot = 1; }
   }
@@ -146,7 +153,7 @@ export class Mfg {
 }
 // ---------- what HELIX says and plays when this room does something. The tools come from app.js ----------
 let told = false;
-export function mfgSays(e, b, { say, tip, play, send }) {
+export function mfgSays(e, b, { say, tip, play, send, missing }) {
   if (e == 'fit') { play('pull'); say('Checking the chin cup.'); } else if (e == 'fits') { play('good'); say('It fits. Two millimeters to spare at the jaw.' + (told ? '' : ' That clearance is a sample number for now.')); told = true; }
   else if (e == 'stress') { play('pull'); say('Forty newtons on each strap.'); } else if (e == 'holds') { play('good'); say('It holds. The load gathers at the strap clips.'); }
   else if (e == 'nochin') { play('bad'); say((b == 'fit' ? 'The fit check' : 'The pull test') + ' only knows the chin cup so far. Bring up the mask first.'); }
@@ -156,7 +163,7 @@ export function mfgSays(e, b, { say, tip, play, send }) {
   else if (e == 'same') play('touch'); else if (e == 'off') play('close');
   else if (e == 'rise') play('rise'); else if (e == 'plate') play('plate', Math.random() * 1.4 - .7); else if (e == 'scan') { play('scanup'); }
   else if (e == 'duo') play('join'); else if (e == 'opened') { play('open'); tip('opened', b + ' parts. Do keep track of them. Take one, or throw it at the Fabricator.'); }
-  else if (e == 'locked') { play('slam'); if (b) say('The ' + b.name.toLowerCase() + ' is on its way back.'); } else if (e == 'home') play('lock');
+  else if (e == 'locked') { play('slam'); if (b) say('The ' + b.name.toLowerCase() + ' is on its way back.'); else if (missing) say('Closed, without ' + missing + '. Back when the printing is done.'); } else if (e == 'home') play('lock');
   else if (e == 'scrap') { play('toss', -.6); say('Scrapped the ' + b.name.toLowerCase() + '. The piece grows a fresh one.'); }
   else if (e == 'fly') play('flick', .3); else if (e == 'sent') { play('catch', b.to == 'fab' ? .7 : -.7); send(b); }
 }
