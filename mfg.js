@@ -1,6 +1,6 @@
 // Manufacturing: the piece is the room. It stands in front of you, taller than you can reach round, and your hands open it, turn it and throw
 // its parts to the Fabricator. No drawing in here (see mfgdraw.js). Loads, clearances, materials and version dates are placeholders.
-import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot, qinv } from './math.js?v=63'; import { buildBigMask } from './bigmask.js?v=63';
+import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot, qinv } from './math.js?v=64'; import { buildBigMask } from './bigmask.js?v=64';
 // what a part will be printed in
 export const stuff = n => /lens|Display|spine/.test(n) ? 'Clear resin' : /Eye|eyelid|guard|Ab|vents/i.test(n) ? 'PETG' : /cuff|Collar|side$/.test(n) ? 'TPU 95A' : 'PETG-CF';
 // how each piece came together, oldest first: version, date, what changed, the parts that arrived
@@ -104,7 +104,8 @@ export class Mfg {
   }
   both(a, c) { const v = sub(c.p, a.p), l = len(v), W = this.W; this.duo = { a, c, d: l, ex: W.ex, s: W.mask.s, open: Math.abs(v[1]) < l * .72 }; W.sizeT = 0; this.close(); this.emit('duo', this.duo.open); }
   pulling() {
-    const d = this.duo, W = this.W, { a, c } = d; if ([a, c].some(h => h.lost > .25 || h.ok && h.open > .09)) { this.duo = null; if (d.open) W.exT = W.ex < .3 ? 0 : Math.max(.6, W.ex); else { this.sizeTo = Math.abs(W.mask.s - 1) < .06 ? 1 : W.mask.s; W.sizeT = 1; } return; } // it keeps the size you leave it at, and clicks to life size when you're close if (!a.ok || !c.ok) return;
+    const d = this.duo, W = this.W, { a, c } = d; if ([a, c].some(h => h.lost > .25 || h.ok && h.open > .09)) { this.duo = null; if (d.open) W.exT = W.ex < .3 ? 0 : Math.max(.6, W.ex); else { this.sizeTo = Math.abs(W.mask.s - 1) < .06 ? 1 : W.mask.s; W.sizeT = 1; } return; } // it keeps the size you leave it at, and clicks to life size when you're close
+    if (!a.ok || !c.ok) return;
     const l = len(sub(c.p, a.p)); if (!d.open) { W.mask.s = cl(d.s * l / Math.max(.05, d.d), .5, 8); return; } let x = d.ex + (l - d.d) / .32; if (x < 0 || x > 1) { x = cl(x); d.d = l; d.ex = x; } W.ex = W.exT = x < .03 ? 0 : x;
   }
   pull2(b) { if (!this.on) return false; const [a, c] = b.by; b.by = []; a.hold = c.hold = null; b.docked = true; this.both(a, c); return true; }
