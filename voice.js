@@ -1,5 +1,5 @@
 // HELIX's ears. Say his name, then what you want. Speech becomes text inside the headset (see ears/), and this file decides what it means.
-import { SUITS } from './suit.js?v=62';
+import { SUITS } from './suit.js?v=63';
 const NAMES = ['helix', 'helux', 'heelix', 'helex', 'helics', 'healix', 'hillix', 'helixs', 'elix', 'felix', 'halix', 'hilix', 'helicks', 'helic', 'helixes'];
 const near = (a, b) => { if (a == b) return 0; const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] != b[j - 1])); d = t; } } return p[b.length]; };
 export const plain = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -74,8 +74,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=62');
-      this.work = new Worker('ears/listen.js?v=62', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=63');
+      this.work = new Worker('ears/listen.js?v=63', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);

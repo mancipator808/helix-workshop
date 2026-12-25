@@ -1,8 +1,8 @@
 // Draws the Manufacturing room: the giant piece on its floor rings, what's inside it, readouts that sit on the parts, light from your hands,
 // and the Fabricator off to the right. There are no panels in here (see mfg.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, dot, len, mix, norm, cross, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=62';
-import { Mesh } from './shapes.js?v=62'; import { MAT, buildCore } from './bigmask.js?v=62'; import { RAIL, SCAN_AT, LOAD_AT, BUILD, SPOT, VERSIONS, stuff, flyAt } from './mfg.js?v=62';
-import { scrapBin } from './fabdraw.js?v=62'; import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, finished, ease2 } from './draw.js?v=62';
+import { cl, add, sub, mul, dot, len, mix, norm, cross, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=63';
+import { Mesh } from './shapes.js?v=63'; import { MAT, buildCore } from './bigmask.js?v=63'; import { RAIL, SCAN_AT, LOAD_AT, BUILD, SPOT, VERSIONS, stuff, flyAt } from './mfg.js?v=63';
+import { scrapBin } from './fabdraw.js?v=63'; import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, finished, ease2 } from './draw.js?v=63';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2;
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 // ---------- shaders ----------

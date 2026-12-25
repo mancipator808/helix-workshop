@@ -1,8 +1,8 @@
 // Draws the way into the Suit maker: a solid vault door over the dock and the glass hand scanner beside it. Coral is locked, mint is let in, amber is what's inside.
 // vault.js decides what happens and when. The metal and the holograms are the Suit maker's own (suitkit.js), so its shaders and shapes are ready by the time the door opens.
-import { cl, add, sub, mul, mix, qmul, qaxis, qrot, mat } from './math.js?v=62';
-import { Mesh } from './shapes.js?v=62'; import { ICE, WHITE, ease2, fabTex } from './draw.js?v=62';
-import { ID, kit, pack, lathe, metal, holo } from './suitkit.js?v=62'; import { SCAN, GO, FADE, PANEL } from './vault.js?v=62'; import { FH } from './suit.js?v=62';
+import { cl, add, sub, mul, mix, qmul, qaxis, qrot, mat } from './math.js?v=63';
+import { Mesh } from './shapes.js?v=63'; import { ICE, WHITE, ease2, fabTex } from './draw.js?v=63';
+import { ID, kit, pack, lathe, metal, holo } from './suitkit.js?v=63'; import { SCAN, GO, FADE, PANEL } from './vault.js?v=63'; import { FH } from './suit.js?v=63';
 const TAU = Math.PI * 2, R = .27, CORAL = [1, .42, .35], MINT = [.44, .94, .63], AMBER = [1, .63, .25], FLAT = qaxis([1, 0, 0], -Math.PI / 2), FRONT = qaxis([1, 0, 0], Math.PI / 2);
 const css = c => `rgb(${c.map(x => Math.round(x * 255))})`, lit = (c, k) => ({ glow: 1, a: 0, col: [0, 0, 0], rim: mul(c, k), gloss: 0 }), smooth = u => { u = cl(u); return u * u * (3 - 2 * u); };
 // ---------- the door, one unit in radius, facing along y. Each piece that moves on its own is one mesh ----------
