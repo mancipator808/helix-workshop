@@ -74,17 +74,21 @@ Test a fabric, weave it, fit the plates, paint them, arm it, and wear it. Choice
 
 ### Weapons
 
-The gauntlets, the shoulders and the chest each open up and take a weapon. Pick a loadout on your right (Assault, Scout or Siege), or change one mount at a time. What you change is remembered in the loadout you're on.
+The gauntlets, the shoulders and the chest each open up and take a weapon. Pick a loadout on your right (Assault, Scout, Siege or Guardian), or change one mount at a time. What you change is remembered in the loadout you're on.
 
 | Do this | What happens |
 |---|---|
-| Carry a weapon from your left to a mount | The mounts it fits open as you get close. Let go and it snaps in |
+| Pinch with both hands, one on either side of a gauntlet, a shoulder or the chest, and pull | That one comes apart: the plates lift away on pistons, a cradle rises and its clamps open. Past halfway it stays open. Bring your hands together to close it |
+| Quickly pinch a fitted weapon, or press **Open the bays** | The same, without the pull. The button does all five |
+| Carry a weapon from your left to a mount | The mounts it fits open as you get close, and it lines itself up over the slot. Let go: it drops in, the clamps bite and the armor folds shut |
 | Quickly pinch a weapon | HELIX's arms fit it on both sides |
 | Pinch a fitted weapon and pull | It comes out. Drop it on the other side to move it, or let go in the air to take it off |
 | Press **Test fire**, or say "HELIX, fire" | The suit raises its arms and shows you all of it |
 | Wear the suit and curl your two middle fingers | Your own gauntlet fires |
 
-"HELIX, siege", "HELIX, missiles", "HELIX, next loadout" and "HELIX, weapons off" work too. It's all light. `arms.js` holds the weapons, the loadouts and how a swap goes, and `armsdraw.js` builds and draws them.
+Weapons hang in three columns. Gauntlets take a laser, a pulse, a web line, a light blade or a buckler. Shoulders take missiles, a rail cannon, flares, a minigun or drones. The chest takes a core beam, a shield or a prism.
+
+"HELIX, open the gauntlets", "HELIX, close the bays", "HELIX, siege", "HELIX, missiles", "HELIX, next loadout" and "HELIX, weapons off" work too. It's all light. `arms.js` holds the weapons, the loadouts and how a swap goes, and `armsdraw.js` builds and draws them. `bays.js` draws a mount as it's pulled open, and `arsenal.js` holds the minigun, drones, light blade, buckler and prism.
 
 #### Weapons you make
 
