@@ -1,7 +1,7 @@
 // The first time you go into the Suit maker after the workshop starts, it's locked. A vault door stands over the dock with a hand scanner beside it.
 // Lay either hand on the scanner and the vault opens, then the room comes up through it. After that you walk straight in until the next start.
 // It's for show: any hand opens it, and nothing about your hand is read or kept. vaultdraw.js draws it.
-import { cl, add, sub, dot, len, qinv, qmul, qaxis, qrot } from './math.js?v=75';
+import { cl, add, sub, dot, len, qinv, qmul, qaxis, qrot } from './math.js?v=76';
 // seconds your hand rests on the glass, then, counted from the moment it's accepted: the bolts, the door, and the room behind it
 export const SCAN = 1.7, GO = { bolts: .35, door: 1, suits: 1.25, room: 2.7 }, FADE = 1.3;
 export const PANEL = { w: .2, h: .27, y: -.03 }; // y: where the middle of your palm goes, from the panel's middle

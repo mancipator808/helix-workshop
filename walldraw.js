@@ -1,9 +1,9 @@
 // Draws the wall of suits: the lever by the dock, the panels that turn over, and the suits and weapons on the back of them. wall.js decides what happens and where things are.
 // Every suit is one mesh with its materials baked in, so five of them life-like and large cost five draws.
-import { cl, add, sub, mul, len, norm, mix, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=75';
-import { Mesh } from './shapes.js?v=75'; import { ICE, WHITE, BLUE, ease2, fabTex } from './draw.js?v=75'; import { shown } from './wake.js?v=75';
-import { FINISH, SWATCH, SUITS } from './suit.js?v=75'; import { WEAPONS, armPose, craftNo, turnTo } from './arms.js?v=75'; import { CRAFT } from './craft.js?v=75'; import { weapon } from './armsdraw.js?v=75';
-import { ID, kit, pack, lathe, ball, rod, hoop, torAt, legAt, metal, holo, shine } from './suitkit.js?v=75'; import { PANELS, HIGH, STAND, TALL, RISE, HEADS, LEVER, WIDE, leverAng } from './wall.js?v=75';
+import { cl, add, sub, mul, len, norm, mix, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=76';
+import { Mesh } from './shapes.js?v=76'; import { ICE, WHITE, BLUE, ease2, fabTex } from './draw.js?v=76'; import { shown } from './wake.js?v=76';
+import { FINISH, SWATCH, SUITS } from './suit.js?v=76'; import { WEAPONS, armPose, craftNo, turnTo } from './arms.js?v=76'; import { CRAFT } from './craft.js?v=76'; import { weapon } from './armsdraw.js?v=76';
+import { ID, kit, pack, lathe, ball, rod, hoop, torAt, legAt, metal, holo, shine } from './suitkit.js?v=76'; import { PANELS, HIGH, STAND, TALL, RISE, HEADS, LEVER, WIDE, leverAng } from './wall.js?v=76';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], TAU = Math.PI * 2, FLAT = qaxis([1, 0, 0], -Math.PI / 2), C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 const SIZE = { sh: 1.95, ch: 2.6, ga: 2.15 }; // how large each kind of weapon hangs
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), lit = (c, k) => ({ glow: 1, a: 0, rim: mul(c, k) }), dot = (D, p, r, c, a) => { if (a > .004) D.glow(p, D.facing(p), r, c, a); };
