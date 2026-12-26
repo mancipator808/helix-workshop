@@ -80,6 +80,9 @@ const SFX = {
   hush() { boom(.7); vox(240, 32, .5, .26, { wet: .7 }); wind(2600, 90, .4, .34, { att: .01, wet: .8 }); },
   scan() { boom(.4); wind(420, 6400, 1.5, .3, { att: .12, q: 3, wet: .7 }); vox(392, 784, 1.5, .05, { att: .08, wet: .9 }); vox(98, 147, 1.6, .12, { type: 'sawtooth', spread: 7, lp: 260, lp1: 1100, att: .3, wet: .5 }); },
   resolve(p) { vox(1175, 1180, .22, .05, { pan: p, wet: .8 }); clank(.2, 0, p); },
+  // the gadget bench: a fuse counting down, a web going off, a tracer's ping, and line coming in
+  gbeep(p) { vox(1320, 1320, .07, .12, { pan: p, wet: .5 }); vox(2640, 2640, .05, .03, { pan: p, wet: .6 }); }, gburst(p) { boom(.7); wind(6200, 500, .35, .6, { pan: p, att: .004, wet: .6 }); for (let i = 0; i < 7; i++) vox(900 - i * 80, 260, .07, .09, { pan: cl(p + (i - 3) * .15, -1, 1), at: .02 + i * .025, type: 'triangle', wet: .5 }); },
+  gping(p) { vox(988, 985, .5, .05, { pan: p, wet: .9 }); vox(1976, 1970, .3, .015, { pan: p, wet: .9 }); }, greel(p) { servo(140, 380, .7, 1.1); for (let i = 0; i < 12; i++) wind(3600, 2200, .02, .16, { pan: p * (1 - i / 12), at: i * .05, att: .002 }); },
   ready() { boom(.9); pad([147, 220, 294, 440], 1.1, .05, 2.6); },
 };
 // five plates moving together make one sound, not five on top of each other

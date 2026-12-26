@@ -80,6 +80,13 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 - Controls appear only when they'd change something, so none sit between you and a finished print.
 - A place to put something, like the suit maker's ring, opens while you're holding something that fits.
 
+## Gadget bench: the room is the target
+
+- One gadget at a time on the bench, at about twice its real size. The rack and anything in your hand are real size.
+- An outline is a gadget you haven't built, or the place a part goes.
+- What you throw belongs to your room, not the dock: it lands on real walls and furniture and stays there until it fades or you clear it.
+- Amber is a fuse or a tight line, mint is a tracer that's reporting. The tracker shows real distances.
+
 ## Hub: small models of the real thing
 
 - Each room is a solid model in the same metal as Manufacturing, on its own small dish. It shows the room's real state: the piece on the bench, the mixes, the print so far, the plates on the suit.

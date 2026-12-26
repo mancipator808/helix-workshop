@@ -124,6 +124,29 @@ The first time you go in after the workshop starts, a vault door stands in the w
 
 `suit.js` is how the room behaves, `suitkit.js` builds the solid things and their materials, and `suitdraw.js` draws it.
 
+## Gadget bench
+
+Small gear you put together at the dock and then throw at your real room. The four gadgets hang on your left. One you haven't built yet is an outline.
+
+| Gadget | What it does |
+|---|---|
+| Web grenade | Sticks for a beat, then bursts into a web that reaches the walls around it. Hit the target and it wraps it up |
+| Spider tracer | Lands, finds its feet and crawls. The dial on your right shows where it is |
+| Grapple | Bites what it hits and leaves a line to your hand. Pull your hand back to reel it in |
+| Decoy | Stands a life-size hologram of your suit where it lands, and the target chases that instead |
+
+| Do this | What happens |
+|---|---|
+| Pinch a gadget on the rack | It goes on the bench, in pieces if it isn't built |
+| Bring each part to its outline | It snaps in. **Build it** has HELIX do it for you |
+| Take a built one and flick it | It flies. Let go gently and it goes back |
+| Press **Send up target** | A small drone flies about for you to hit |
+| Press **Clear the room** | The webs and everything you threw go away |
+
+The rack never runs out, and what you've built stays built. Things land on your real walls, floor and furniture when the headset shares them, which is what **Scan room** in the shooter range is for. Without that they land on made-up walls. It's all light, and nothing real leaves your hand.
+
+"HELIX, gadget bench", "HELIX, throw a grenade", "HELIX, reel it in", "HELIX, send up a target" and "HELIX, clear the room" work too. `gadgets.js` is how the room behaves, `gadgetkit.js` builds the parts, and `gadgetdraw.js` draws it.
+
 ## Fabricator
 
 One machine over the dock, about the size of a desktop printer. Parts sent from Manufacturing print on it one after another.
