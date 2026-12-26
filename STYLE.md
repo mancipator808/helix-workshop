@@ -87,6 +87,13 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 - What you throw belongs to your room, not the dock: it lands on real walls and furniture and stays there until it fades or you clear it.
 - Amber is a fuse or a tight line, mint is a tracer that's reporting. The tracker shows real distances.
 
+## Wall of suits: your own wall turns over
+
+- One lever, one big move. The lever has teeth you can hear, and it only throws when you pull it most of the way.
+- The blank side is plain dark plate. Everything worth seeing is on the back. Amber light shows in the gaps only while the panels turn.
+- Solid is made, an outline isn't. Names sit above suits and below weapons, and never on a button.
+- Picking one dims the rest. Its buttons come up by the dock, not on the wall.
+
 ## Hub: small models of the real thing
 
 - Each room is a solid model in the same metal as Manufacturing, on its own small dish. It shows the room's real state: the piece on the bench, the mixes, the print so far, the plates on the suit.
@@ -129,3 +136,11 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 
 - Anything simulated or estimated says so, for example "Times are estimates."
 - Placeholder numbers are labelled as placeholders.
+
+## Living suit
+
+- The goo is the only true black in the workshop, and the only thing that's wet. Its light is ice, thin, and under the surface.
+- It never clanks. Its sounds are low and close.
+- It never holds still, and it moves toward you before you touch it. It's startled for a moment, never angry.
+- It climbs from where you touched it, with a ragged edge and thin fingers running ahead. Nothing on your arm just appears.
+- As it hardens it grows overlapping plates along the forearm. The five gauntlets are all grown from it, so they share its surface.

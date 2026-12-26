@@ -1,8 +1,8 @@
 // The gadget bench: put small gear together out of its parts, then throw it round the room. No drawing in here (see gadgetdraw.js).
 // Four gadgets hang on your left. One you haven't built is an outline. Put one on the bench, bring its parts together, and it's yours from then on:
 // the rack never runs out. What you throw flies to your real walls, floor and furniture if the headset shares them, or to a set of made-up ones.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix, qnorm, qfrom } from './math.js?v=73';
-import { cross1, facing } from './shooter.js?v=73'; import { kitOf } from './gadgetkit.js?v=73';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qid, qmul, qaxis, qrot, qinv, qmix, qnorm, qfrom } from './math.js?v=76';
+import { cross1, facing } from './shooter.js?v=76'; import { kitOf } from './gadgetkit.js?v=76';
 export const GADGETS = [
   { id: 'web', name: 'Web grenade', note: 'Bursts into a web', r: .035, g: 6 },
   { id: 'tracer', name: 'Spider tracer', note: 'Crawls, then pings', r: .012, g: 5 },

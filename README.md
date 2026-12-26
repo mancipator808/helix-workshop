@@ -145,6 +145,24 @@ The first time you go in after the workshop starts, a vault door stands in the w
 
 `suit.js` is how the room behaves, `suitkit.js` builds the solid things and their materials, and `suitdraw.js` draws it.
 
+## Wall of suits
+
+A lever stands to the left of the dock in the hub. Pull it all the way down and the wall in front of you turns over, a panel at a time, and shows every suit and weapon you've made. Let go partway and it springs back.
+
+If the headset has found a real wall ahead of you that's wide enough, that's the one that turns over, and the whole thing shrinks a little to fit. Otherwise it stands in the air just past the dock.
+
+| Do this | What happens |
+|---|---|
+| Pinch a suit | It steps out and turns. Drag sideways to turn it yourself |
+| Pinch a weapon | It comes to your hand. Let go and it goes back to its hook |
+| Press **Suit up** or **Fit it** | You go to the Suit maker and it goes on |
+| Press **Make this one** or **Make it** | You go to the Suit maker to make it |
+| Push the lever up | The wall turns back and you're in the hub |
+
+A suit is made once every plate is on and its paint is dry, and it hangs in the colors you left it in. Anything you haven't made yet is an outline. What you've made is kept in this browser.
+
+"HELIX, wall of suits", "HELIX, pull the lever", "HELIX, show me Ridgeback", "HELIX, put it on" and "HELIX, turn it back" work too. `wall.js` is the lever, the wall and what's on it, and `walldraw.js` draws them.
+
 ## Gadget bench
 
 Small gear you put together at the dock and then throw at your real room. The four gadgets hang on your left. One you haven't built yet is an outline.
@@ -167,6 +185,26 @@ Small gear you put together at the dock and then throw at your real room. The fo
 The rack never runs out, and what you've built stays built. Things land on your real walls, floor and furniture when the headset shares them, which is what **Scan room** in the shooter range is for. Without that they land on made-up walls. It's all light, and nothing real leaves your hand.
 
 "HELIX, gadget bench", "HELIX, throw a grenade", "HELIX, reel it in", "HELIX, send up a target" and "HELIX, clear the room" work too. `gadgets.js` is how the room behaves, `gadgetkit.js` builds the parts, and `gadgetdraw.js` draws it.
+
+## Living suit
+
+A black liquid in a glass tank. It notices you.
+
+| Do this | What happens |
+|---|---|
+| Bring a hand up to the glass, slowly | It leans over and reaches for each fingertip. Staying calm builds its trust |
+| Move fast near it, or clap | It throws out spikes until it settles |
+| Lay your palm on the glass and hold it there | It comes through and climbs from your palm to your fingers and up your forearm |
+| Pinch inside the tank and pull | A strand comes out. Let go and it snaps back. Pull it far enough and it climbs onto that hand |
+| Once it's on, change your hand | Spread your fingers for claws, two fingers out for a blade, a fist for a maul, palm out like stop for a shield, curl your middle two for a whip. Flick the whip and it cracks |
+| Pinch a shape on your left | It keeps that one. Pinch it again and it goes back to copying your hand |
+| Lay that palm on the glass again, or press **Back in the tank** | It lets go |
+
+It stays on your arm when you walk into another room, but only changes shape here. It won't share a wrist, so putting on the shooter or the suit sends it home. On a computer, drag it onto the stand-in arm.
+
+"HELIX, living suit", "HELIX, let it out", "HELIX, claws", "HELIX, grow the blade", "HELIX, copy my hand" and "HELIX, get it off me" work too. Its mood and trust are a story, not a reading of you.
+
+`living.js` is how it behaves, `goo.js` is the liquid, and `livingdraw.js` draws the room.
 
 ## Fabricator
 

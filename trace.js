@@ -1,6 +1,6 @@
 // Turns a solid thing into its own blueprint: every sharp edge becomes a line, and its skin becomes glass.
 // It's done a little at a time, a few milliseconds a frame, so nothing stutters while the table is reading something. No drawing in here; holodraw.js does that.
-import { add, sub, mul, cross, dot, len } from './math.js?v=73';
+import { add, sub, mul, cross, dot, len } from './math.js?v=76';
 const CREASE = Math.cos(.56), WELD = 6000; // an edge sharper than this is worth a line. WELD: how finely corners are matched up, across the whole thing
 // parts: [{ name, off, spread, meshes: [{ v, f, g }] }]. v holds six numbers a corner (place, then normal), f puts a place where it belongs and g turns a normal.
 // off is where the part goes when it's pulled apart, and spread is how far its loose pieces drift from each other.
