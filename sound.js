@@ -71,6 +71,9 @@ const SFX = {
   turned() { servo(120, 80, .14, .4); },
   pull() { servo(70, 210, .6, 1.1); wind(200, 2600, .8, .3, { wet: .7 }); boom(.45); },
   join() { servo(210, 80, .5, 1); wind(2400, 260, .6, .24, { wet: .7 }); },
+  // the secret lab: the floor grinding open, and the platforms coming up the shaft
+  floor() { boom(1); vox(46, 34, 2.2, .34, { type: 'sawtooth', spread: 12, lp: 190, lp1: 120, att: .15, wet: .7 }); wind(160, 420, 1.9, .5, { band: 'lowpass', att: .2, wet: .7 }); for (let i = 0; i < 8; i++) clank(.4 + (i % 3) * .1, .25 + i * .06, Math.sin(i * 2.4) * .8); servo(70, 150, 1.2, 1.2, .3); wind(300, 60, 1.6, .3, { at: .9, wet: 1 }); },
+  lift() { vox(49, 73, 2.8, .2, { type: 'sawtooth', spread: 8, lp: 240, lp1: 700, att: .5, wet: .7 }); servo(50, 120, 2.6, .9); wind(120, 900, 2.6, .24, { att: 1, wet: .9 }); pad([73, 110, 147], .9, .5, 2.6); for (let i = 0; i < 5; i++) clank(.35, 2 + i * .17, (i - 2) * .35); },
 // the double clap start, in order: first clap, second clap, the scan, each room coming up
   prime() { boom(.45); vox(58, 55, .9, .2, { type: 'sawtooth', spread: 6, lp: 200, lp1: 380, att: .2, wet: .5 }); },
   hush() { boom(.7); vox(240, 32, .5, .26, { wet: .7 }); wind(2600, 90, .4, .34, { att: .01, wet: .8 }); },

@@ -69,6 +69,15 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - Coral is locked, mint is let in, amber is what's inside. Only one shows at a time.
 - The middle suit walks out to the dock and the room forms around it, so there's never a cut.
 
+## Secret lab: under the floor
+
+- The opening is in the real floor, past the dock, and everything in it is life size. It's the one place with a big solid set, because it's a hole and not furniture: nothing in it stands in the room except the suits.
+- The floor, the lights and the suits run on one clock, `CUE` in `lair.js`. Closing is the same clock backward, so it can turn round at any point.
+- Amber means it's moving, ice means it's still. Mint marks the suit you're wearing.
+- The front suit is the interface: slide, pull open, suit up. The buttons over the dock do the same things and nothing else.
+- From the hub it's only a faint seam and a small ring. It doesn't get a model on the ring of rooms, because it's a secret.
+- A line of light that fades uses `light()` in `lairdraw.js`. The plain line shader is solid, so a dim line would come out dark over your room.
+
 ## Fabricator: the machine is the interface
 
 It follows the Manufacturing rules, with the machine in place of the piece.

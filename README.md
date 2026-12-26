@@ -110,6 +110,22 @@ The first time you go in after the workshop starts, a vault door stands in the w
 
 `suit.js` is how the room behaves, `suitkit.js` builds the solid things and their materials, and `suitdraw.js` draws it.
 
+## Secret lab
+
+It's under your floor. Say "HELIX, open the floor", pick Secret lab under Rooms in the palm menu, or pinch the small ring on the seam in the hub floor. It needs the same hand scan as the suit maker, and one scan opens both until the next start.
+
+The floor splits into eight plates and slides away, the lights run down a deep shaft, and your suits rise out of it life size on platforms. It's a hologram, so your real floor is still there.
+
+| Do this | What happens |
+|---|---|
+| Pinch and slide one hand sideways | The platforms go round. A quick pinch on a suit brings it to the front |
+| Pinch with both hands and pull apart | The suit in front opens so you can see inside. Push together to close it |
+| Press **Suit up**, or say "HELIX, suit up" | It opens and its plates fly onto you. It's now the suit in the suit maker too |
+| Press **Take it off** | The plates go back to the platform |
+| Press **Close the floor**, or say "HELIX, close the floor" | The suits go down and the floor shuts. Walking out to another room closes it too |
+
+Every suit wears the plates and weapons you fitted in the suit maker. Until that suit is finished they're outlines, and **Build it** takes you there.
+
 ## Fabricator
 
 One machine over the dock, about the size of a desktop printer. Parts sent from Manufacturing print on it one after another.
