@@ -2,8 +2,8 @@
 // The same hand scan guards it and the Suit maker, so one scan opens both until the next start.
 // Everything here runs on one clock, u: forward to open, backward to close. So it can turn round at any moment, and closing is opening in reverse.
 // It is all light. Your real floor never moves. lairdraw.js draws it.
-import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot } from './math.js?v=76';
-import { SUITS, PLATES } from './suit.js?v=76';
+import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot } from './math.js?v=77';
+import { SUITS, PLATES } from './suit.js?v=77';
 export const HOLE = 1, RING = .6, DEEP = 15, PAD = .3; // meters: the opening, how far out the platforms stand, how deep it looks, and one platform. All radii
 // seconds on the clock: the seam lights up, the floor drops and slides away, the lights run down, the first suit sets off, how far apart they leave, how long each takes, and when you can touch them
 export const CUE = { floor: .8, slide: 1.1, lights: 1.4, lift: 2, gap: .3, rise: 2.3, ready: 4.4, end: 5.6 };

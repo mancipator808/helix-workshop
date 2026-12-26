@@ -1,11 +1,11 @@
 // Draws the web lab: two beakers on see-into stirrers over the hologram pad, the jars on their rail, the centrifuge and HELIX's arm. No panels:
 // every number floats beside the thing it measures, and controls show up round what you reach for (see station.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=76';
-import { Mesh } from './shapes.js?v=76'; import { labKit } from './labkit.js?v=76'; import { flat, cord, dotAt, metal, holo } from './mfgdraw.js?v=76';
-import { BK, JR, STAGE } from './lab.js?v=76'; import { R as STUFF } from './chem.js?v=76';
-import { vial } from './craftdraw.js?v=76'; import { CRAFT } from './craft.js?v=76'; import { BENCH, PAD, SPIN, RAIL, LIST, MOUTH, RECIPES, mass } from './station.js?v=76';
-import { POLY, SET, mM, thick } from './chem.js?v=76';
-import { BLUE, ICE, WHITE, flexArm, fabTex, latheMesh, ease2, wrap } from './draw.js?v=76';
+import { cl, add, sub, mul, len, norm, mix, qid, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=77';
+import { Mesh } from './shapes.js?v=77'; import { labKit } from './labkit.js?v=77'; import { flat, cord, dotAt, metal, holo } from './mfgdraw.js?v=77';
+import { BK, JR, STAGE } from './lab.js?v=77'; import { R as STUFF } from './chem.js?v=77';
+import { vial } from './craftdraw.js?v=77'; import { CRAFT } from './craft.js?v=77'; import { BENCH, PAD, SPIN, RAIL, LIST, MOUTH, RECIPES, mass } from './station.js?v=77';
+import { POLY, SET, mM, thick } from './chem.js?v=77';
+import { BLUE, ICE, WHITE, flexArm, fabTex, latheMesh, ease2, wrap } from './draw.js?v=77';
 
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], CORAL = [1, .54, .48], C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0', coral: '#ff8a7a' };
 const line = rim => ({ glow: 1, a: 0, rim }), FLAT = qaxis([1, 0, 0], -Math.PI / 2), comma = n => Math.round(n).toLocaleString('en-US');

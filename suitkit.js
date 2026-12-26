@@ -1,8 +1,8 @@
 // The Suit maker's solid things: the frame inside the form with its gears and power core, the nine plates, the arm gantry, the outline suits,
 // and the shaders for painted metal and cloth. suitdraw.js puts them in the room. Everything is in units of the form's height unless it says so.
 // Each packed mesh carries its material in the length of its normals (see ID), so a whole plate is one draw.
-import { cl, add, sub, mul, cross, norm } from './math.js?v=76';
-import { Mesh } from './shapes.js?v=76'; import { ARM } from './suit.js?v=76';
+import { cl, add, sub, mul, cross, norm } from './math.js?v=77';
+import { Mesh } from './shapes.js?v=77'; import { ARM } from './suit.js?v=77';
 export const ID = { paint: 1, steel: 2, line: 3, bolt: 4, dark: 5, copper: 6, trim: 7, cloth: 8 };
 const TAU = Math.PI * 2, T = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
 // ---------- the form's shape: feet at 0, top of the head at 1, facing you (+z) ----------
@@ -95,7 +95,7 @@ let F; export function kit() { if (F) return F; F = {}; const M = () => new Mesh
   F.sheet = { data: new Float32Array([...Array(144)].flatMap((_, k) => { const i = k % 12, j = k / 12 | 0; return [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]].flatMap(([x, y]) => [x / 12, y / 12, 0, 0, 0, 1]); })) };
   return F; }
 // ---------- shaders ----------
-const STRIPS = `uniform vec2 yw;float strip(vec3 r,vec3 c,vec3 u,vec2 h,float s){float d=dot(r,c);if(d<=0.)return 0.;vec3 q=r*(dot(c,c)/d)-c;vec2 e=abs(vec2(dot(q,u),dot(q,normalize(cross(c,u)))))-h;return smoothstep(s,-s,e.x)*smoothstep(s,-s,e.y);}
+export const STRIPS = `uniform vec2 yw;float strip(vec3 r,vec3 c,vec3 u,vec2 h,float s){float d=dot(r,c);if(d<=0.)return 0.;vec3 q=r*(dot(c,c)/d)-c;vec2 e=abs(vec2(dot(q,u),dot(q,normalize(cross(c,u)))))-h;return smoothstep(s,-s,e.x)*smoothstep(s,-s,e.y);}
     vec3 turn(vec3 r){return vec3(r.x*yw.x-r.z*yw.y,r.y,r.x*yw.y+r.z*yw.x);}
     vec3 lights(vec3 r,float s){return vec3(.014,.022,.032)+vec3(.02,.05,.08)*max(-r.y,0.)+vec3(8.)*strip(r,vec3(0,5,2),vec3(1,0,0),vec2(3.5,.45),s)+vec3(5.5,6.6,7.)*strip(r,vec3(0,5,-3),vec3(1,0,0),vec2(2.5,.3),s)+vec3(2.2,4.8,7.)*strip(r,vec3(-6,1,1),vec3(0,1,0),vec2(3.,.4),s)+vec3(3.7,4.5,5.)*strip(r,vec3(6,1,-1),vec3(0,1,0),vec2(3.,.4),s)+vec3(2.5)*strip(r,vec3(4,0,5),vec3(0,1,0),vec2(2.5,.25),s);}
     vec3 tone(vec3 c){return pow(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.),vec3(.4545));}
