@@ -1,6 +1,6 @@
 // The parts that go inside the weapons you make: an ion core, a frost nozzle, an arc coil and a nova ring. Each comes apart in five on the manufacturing bench,
 // built the same way as the gauntlet and chest plate (see pieces.js). Meters, y up, centered, about the size of an orange.
-import { Mesh } from './shapes.js?v=78'; import { add, mul } from './math.js?v=78'; import { T, part, finish, solid, line, hot } from './pieces.js?v=78';
+import { Mesh } from './shapes.js?v=79'; import { add, mul } from './math.js?v=79'; import { T, part, finish, solid, line, hot } from './pieces.js?v=79';
 const TAU = Math.PI * 2, S = m => ({ m, look: 'solid' });
 const lathe = (prof, n = 36, c = [0, 0, 0], m = new Mesh()) => m.grid(prof.map(([r, y]) => T(n - 1, i => i * (n - 1)).map(j => { const w = j / n * TAU; return [c[0] + r * Math.cos(w), c[1] + y, c[2] + r * Math.sin(w)]; })), true);
 const ring = (r, w, y, m = new Mesh(), n = 48) => m.tube([...Array(n)].map((_, i) => [r * Math.cos(i / n * TAU), y, r * Math.sin(i / n * TAU)]), w, true, 8);

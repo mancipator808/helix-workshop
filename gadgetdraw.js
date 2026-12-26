@@ -1,8 +1,8 @@
 // Draws the gadget bench: the rack on your left, the gadget and its parts over the dock, the tracker on your right,
 // and everything you've thrown, out in the real room (see gadgets.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, mix, dot, cross, len, norm, qmul, qaxis, qrot, qfrom, mat, qid } from './math.js?v=78';
-import { Mesh } from './shapes.js?v=78'; import { GADGETS, BIG, FUSE, STAND } from './gadgets.js?v=78'; import { kitOf, wholeOf, openClaw, targetMesh, fanMesh, legBone, HIPS, legKnee, legFoot } from './gadgetkit.js?v=78';
-import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=78'; import { metal, holo, flat, cord, dotAt, tag, word, ctrlTex } from './mfgdraw.js?v=78'; import { standing } from './hubdraw.js?v=78';
+import { cl, add, sub, mul, mix, dot, cross, len, norm, qmul, qaxis, qrot, qfrom, mat, qid } from './math.js?v=79';
+import { Mesh } from './shapes.js?v=79'; import { GADGETS, BIG, FUSE, STAND } from './gadgets.js?v=79'; import { kitOf, wholeOf, openClaw, targetMesh, fanMesh, legBone, HIPS, legKnee, legFoot } from './gadgetkit.js?v=79';
+import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=79'; import { metal, holo, flat, cord, dotAt, tag, word, ctrlTex } from './mfgdraw.js?v=79'; import { standing } from './hubdraw.js?v=79';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2, LN = [.56, .9, 1];
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 const yawOf = W => { const y = 2 * Math.atan2(W.dock.q[1], W.dock.q[3]); return [Math.cos(y), Math.sin(y)]; };

@@ -1,7 +1,7 @@
 // Draws the living suit: the containment tank, the goo in it, and what it turns into on your arm. living.js decides what it does, and goo.js is the liquid itself.
-import { cl, add, sub, mul, dot, cross, mix, len, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=78';
-import { Mesh } from './shapes.js?v=78'; import { MAT } from './bigmask.js?v=78'; import { Goo, drawGoo } from './goo.js?v=78'; import { TANK, SHAPES } from './living.js?v=78'; import { pack, lathe, hoop, rod } from './suitkit.js?v=78';
-import { ICE, WHITE, BLUE, ease2 } from './draw.js?v=78'; import { flat, cord, dotAt, metal, tag, word } from './mfgdraw.js?v=78';
+import { cl, add, sub, mul, dot, cross, mix, len, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=79';
+import { Mesh } from './shapes.js?v=79'; import { MAT } from './bigmask.js?v=79'; import { Goo, drawGoo } from './goo.js?v=79'; import { TANK, SHAPES } from './living.js?v=79'; import { pack, lathe, hoop, rod } from './suitkit.js?v=79';
+import { ICE, WHITE, BLUE, ease2 } from './draw.js?v=79'; import { flat, cord, dotAt, metal, tag, word } from './mfgdraw.js?v=79';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], TAU = Math.PI * 2, FLAT = qaxis([1, 0, 0], -Math.PI / 2), smooth = u => { u = cl(u); return u * u * (3 - 2 * u); }, C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 const ywOf = W => { const y = 2 * Math.atan2(W.dock.q[1], W.dock.q[3]); return [Math.cos(y), Math.sin(y)]; };
 const G = { tank: new Goo(), link: new Goo(), hand: new Goo(), icon: new Goo(), hub: new Goo() };

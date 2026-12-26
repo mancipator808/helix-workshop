@@ -1,9 +1,9 @@
 // What the hologram table can open up: every suit, weapon, gadget and part, and what each one is made of. No drawing in here.
 // A plan is { id, name, kind, sub, unit, yaw, key, own, parts() }. unit is meters for one unit of its shape, yaw is how far round it starts, and
 // parts() lists { name, sub, tint, soft, off, spread, meshes: [{ v, f, g }] } for trace.js. Something new for the table only needs a line in plansOf().
-import { add, sub, mul, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom } from './math.js?v=78';
-import { SUITS, PLATES, FINISH, APART, PIECE_NAME } from './suit.js?v=78'; import { WEAPONS, MOUNTS, BIG, KINDS, armPose, turnTo, craftNo } from './arms.js?v=78'; import { CRAFT } from './craft.js?v=78';
-import { kit } from './suitkit.js?v=78'; import { parts as solids } from './armsdraw.js?v=78'; import { BARREL_Z, DOCK } from './arsenal.js?v=78'; import { PIECES } from './world.js?v=78'; import { TILT } from './pieces.js?v=78'; import { buildGear } from './gear.js?v=78'; import { GADGETS } from './gadgets.js?v=78'; import { kitOf } from './gadgetkit.js?v=78'; import { OPEN } from './gadgetdraw.js?v=78';
+import { add, sub, mul, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom } from './math.js?v=79';
+import { SUITS, PLATES, FINISH, APART, PIECE_NAME } from './suit.js?v=79'; import { WEAPONS, MOUNTS, BIG, KINDS, armPose, turnTo, craftNo } from './arms.js?v=79'; import { CRAFT } from './craft.js?v=79';
+import { kit } from './suitkit.js?v=79'; import { parts as solids } from './armsdraw.js?v=79'; import { BARREL_Z, DOCK } from './arsenal.js?v=79'; import { PIECES } from './world.js?v=79'; import { TILT } from './pieces.js?v=79'; import { buildGear } from './gear.js?v=79'; import { GADGETS } from './gadgets.js?v=79'; import { kitOf } from './gadgetkit.js?v=79'; import { OPEN } from './gadgetdraw.js?v=79';
 export const TALL = 1.75; // meters. The person every size in here is worked out for
 export const KIND = [['suit', 'Suits'], ['weapon', 'Weapons'], ['gadget', 'Gadgets'], ['part', 'Parts']];
 const ID0 = [0, 0, 0, 1], R2 = Math.SQRT1_2, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), finish = i => FINISH[i]?.[0];

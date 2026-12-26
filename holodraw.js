@@ -1,9 +1,9 @@
 // Draws the hologram table: the rack on your left, the table across the room, and the blueprint standing over it.
 // A blueprint is glass with every sharp edge drawn as light. What's in front is bright and what's behind is faint, so you can see right through it and still read it.
 // holo.js decides where everything is, and trace.js makes the lines.
-import { cl, add, sub, mul, mix, len, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=78';
-import { ICE, WHITE, BLUE, fabTex, ease2 } from './draw.js?v=78'; import { cord, dotAt, flat, word, benchTex, metal as steel } from './mfgdraw.js?v=78'; import { kit, metal, holo, hoop, lathe, rod, pack, ID } from './suitkit.js?v=78'; import { weapon } from './armsdraw.js?v=78'; import { buildGear } from './gear.js?v=78';
-import { wholeOf } from './gadgetkit.js?v=78'; import { WEAPONS } from './arms.js?v=78'; import { FINISH, PLATES } from './suit.js?v=78'; import { forms } from './suitform.js?v=78'; import { R, TIME, sm } from './holo.js?v=78';
+import { cl, add, sub, mul, mix, len, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=79';
+import { ICE, WHITE, BLUE, fabTex, ease2 } from './draw.js?v=79'; import { cord, dotAt, flat, word, benchTex, metal as steel } from './mfgdraw.js?v=79'; import { kit, metal, holo, hoop, lathe, rod, pack, ID } from './suitkit.js?v=79'; import { weapon } from './armsdraw.js?v=79'; import { buildGear } from './gear.js?v=79';
+import { wholeOf } from './gadgetkit.js?v=79'; import { WEAPONS } from './arms.js?v=79'; import { FINISH, PLATES } from './suit.js?v=79'; import { forms } from './suitform.js?v=79'; import { R, TIME, sm } from './holo.js?v=79';
 const FLAT = qaxis([1, 0, 0], -Math.PI / 2), ID0 = [0, 0, 0, 1], TAU = Math.PI * 2, AMBER = [1, .63, .25], MAXP = 40;
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040' };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);

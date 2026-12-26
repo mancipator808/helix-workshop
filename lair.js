@@ -2,8 +2,8 @@
 // The same hand scan guards it and the Suit maker, so one scan opens both until the next start.
 // Everything here runs on one clock, u: forward to open, backward to close. So it can turn round at any moment, and closing is opening in reverse.
 // It is all light. Your real floor never moves. lairdraw.js draws it.
-import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot } from './math.js?v=78';
-import { SUITS, PLATES } from './suit.js?v=78';
+import { cl, add, sub, mul, dot, len, mix, qmul, qaxis, qrot } from './math.js?v=79';
+import { SUITS, PLATES } from './suit.js?v=79';
 export const HOLE = 1, RING = .6, DEEP = 15, PAD = .3; // meters: the opening, how far out the platforms stand, how deep it looks, and one platform. All radii
 // seconds on the clock: the seam lights up, the floor drops and slides away, the lights run down, the first suit sets off, how far apart they leave, how long each takes, and when you can touch them
 export const CUE = { floor: .8, slide: 1.1, lights: 1.4, lift: 2, gap: .3, rise: 2.3, ready: 4.4, end: 5.6 };
@@ -20,6 +20,8 @@ export class Lair {
   // the suit you have on the form in the Suit maker. Until its plates are all on, every suit down here is an outline
   get mine() { return SUITS.findIndex(s => s[0] == this.W.suit.st.name); }
   get built() { return this.W.suit.allOn && this.W.suit.st.woven; }
+  // the colours a suit comes in: the ones you left it in, the same as on the wall of suits
+  fin(i) { const S = this.W.suit; return i == this.mine ? (S.job ? S.job.to : S.st.fin) : this.W.wall.made[SUITS[i][0]]?.fin || SUITS[i][2]; }
   get worn() { return this.W.suit.st.worn && this.built; }
   get busy() { return this.wear != this.wearT; }
   // ---------- where things are. The opening is in the real floor, past the dock ----------
@@ -49,7 +51,7 @@ export class Lair {
     if (id == 'lwear') { const i = this.front; if (this.worn && i == this.mine) { this.exT = 0; this.wearT = 0; S.worn = false; U.off = true; U.keep(); this.emit('off', i); return 'ok'; }
       this.put(i); this.wear = 0; this.wearT = WEAR; this.exT = 1; this.emit('open', i); return 'ok'; } }
   // the suit you pick is the suit on the form too, colours and all. Your own paint on it is kept, and undo in the paint booth brings the last one back
-  put(i) { const U = this.W.suit, S = U.st; if (U.job) { S.fin = U.job.to.slice(); U.job = null; } if (i != this.mine) { S.undo = [...S.undo, [...S.fin, S.name]].slice(-8); S.fin = SUITS[i][2].slice(); S.name = SUITS[i][0]; } S.worn = false; U.keep(); }
+  put(i) { const U = this.W.suit, S = U.st; if (U.job) { S.fin = U.job.to.slice(); U.job = null; } if (i != this.mine) { S.undo = [...S.undo, [...S.fin, S.name]].slice(-8); S.fin = this.fin(i).slice(); S.name = SUITS[i][0]; } S.worn = false; U.keep(); }
   finish() { const U = this.W.suit, S = U.st; this.wear = this.wearT; if (this.wear) { S.stage = 'wear'; U.stageT = 0; U.wearT = 9; U.off = false; S.worn = true; U.keep(); this.emit('worn', this.front); } this.exT = 0; }
   turn(to) { if (this.busy) return 'wait'; this.exT = 0; if (Math.round(to) != Math.round(this.f)) this.emit('turn'); this.ft = to; return 'ok'; }
   // both hands pinched in the air and pulled apart open the suit in front of you
