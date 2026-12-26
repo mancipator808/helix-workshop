@@ -1,8 +1,8 @@
 // The mech bay's solid things: the armor, its hand, the hangar it stands in and the window you see it through. All in real meters.
 // Every shape carries its material in the length of its normals (see MK), so a whole limb is one draw. mechdraw.js puts them in the room.
-import { add, sub, mul, norm, qaxis, qmul, qrot, qfrom, qid } from './math.js?v=71';
-import { Mesh } from './shapes.js?v=71'; import { lathe, ball, rod, hoop, pack } from './suitkit.js?v=71';
-import { FLOOR, UPPER, FORE, THIGH, SHIN, FINGERS, BAYS, LID } from './mech.js?v=71';
+import { add, sub, mul, norm, qaxis, qmul, qrot, qfrom, qid } from './math.js?v=74';
+import { Mesh } from './shapes.js?v=74'; import { lathe, ball, rod, hoop, pack } from './suitkit.js?v=74';
+import { FLOOR, UPPER, FORE, THIGH, SHIN, FINGERS, BAYS, LID } from './mech.js?v=74';
 export const MK = { white: 1, steel: 2, line: 3, bolt: 4, dark: 5, copper: 6, amber: 7, slate: 8, orange: 9, lamp: 10 };
 const { white, steel, line, bolt, dark, copper, amber, slate, orange, lamp } = MK, TAU = Math.PI * 2, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], M = () => new Mesh();
 // a box with its corners cut off, drawn up through rows of [height, half width, half depth, corner cut, x, z]. Flat faces, like folded plate

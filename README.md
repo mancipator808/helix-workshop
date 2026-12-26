@@ -91,6 +91,20 @@ Weapons hang in three columns. Gauntlets take a laser, a pulse, a web line, a li
 
 "HELIX, left gauntlet", "HELIX, put it back on", "HELIX, open the gauntlets", "HELIX, close the bays", "HELIX, siege", "HELIX, missiles", "HELIX, next loadout" and "HELIX, weapons off" work too. It's all light. `arms.js` holds the weapons, the loadouts and how a swap goes, and `armsdraw.js` builds and draws them. `bays.js` draws a mount as it's pulled open, and `arsenal.js` holds the minigun, drones, light blade, buckler and prism.
 
+#### Upgrades
+
+While a weapon is up close, press **Upgrade it**. It lifts out of its slot and comes apart, and the parts you can fit hang on your left where the weapons were.
+
+| Part | Goes on | What it does |
+|---|---|---|
+| Heavy cell, twin cell | The back | Thicker light and a bigger hit |
+| Quick coil, rapid coil | The middle | Charges sooner and goes again sooner, on your own gauntlet too |
+| Amber, mint, violet, deep blue or clear lens | The front | Changes the color of its light |
+
+Carry a part to its socket and let go, or quickly pinch it. Pull one off and let go in the air to go without it, or press **Stock parts** to take them all off. **Try it** turns the weapon to a target and fires just that one. Parts are saved for each weapon on each side, and they move with a weapon when you carry it across.
+
+"HELIX, upgrade it", "HELIX, twin cell", "HELIX, violet lens", "HELIX, try it" and "HELIX, stock parts" work too. `upgrades.js` holds the parts and where they sit on each weapon, and `upgradesdraw.js` draws them.
+
 #### Weapons you make
 
 Four more hang further out on your left as outlines. Each needs a part printed and a fluid mixed before it's yours.
@@ -109,6 +123,48 @@ Pinch an outline to see what it still needs, and the buttons on your right take 
 The first time you go in after the workshop starts, a vault door stands in the way. Lay either hand flat on the scanner beside it, point at it and pinch, or say "HELIX, open the vault". Once it's open you walk straight in until the next start. It's for show: any hand opens it, and nothing about your hand is kept. `vault.js` is how it behaves, and `vaultdraw.js` draws it.
 
 `suit.js` is how the room behaves, `suitkit.js` builds the solid things and their materials, and `suitdraw.js` draws it.
+
+## Gadget bench
+
+Small gear you put together at the dock and then throw at your real room. The four gadgets hang on your left. One you haven't built yet is an outline.
+
+| Gadget | What it does |
+|---|---|
+| Web grenade | Sticks for a beat, then bursts into a web that reaches the walls around it. Hit the target and it wraps it up |
+| Spider tracer | Lands, finds its feet and crawls. The dial on your right shows where it is |
+| Grapple | Bites what it hits and leaves a line to your hand. Pull your hand back to reel it in |
+| Decoy | Stands a life-size hologram of your suit where it lands, and the target chases that instead |
+
+| Do this | What happens |
+|---|---|
+| Pinch a gadget on the rack | It goes on the bench, in pieces if it isn't built |
+| Bring each part to its outline | It snaps in. **Build it** has HELIX do it for you |
+| Take a built one and flick it | It flies. Let go gently and it goes back |
+| Press **Send up target** | A small drone flies about for you to hit |
+| Press **Clear the room** | The webs and everything you threw go away |
+
+The rack never runs out, and what you've built stays built. Things land on your real walls, floor and furniture when the headset shares them, which is what **Scan room** in the shooter range is for. Without that they land on made-up walls. It's all light, and nothing real leaves your hand.
+
+"HELIX, gadget bench", "HELIX, throw a grenade", "HELIX, reel it in", "HELIX, send up a target" and "HELIX, clear the room" work too. `gadgets.js` is how the room behaves, `gadgetkit.js` builds the parts, and `gadgetdraw.js` draws it.
+
+## Mech bay
+
+An armor eight meters tall stands in a hangar behind your wall. You see it through a window, and you work on its hand at full size.
+
+| Do this | What happens |
+|---|---|
+| Press **Bring the hand in** | The mech kneels and reaches through the window. Its hand stops over the dock, 83 cm from wrist to fingertip |
+| Pinch a cover on the back of the hand and lift | The cover comes off, and you can see the motor under it |
+| Pull out a dead motor and drop in a new one | That finger works again. Two are dead to begin with |
+| Pinch a fingertip and move it | A working finger bends with you. A dead one is stuck |
+| Press **Fix it for me** | HELIX does the rest of the repair |
+| Press **Make a fist**, **Turn it over** or **Thumbs up** | It does |
+| Press **Copy my hand** | Its fingers do what yours do |
+| Press **Send it back** | The hand goes back through the window and the mech stands up |
+
+The window sits on your real wall when the headset shares one about one to two meters ahead of the dock and it's wide enough. Without that it stands on its own. The repair is saved, and **Break it again** starts it over. There's no driving it. It's all light, so nothing pushes back.
+
+"HELIX, mech bay", "HELIX, give me your hand", "HELIX, fix it", "HELIX, copy my hand" and "HELIX, send it back" work too. `mech.js` is how the room behaves, `mechkit.js` builds the armor, the hand and the hangar, and `mechdraw.js` draws them.
 
 ## Fabricator
 
