@@ -1,7 +1,7 @@
 // The living suit's body: a black liquid made of simple rods and balls that melt into each other. living.js decides where they go, and livingdraw.js puts them there.
 // Every rod gets the same small mesh. The graphics chip pushes each corner outward until it reaches the surface of the whole blob, so the pieces join with no seams
 // and nothing has to be rebuilt between frames. It's used for the goo in the tank, the goo on your hand and the little shapes beside it.
-import { sub, dot, len } from './math.js?v=71';
+import { sub, dot, len } from './math.js?v=74';
 export const MOST = 58; // rods in one blob. Three lists of these have to fit in the headset's 256 slots
 export class Goo {
   constructor() { this.A = new Float32Array(MOST * 4); this.B = new Float32Array(MOST * 4); this.F = new Float32Array(MOST * 4); this.clear(); }
