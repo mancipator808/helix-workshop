@@ -60,6 +60,7 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - **Sounds share a budget.** Plates that move together make one sound, and the workshop always leaves room above itself for the music.
 - A bay opens before you get there, so you can see where something goes. Letting go does the rest.
 - Weapon light is ice, with amber for missiles, flares and the minigun. The prism is the one that splits into colours. It always says it's a light show.
+- **An upgraded weapon looks upgraded.** Every part is a solid piece you can see on it, in your hand and on the suit. A lens colors all of that weapon's light, but the cores stay white. An empty socket is an amber ring.
 - **Something you still have to make is an outline.** It turns solid when it's built. Each made weapon keeps one colour from its bottle to its light, and none of them are red.
 - What's missing is named beside the suit, and the button takes you to the room that makes it.
 
@@ -79,6 +80,13 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 - Controls appear only when they'd change something, so none sit between you and a finished print.
 - A place to put something, like the suit maker's ring, opens while you're holding something that fits.
 
+## Gadget bench: the room is the target
+
+- One gadget at a time on the bench, at about twice its real size. The rack and anything in your hand are real size.
+- An outline is a gadget you haven't built, or the place a part goes.
+- What you throw belongs to your room, not the dock: it lands on real walls and furniture and stays there until it fades or you clear it.
+- Amber is a fuse or a tight line, mint is a tracer that's reporting. The tracker shows real distances.
+
 ## Hub: small models of the real thing
 
 - Each room is a solid model in the same metal as Manufacturing, on its own small dish. It shows the room's real state: the piece on the bench, the mixes, the print so far, the plates on the suit.
@@ -86,6 +94,15 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 - Reach for a room and its model lifts, turns and brightens while the others step back.
 - The boards are dark glass that fades out at the edges, with a hairline under each heading. No frames.
 - Keep everything where it is. People know this room by heart.
+
+## Hologram table: made of light
+
+- **The table floats at knee height, across the room**, so there's space to walk all the way round. Nothing else stands near it.
+- **A blueprint is lines first.** Every sharp edge is a thin line, bright in front and faint behind, with barely any glass between. It leans a little toward its own paint and never turns into solid colour.
+- **Words face you and stay beside it**, left and right, in order from top to bottom. Lines run from each name to its part. Point at one part and the rest dim.
+- Buttons stay on your side of the table as you walk.
+- Amber while the table is reading, ice once it's up.
+- Solid on the rack, light on the table.
 
 ## Motion
 

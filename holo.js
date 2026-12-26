@@ -5,7 +5,7 @@ import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qaxis, qrot, q
 import { KIND, plansOf } from './plans.js?v=73'; import { trace } from './trace.js?v=73';
 export const R = .46, OUT = 1.3; // the table's radius, and how far it is from the dock, in meters
 export const TIME = { read: .9, rise: 1.7, fall: .45 }; // seconds: the scan, the blueprint coming up, and going back down
-const TALL = 1.42, WIDE = 1.3, TALL1 = 1.55, WIDE1 = 1.75, ROWS = 6, SPREAD = .32; // the biggest a blueprint gets, closed and pulled apart, and how far your hands move apart to open it all the way
+const TALL = 1.42, WIDE = 1.3, TALL1 = 1.7, WIDE1 = 1.9, ROWS = 6, SPREAD = .32; // the biggest a blueprint gets, closed and pulled apart, and how far your hands move apart to open it all the way
 const sm = u => { u = cl(u); return u * u * (3 - 2 * u); }, body = o => ({ kind: 'plan', p: [0, -9, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1, back: 0, ...o });
 const BUDGET = 4, now = () => performance.now(); // milliseconds a frame for reading a new thing, so the picture never stutters
 export class Holo {
@@ -14,11 +14,12 @@ export class Holo {
   // ---------- places ----------
   rat(v) { const d = this.W.dock; return add(d.p, qrot(d.q, v)); }
   // the middle of the table's top. It stays at knee height however tall you are, so a suit still fits under the ceiling
-  get mid() { const p = this.rat([0, 0, -OUT]); return [p[0], cl(this.W.dock.p[1] - .42, .32, .55), p[2]]; }
+  get mid() { const p = this.rat([0, 0, -OUT]); return [p[0], cl(this.W.dock.p[1] - .62, .3, .45), p[2]]; }
   get q() { return qmul(this.W.dock.q, qaxis([0, 1, 0], this.yaw)); }
-  // the rack curves round you, on your left
-  seat(c, y) { const a = .43 + c * .165; return { p: this.rat([-.6 * Math.sin(a), y, .56 - .6 * Math.cos(a)]), q: qmul(this.W.dock.q, qaxis([0, 1, 0], a)) }; }
-  spot(b) { const n = b.i - this.page * 18, cols = Math.min(3, Math.ceil(this.count / ROWS)); return this.seat(cols > 1 ? Math.floor(n / ROWS) : .9, .385 - .073 * (n % ROWS)); }
+  // the rack curves round you, on your left. With a mouse it stands beside the table instead, bigger, and keeps to the left as you go round
+  get k() { return this.W.desk ? 2.1 : 1; }
+  seat(c, y) { if (this.W.desk) { const q = qaxis([0, 1, 0], this.side); return { p: add(this.mid, qrot(q, [-1.22 + (c - 1.35) * .225, y * 2.1 + .38, .1])), q }; } const a = 1.13 - c * .17; /* left to right */ return { p: this.rat([-.6 * Math.sin(a), y, .56 - .6 * Math.cos(a)]), q: qmul(this.W.dock.q, qaxis([0, 1, 0], a)) }; }
+  spot(b) { const n = b.i - this.page * 18, cols = Math.min(3, Math.ceil(this.count / ROWS)); return this.seat(Math.floor(n / ROWS) + (3 - cols) / 2, .385 - .073 * (n % ROWS)); }
   // ---------- the rack ----------
   get list() { return plansOf(this.W); }
   shelve() { const L = this.plans = this.list, S = L.filter(x => x.kind == this.tab); this.count = Math.min(18, S.length - this.page * 18); this.shelf = S.map((x, i) => { let b = this.pool.get(x.id); if (!b) this.pool.set(x.id, b = body({ id: x.id })); b.name = x.name; b.plan = x; b.i = i; return b; }).filter(b => b.i >= this.page * 18 && b.i < this.page * 18 + 18); }
@@ -46,22 +47,25 @@ export class Holo {
   clear(quiet) { if (!this.on || this.on.st == 'down') return 'none'; this.on.st = 'down'; this.on.t = 0; this.duo = null; for (const h of [...this.grip.by]) this.W.drop(h, true); if (!quiet) this.emit('cleared'); return 'ok'; }
   get data() { return this.on && this.done.get(this.on.plan.key); }
   // how big it is, in the room, for each unit of its own shape
-  fit(d, ex) { const h = v => v[1], w = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]), s0 = Math.min(TALL / (h(d.hi) - h(d.lo)), WIDE / w(d.lo, d.hi)), s1 = Math.min(TALL1 / (h(d.hi1) - h(d.lo1)), WIDE1 / w(d.lo1, d.hi1)); return s0 + (Math.min(s1, s0) - s0) * ex; }
+  fit(d, ex) { const h = v => v[1], w = (a, b) => Math.hypot(b[0] - a[0], b[2] - a[2]), s0 = this.suit ? this.on.plan.unit : Math.min(TALL / (h(d.hi) - h(d.lo)), WIDE / w(d.lo, d.hi)), s1 = Math.min(TALL1 / (h(d.hi1) - h(d.lo1)), WIDE1 / w(d.lo1, d.hi1)); return s0 + (Math.min(s1, s0) - s0) * ex; }
   get scale() { const d = this.data; return d ? this.fit(d, this.ex) * this.zoom : 1; }
+  // a suit stands life size from the start. Everything else is a giant
+  get suit() { return this.on?.plan.kind == 'suit'; }
   // life size, as a zoom: what makes one unit of the shape as big as it really is
-  get lifeZoom() { const d = this.data; return d ? this.on.plan.unit / this.fit(d, this.exT) : 1; }
+  get lifeZoom() { const d = this.data; return this.suit ? .5 : d ? this.on.plan.unit / this.fit(d, this.exT) : 1; }
   // from the shape's own places to the room's
   at(v) { const F = this.frame; return add(F.p, mul(qrot(F.q, v), F.s)); }
   center(i) { const p = this.data.parts[i]; return this.at(add(p.c, mul(p.go || p.off, this.ex))); }
   lay() { const d = this.data; if (!d) { this.frame = null; return; } const s = this.scale, lo = mix(d.lo, d.lo1, this.ex), hi = mix(d.hi, d.hi1, this.ex), c = mul(add(lo, hi), .5), q = this.q, base = add(this.mid, [0, .05, 0]); this.frame = { p: sub(base, qrot(q, mul([c[0], lo[1], c[2]], s))), q, s }; this.box = { lo, hi, h: (hi[1] - lo[1]) * s, r: Math.max(.2, Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) / 2 * s) }; }
   // ---------- buttons ----------
   act(id) { if (id.startsWith('ho:tab:')) { this.turnTo(id.slice(7)); return 'ok'; } if (id == 'ho:next' || id == 'ho:prev') { const L = this.list.filter(x => x.kind == (this.on?.plan.kind || this.tab) && x.own !== false), i = L.findIndex(x => x.id == (this.fly || this.on)?.plan.id), n = L.length; return this.put(L[(i + (id == 'ho:next' ? 1 : i < 0 ? 0 : n - 1)) % n].id); } if (!this.on || this.on.st == 'down') { this.emit('empty'); return 'empty'; } if (this.on.st != 'up') return 'wait';
-    if (id == 'ho:open') { this.exT = this.exT > .5 ? 0 : 1; this.emit(this.exT ? 'open' : 'shut'); } if (id == 'ho:size') { this.real = !this.real; this.zoomT = this.real ? this.lifeZoom : 1; this.emit('size', this.real); } if (id == 'ho:clear') this.clear(); return 'ok'; }
+    if (id == 'ho:open') { this.exT = this.exT > .5 ? 0 : 1; this.emit(this.exT ? 'open' : 'shut'); } if (id == 'ho:size') { this.real = !this.real; this.zoomT = this.real ? this.lifeZoom : 1; this.emit('size', this.suit ? this.real ? 'half' : 'life' : this.real ? 'real' : 'giant'); } if (id == 'ho:clear') this.clear(); return 'ok'; }
+  get other() { return this.suit ? this.real ? 'Life size' : 'Half size' : this.real ? 'Giant' : 'Real size'; }
   btn(id, o) { const b = this.pills[id] || (this.pills[id] = { id, panel: 'holo', hot: 0, press: 0, wait: 0 }); return Object.assign(b, o); }
   panelBtns() { return this.btns; }
-  buttons() { const L = KIND.map(([k, label], i) => { const a = -.35 + i * .7, s = this.seat(-.25 + i * .85, .462); return this.btn('ho:tab:' + k, { label, main: this.tab == k, sort: 'tab', at: s, hw: .043, hh: .02 }); });
+  buttons() { const L = KIND.map(([k, label], i) => { const s = this.seat(-.28 + i * 1.09, .47); return this.btn('ho:tab:' + k, { label, main: this.tab == k, sort: 'tab', at: s, hw: .05 * this.k, hh: .02 * this.k }); });
     // these stay on your side of the table as you walk round it, at a height you can reach
-    if (this.up > .5 && this.eye) { const c = this.mid, d = [Math.sin(this.side), 0, Math.cos(this.side)], x = [d[2], 0, -d[0]], q = qmul(qaxis([0, 1, 0], this.side), qaxis([1, 0, 0], -.5)), o = add(c, mul(d, Math.max(R + .1, .56))); o[1] = c[1] + .1; [['ho:open', this.exT > .5 ? 'Put it together' : 'Pull it apart', true], ['ho:size', this.real ? 'Giant' : 'Real size'], ['ho:clear', 'Clear the table']].forEach(([id, label, main], i) => L.push(this.btn(id, { label, main: !!main, sort: 'rim', at: { p: add(o, mul(x, (i - 1) * .27)), q }, hw: .125, hh: .042 }))); }
+    if (this.up > .5 && this.eye) { const c = this.mid, d = [Math.sin(this.side), 0, Math.cos(this.side)], x = [d[2], 0, -d[0]], q = qmul(qaxis([0, 1, 0], this.side), qaxis([1, 0, 0], -.5)), o = add(c, mul(d, Math.max(R + .1, .56))); o[1] = c[1] + .1; [['ho:open', this.exT > .5 ? 'Put it together' : 'Pull it apart', true], ['ho:size', this.other], ['ho:clear', 'Clear the table']].forEach(([id, label, main], i) => L.push(this.btn(id, { label, main: !!main, sort: 'rim', at: { p: add(o, mul(x, (i - 1) * .27)), q }, hw: .125, hh: .042 }))); }
     this.btns = L; }
   // ---------- your hands on the blueprint ----------
   // both hands pinched in the air: side to side pulls it apart, up and down changes its size, the same as in Manufacturing
@@ -85,7 +89,7 @@ export class Holo {
     for (const b of this.pool.values()) { b.born = Math.min(1, (b.born ?? 1) + dt * 1.4); if (b.back && !b.by.length) { b.back = Math.max(0, b.back - dt * 1.6); } } this.place(e(10));
     if (this.eye) { const c = this.mid, a = Math.atan2(this.eye[0] - c[0], this.eye[2] - c[2]), d = Math.atan2(Math.sin(a - this.side), Math.cos(a - this.side)); this.side = this.sided ? this.side + d * e(6) : a; this.sided = true; }
     this.work();
-    const f = this.fly, o = this.on; if (f) { f.t += dt; if (o && o.st == 'up' && f.t > .02) this.clear(true); if (f.t >= f.len) { this.fly = null; this.on = { plan: f.plan, st: 'read', t: 0 }; this.ex = this.exT = 0; this.zoom = this.zoomT = 1; this.real = false; this.yaw = this.yawV = 0; this.hot = -1; this.flash = 1; this.begin(f.plan); this.emit('land', f.plan); } }
+    const f = this.fly, o = this.on; if (f) { f.t += dt; if (o && o.st == 'up' && f.t > .02) this.clear(true); if (f.t >= f.len) { this.fly = null; this.on = { plan: f.plan, st: 'read', t: 0 }; this.ex = this.exT = 0; this.zoom = this.zoomT = 1; this.real = false; this.yaw = f.plan.yaw || 0; this.yawV = 0; this.hot = -1; this.flash = 1; this.begin(f.plan); this.emit('land', f.plan); } }
     if (o && o == this.on) { o.t += dt; if (o.st == 'read' && o.t > TIME.read && this.data) { o.st = 'up'; o.t = 0; this.emit('rise', o.plan); } if (o.st == 'down' && o.t > TIME.fall) this.on = null; if (o.st == 'up' && o.t > TIME.rise && !o.told) { o.told = true; this.emit('ready', { plan: o.plan, n: this.data.parts.length }); } }
     if (this.on?.st == 'up' && this.data) { if (!this.duo) this.ex = to(this.ex, this.exT, 3.2); if (this.real && !this.duo) this.zoomT = this.lifeZoom; this.zoom = to(this.zoom, this.zoomT, 5); this.spin(dt, e); this.lay(); const h = this.point(); if (h != this.hot) { this.hot = h; if (h >= 0) this.emit('part', h); } this.labels(e); this.grip.p = add(this.mid, [0, this.box.h / 2, 0]); this.grip.touch = this.up == 1 ? [...this.data.parts.map((p, i) => this.center(i)), ...[.15, .35, .55, .75, .95].map(u => add(this.mid, [0, this.box.h * u, 0]))] : []; }
     else if (this.data) { this.hot = -1; this.duo = null; this.lay(); } this.buttons(); }
