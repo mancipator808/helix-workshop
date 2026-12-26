@@ -1,7 +1,7 @@
 // The giant mask for the Manufacturing room: 18 solid plates with real thickness, cut from the workshop's own mask surface,
 // over an inner frame with working mechanics. Built in meters at real head size; the room draws it about six times bigger.
 // Each packed mesh carries its material in the length of its normals (see MAT), so a whole part is one draw.
-import { add, sub, mul, dot, cross, norm, len, qfrom, qrot, qaxis } from './math.js?v=71'; import { Mesh, K, EYE, W, around, face, buildMask } from './shapes.js?v=71';
+import { add, sub, mul, dot, cross, norm, len, qfrom, qrot, qaxis } from './math.js?v=73'; import { Mesh, K, EYE, W, around, face, buildMask } from './shapes.js?v=73';
 export const MAT = { armor: 1, trim: 2, line: 3, steel: 4, dark: 5, copper: 6, lit: 7 };
 const D = Math.PI / 180, SQ = .6, TAU = Math.PI * 2; // SQ makes degrees round the head and height roughly even
 // ---------- the mask's surface: a point and which way is out ----------

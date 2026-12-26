@@ -1,5 +1,5 @@
 // HELIX's ears. Say his name, then what you want. Speech becomes text inside the headset (see ears/), and this file decides what it means.
-import { RECIPES } from './station.js?v=71'; import { SUITS } from './suit.js?v=71';
+import { RECIPES } from './station.js?v=73'; import { SUITS } from './suit.js?v=73';
 const NAMES = ['helix', 'helux', 'heelix', 'helex', 'helics', 'healix', 'hillix', 'helixs', 'elix', 'felix', 'halix', 'hilix', 'helicks', 'helic', 'helixes'];
 const near = (a, b) => { if (a == b) return 0; const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] != b[j - 1])); d = t; } } return p[b.length]; };
 export const plain = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -13,7 +13,8 @@ const after = (text, k) => { let n = 0; const m = text.trim().split(/\s+/); let 
 // In a phrase, a|b means either word, and ? marks a word that helps but isn't needed.
 const SAY = [
   ['go:hub', 'hub', 'go home', 'home base', 'main room', 'go back', 'take me home'], ['go:mask', 'manufacturing', 'workbench', 'manufacture'], ['go:lab', 'web lab', 'weblab', 'the lab', 'to lab', 'open lab', 'chemistry'],
-  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'],
+  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'], ['go:holo', 'hologram table', 'holo table', 'holotable', 'hologram|holo room', 'to table', 'open table'],
+  ['holo:yours', 'show my suit', 'my suit table'], ['holo:next', 'next one', 'swap it', 'show another', 'another one'], ['holo:prev', 'previous one', 'one before'], ['holo:clear', 'clear table', 'empty table', 'take it down'], ['holo:big', 'giant', 'make it giant', 'make it huge'],
   ['piece:gauntlet', 'gauntlet'], ['piece:chest', 'chest plate', 'chestplate', 'chest piece'], ['piece:mask', 'the mask', 'show mask', 'my mask', 'load mask', 'helmet'],
   ['piece:ioncore', 'ion|iron core'], ['piece:frostnozzle', 'frost nozzle'], ['piece:arccoil', 'arc|ark coil'], ['piece:novaring', 'nova ring'], ['print:ioncore', 'print|make ion|iron core'], ['print:frostnozzle', 'print|make frost nozzle'], ['print:arccoil', 'print|make arc|ark coil'], ['print:novaring', 'print|make nova ring'],
   ['mix:0', 'stabilizer|stabiliser', 'mix|make stabilizer|stabiliser'], ['mix:1', 'coolant', 'mix|make coolant'], ['mix:2', 'conductive gel', 'mix|make conductive gel'], ['mix:3', 'glow gel', 'mix|make glow gel'], ['bottle', 'bottle it', 'bottle that', 'bottle mix', 'bottle up'],
@@ -52,10 +53,13 @@ const NOTE = /^(?:please )?(?:can you |could you )?(?:make|maker|makin|making|ta
 // "go back thirty seconds": how long that is. With no number, 15 seconds
 const NUM = { a: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, ninety: 90 };
 export function howLong(t) { const w = plain(t).split(' '), i = w.findIndex(x => /^(second|minute)s?$/.test(x)), min = i >= 0 && w[i][0] == 'm', n = k => +w[k] || NUM[w[k]] || 0, one = i > 0 ? n(i - 1) : 0; return ((one + (one < 10 && n(i - 2) >= 20 ? n(i - 2) : 0)) || (min ? 1 : 15)) * (min ? 60 : 1); }
+// "put the rail cannon on the table", "blueprint of my suit", "blow up the mask": what's left once those words are gone
+const TABLE = /\b(?:blueprint|blue print|hologram)s? (?:of|for) (?:the |my |a )?(.+)$|\bblow up (?:the |my |a )?(.+?)(?: on(?:to)? the table)?$|\b(?:put|throw|show|open|send|toss|bring|chuck)(?: me)? (?:the |my |a )?(.+?) (?:up |over |down )?(?:on|onto|to|at) (?:the |that )?(?:hologram |holo )?table$/;
 export function parse(rest, raw = rest) {
   const s = plain(rest); if (!s) return { id: 'name' }; const m = s.match(NOTE);
   if (m && !/\bnotes\b/.test(s)) { const t = m[1] ?? m[2] ?? m[3] ?? '', n = t ? t.split(' ').length : 0; let body = n ? raw.trim().split(/\s+/).slice(-n).join(' ') : ''; if (n && plain(body) != t) body = t; body = body.replace(/[.,]+$/, ''); return { id: 'note', text: body && body[0].toUpperCase() + body.slice(1) }; }
   if (/\b(dont|do not|not|never)\b/.test(s) && !/^never ?mind/.test(s)) return { id: 'huh' };
+  { const t = s.match(TABLE), what = t && (t[1] || t[2] || t[3]); if (what) return { id: 'table', what: /\b(my|your|the) suit$/.test(t[0]) || what == 'suit' ? 'your suit' : what }; }
   const all = s.replace(/^please | please$/g, ''); if (Object.hasOwn(WHOLE, all)) return { id: WHOLE[all], whole: true };
   const w = s.split(' '); let best = null, tie = false;
   for (const c of SAY) { let i = 0, hit = 0, gap = 0, exact = 0; for (const alt of c.w) { let k = i; while (k < w.length && !alt.some(a => same(w[k], a))) k++; if (k == w.length) { hit = -1; break; } if (hit) gap += k - i; hit += Math.max(...alt.filter(a => same(w[k], a)).map(a => a.length)); exact += alt.includes(w[k]) ? 1 : 0; i = k + 1; }
@@ -81,8 +85,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=71');
-      this.work = new Worker('ears/listen.js?v=71', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=73');
+      this.work = new Worker('ears/listen.js?v=73', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate, words: WORDS }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -104,6 +108,11 @@ export class Voice {
   }
   // asks again and listens without his name for a few seconds
   ask(line) { this.a.say(line); this.until = performance.now() + 9000 + line.length * 60; this.work?.postMessage({ open: true }); }
+  // the hologram table. what: something on its rack (an id, or a name as you said it), or something to do
+  table(what, named) { const a = this.a, { W } = a, H = W.holo; if (W.out) W.setClear(false); let id = what;
+    if (named) { const L = H.list, w = plain(what), hit = L.find(x => plain(x.name) == w) || L.find(x => w.includes(plain(x.name))); const near1 = hit ? hit.name : closest(what, L.map(x => x.name), .34), o = near1 ? null : parse(what), x = hit || L.find(x => x.name == near1), m = o?.id.match(/^suit:(gw|cw)(\d+)$/); id = x ? x.id : m ? (m[1] == 'gw' ? 'w' : 's') + m[2] : o?.id.startsWith('piece:') ? 'p:' + o.id.slice(6) : o?.id == 'go:shoot' ? 'gun' : w == 'your suit' ? 'yours' : null; if (!id) return a.say('I do not have a blueprint of that.'); }
+    if (['next', 'prev', 'clear', 'big', 'real'].includes(id)) { if (W.mod != 'holo') { if (id != 'clear') return a.say('That is for the hologram table. Say, HELIX, hologram table.'); if (!H.on) return a.say('The table is already clear.'); W.open('holo'); } if (id == 'big' || id == 'real') { if (H.up && H.real == (id == 'real')) return a.say(H.real ? 'It is already real size.' : 'It is already giant.'); id = 'size'; } return a.tap('ho:' + id); }
+    if (W.mod != 'holo') { W.open('holo'); if (W.mod != 'holo') return; } if (H.put(id) == 'none') a.say(id == 'yours' ? 'There is no suit of yours yet. Fit some plates in the suit maker first.' : 'I do not have a blueprint of that.'); }
   run(o, raw) {
     const a = this.a, { W, S } = a, [id, arg] = o.id.split(':'), show = () => { if (W.out) W.setClear(false); }, room = r => { show(); if (W.mod != r) a.tap(r); }, inRoom = (r, b) => { show(); if (W.mod != r) W.open(r); a.tap(b); };
     if (id != 'help' && id != 'more' && id != 'name' && id != 'huh') { const was = W.cards.hide(); if (was && id == 'never') return a.say('Closed.'); }
@@ -111,7 +120,10 @@ export class Voice {
     if (o.whole) { // short words that mean whatever is in front of you
       if (id == 'together') { if (S.kb.open) return a.tap('keys'); if (S.bp.open >= 0) return a.tap('bp'); }
       if (id == 'labmode' && W.mod == 'shoot') return a.tap('scan');
-      if ((id == 'together' || id == 'apart') && W.mod != 'mask' && W.mod != 'suit' || ['check', 'labmode', 'dose'].includes(id) && W.mod != 'lab') return this.ask('Not sure what you mean in here. Try again, or say help.'); }
+      if ((id == 'together' || id == 'apart') && W.mod != 'mask' && W.mod != 'suit' && W.mod != 'holo' || ['check', 'labmode', 'dose'].includes(id) && W.mod != 'lab') return this.ask('Not sure what you mean in here. Try again, or say help.'); }
+    if (id == 'table' || id == 'holo') return this.table(id == 'table' ? o.what : arg, id == 'table'); if (W.mod == 'holo') { // bare names mean the thing on the rack
+      const t = plain(raw), s = o.id, n = +(s.match(/^suit:(?:gw|cw)(\d+)$/)?.[1] ?? -1); if (s.startsWith('suit:gw')) return this.table('w' + n); if (s.startsWith('suit:cw') || s == 'suit:graphite') return this.table('s' + Math.max(0, n)); if (id == 'piece') return this.table('p:' + arg); if (s == 'go:shoot' && /\bshow\b/.test(t)) return this.table('gun');
+      if (id == 'apart' || id == 'together') { show(); const H = W.holo, want = id == 'apart' ? 1 : 0; return H.up && !!H.exT == !!want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('ho:open'); } if (id == 'size') return this.table('real'); }
     if (id == 'print') { show(); if (W.mod != 'mask') W.open('mask'); if (W.project != arg) { W.setProject(arg); W.emit('project', arg); } W.mfg.sel = null; return a.tap('tofab'); }
     if (W.mod != 'shoot' && o.id == 'suit:off' && /\bshooter\b/.test(plain(raw))) return a.say('You are not wearing it.');
     if ((id == 'pause' || id == 'resume') && /\b(loom|weaving)\b/.test(plain(raw))) { const U = W.suit, stop = id == 'pause'; if (!U.st.yarn || U.st.woven) return a.say(U.st.woven ? 'The undersuit is already woven.' : 'Test a fabric first, then send it to the loom.'); if (U.stage != 'loom') return a.say('The loom is waiting. Say, HELIX, go to the loom.'); return U.paused == stop ? a.say(stop ? 'It is already paused.' : 'It is already weaving.') : inRoom('suit', 'su:lpause'); }

@@ -1,6 +1,6 @@
 // The form and its plates as light, simple meshes, for the small suit on the hub.
 // The Suit maker's own, detailed ones are in suitkit.js.
-import { cl } from './math.js?v=71'; import { Mesh } from './shapes.js?v=71'; import { latheMesh } from './draw.js?v=71';
+import { cl } from './math.js?v=73'; import { Mesh } from './shapes.js?v=73'; import { latheMesh } from './draw.js?v=73';
 // ---------- the form's shape, in units of its height: feet at 0, top of the head at 1, facing you (+z) ----------
 const TOR = [[.47, .072, .06, 0], [.5, .1, .068, -.004], [.53, .108, .072, -.006], [.57, .098, .066, -.003], [.61, .088, .062, 0], [.66, .096, .068, .004], [.71, .107, .075, .008], [.76, .112, .075, .008], [.795, .11, .066, .004], [.818, .096, .056, 0], [.835, .068, .046, 0], [.85, .043, .04, .002], [.875, .034, .036, .005], [.9, .032, .034, .007]];
 const LEG = [[.53, .058, .056, -.004], [.5, .062, .057, -.002], [.45, .058, .057, 0], [.38, .05, .056, .002], [.31, .04, .055, .003], [.285, .037, .055, .004], [.25, .04, .054, 0], [.19, .037, .053, -.004], [.12, .028, .052, -.002], [.07, .022, .051, 0], [.04, .02, .05, 0]];

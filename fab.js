@@ -1,8 +1,8 @@
 // The Fabricator: pieces sent from Manufacturing print here, layer by layer, under three arms on a carriage that climbs as they work.
 // No drawing in here (see fabdraw.js). The machine is the interface: its controls show up when you reach for it, and nothing sits on a panel.
 // The print is simulated. The headset can't talk to the real printer, so times and layers are estimates from the piece's size.
-import { add, sub, dot, len, norm, mul, mix, qmul, qmix, qaxis, qrot, qinv } from './math.js?v=71';
-import { SPOT } from './mfg.js?v=71';
+import { add, sub, dot, len, norm, mul, mix, qmul, qmix, qaxis, qrot, qinv } from './math.js?v=73';
+import { SPOT } from './mfg.js?v=73';
 const ROW = 5; // finished parts shown beside the bed at once, newest first
 const LAYER = .2; // mm per layer
 export const PLATE = { r: .135, col: .165 }; // the build plate, and how far out the three columns stand
