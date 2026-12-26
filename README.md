@@ -91,6 +91,20 @@ Weapons hang in three columns. Gauntlets take a laser, a pulse, a web line, a li
 
 "HELIX, left gauntlet", "HELIX, put it back on", "HELIX, open the gauntlets", "HELIX, close the bays", "HELIX, siege", "HELIX, missiles", "HELIX, next loadout" and "HELIX, weapons off" work too. It's all light. `arms.js` holds the weapons, the loadouts and how a swap goes, and `armsdraw.js` builds and draws them. `bays.js` draws a mount as it's pulled open, and `arsenal.js` holds the minigun, drones, light blade, buckler and prism.
 
+#### Upgrades
+
+While a weapon is up close, press **Upgrade it**. It lifts out of its slot and comes apart, and the parts you can fit hang on your left where the weapons were.
+
+| Part | Goes on | What it does |
+|---|---|---|
+| Heavy cell, twin cell | The back | Thicker light and a bigger hit |
+| Quick coil, rapid coil | The middle | Charges sooner and goes again sooner, on your own gauntlet too |
+| Amber, mint, violet, deep blue or clear lens | The front | Changes the color of its light |
+
+Carry a part to its socket and let go, or quickly pinch it. Pull one off and let go in the air to go without it, or press **Stock parts** to take them all off. **Try it** turns the weapon to a target and fires just that one. Parts are saved for each weapon on each side, and they move with a weapon when you carry it across.
+
+"HELIX, upgrade it", "HELIX, twin cell", "HELIX, violet lens", "HELIX, try it" and "HELIX, stock parts" work too. `upgrades.js` holds the parts and where they sit on each weapon, and `upgradesdraw.js` draws them.
+
 #### Weapons you make
 
 Four more hang further out on your left as outlines. Each needs a part printed and a fluid mixed before it's yours.
