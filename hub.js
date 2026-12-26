@@ -1,10 +1,10 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=77';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=78';
 export const BOARD_H = .42; // board height in meters
-export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker'], ['fab', 'Fabricator'], ['gad', 'Gadget bench'], ['living', 'Living suit'], ['mech', 'Mech bay']];
+export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker'], ['fab', 'Fabricator'], ['gad', 'Gadget bench'], ['living', 'Living suit'], ['mech', 'Mech bay'], ['holo', 'Holo table']];
 export class Hub {
   constructor(world, emit) { this.W = world; this.emit = emit; this.t = 0; this.notes = []; this.queue = { fab: [], suit: [] }; this.go = [0, 1, 2, 3].map(i => ({ id: null, label: 'Go', i, panel: i, hot: 0, press: 0, wait: 0 })); this.items = ROOMS.map(([id, name, locked], i) => ({ name, kind: 'room', id, i, locked: !!locked, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1 })); this.want = null; }
-  spot(b) { const W = this.W, a = (b.i - (ROOMS.length - 1) / 2) * Math.min(.52, 2.4 / (ROOMS.length - 1)); return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * .42, .2, -Math.cos(a) * .26 + .05])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a * .7)) }; }
+  spot(b) { const W = this.W, a = (b.i - (ROOMS.length - 1) / 2) * Math.min(.52, 2.4 / (ROOMS.length - 1)), r = Math.max(0, ROOMS.length - 8); /* more than eight need a wider arc, or their dishes touch */ return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * (.42 + .055 * r), .2, -Math.cos(a) * (.26 + .06 * r) + .05])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a * .7)) }; }
   tidy() { this.W.disc.tidy(); for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); const s = this.spot(b); b.p = s.p; b.q = s.q; } }
   rest(b) { b.rest = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; }
   pick(h, see) { this.W.disc.pick(h, see); this.W.wall.reachLever(h, see); for (const b of this.items) { const l = len(sub(h.p, b.p)); if (l < .085) see(b, l - .04); } { const l = len(sub(h.p, this.W.lair.hatch.p)); if (l < .1) see(this.W.lair.hatch, l - .04); } }

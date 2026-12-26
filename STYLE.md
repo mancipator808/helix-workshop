@@ -111,6 +111,15 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 - The boards are dark glass that fades out at the edges, with a hairline under each heading. No frames.
 - Keep everything where it is. People know this room by heart.
 
+## Hologram table: made of light
+
+- **The table floats at knee height, across the room**, so there's space to walk all the way round. Nothing else stands near it.
+- **A blueprint is lines first.** Every sharp edge is a thin line, bright in front and faint behind, with barely any glass between. It leans a little toward its own paint and never turns into solid colour.
+- **Words face you and stay beside it**, left and right, in order from top to bottom. Lines run from each name to its part. Point at one part and the rest dim.
+- Buttons stay on your side of the table as you walk.
+- Amber while the table is reading, ice once it's up.
+- Solid on the rack, light on the table.
+
 ## Motion
 
 | Moment | Timing | Feel |

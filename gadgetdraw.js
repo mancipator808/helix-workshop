@@ -1,13 +1,13 @@
 // Draws the gadget bench: the rack on your left, the gadget and its parts over the dock, the tracker on your right,
 // and everything you've thrown, out in the real room (see gadgets.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, mix, dot, cross, len, norm, qmul, qaxis, qrot, qfrom, mat, qid } from './math.js?v=77';
-import { Mesh } from './shapes.js?v=77'; import { GADGETS, BIG, FUSE, STAND } from './gadgets.js?v=77'; import { kitOf, wholeOf, openClaw, targetMesh, fanMesh, legBone, HIPS, legKnee, legFoot } from './gadgetkit.js?v=77';
-import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=77'; import { metal, holo, flat, cord, dotAt, tag, word, ctrlTex } from './mfgdraw.js?v=77'; import { standing } from './hubdraw.js?v=77';
+import { cl, add, sub, mul, mix, dot, cross, len, norm, qmul, qaxis, qrot, qfrom, mat, qid } from './math.js?v=78';
+import { Mesh } from './shapes.js?v=78'; import { GADGETS, BIG, FUSE, STAND } from './gadgets.js?v=78'; import { kitOf, wholeOf, openClaw, targetMesh, fanMesh, legBone, HIPS, legKnee, legFoot } from './gadgetkit.js?v=78';
+import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=78'; import { metal, holo, flat, cord, dotAt, tag, word, ctrlTex } from './mfgdraw.js?v=78'; import { standing } from './hubdraw.js?v=78';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2, LN = [.56, .9, 1];
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 const yawOf = W => { const y = 2 * Math.atan2(W.dock.q[1], W.dock.q[3]); return [Math.cos(y), Math.sin(y)]; };
 // where each part goes when you reach in and the finished gadget opens up, along its own height, or its length for the grapple
-const OPEN = { web: [[0, -.02, 0], [0, 0, 0], [0, .02, 0], [0, .034, 0]], tracer: [[0, 0, 0], [0, -.012, 0], [0, .006, .02], [0, .002, -.018]], hook: [[0, 0, .012], [.034, 0, .012], [0, 0, -.012], [0, 0, -.028]], decoy: [[0, -.014, 0], [0, 0, 0], [0, .016, 0], [0, .034, 0]] };
+export const OPEN = { web: [[0, -.02, 0], [0, 0, 0], [0, .02, 0], [0, .034, 0]], tracer: [[0, 0, 0], [0, -.012, 0], [0, .006, .02], [0, .002, -.018]], hook: [[0, 0, .012], [.034, 0, .012], [0, 0, -.012], [0, 0, -.028]], decoy: [[0, -.014, 0], [0, 0, 0], [0, .016, 0], [0, .034, 0]] };
 export function gadRoom(D, W, S) {
   const gl = D.gl, t = D.t, G = W.gad, T = W.modT || 0, k = ease2((T - .1) / .5) * cl((S.boot - .45) * 1.4); if (k <= 0) return; const yw = yawOf(W), R = D.rings, q = W.dock.q, held = G.items.some(b => b.by.length), busy = held ? .6 : 1;
   // ---------- the rack: solid once it's yours, an outline until then ----------

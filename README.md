@@ -38,6 +38,27 @@ Sizes are measured from the model. Prints, the pull test, the jaw clearance and 
 
 `bigmask.js` builds the plated mask and its mechanics, `mfg.js` is how the room behaves, and `mfgdraw.js` draws it.
 
+## Hologram table
+
+Throw a suit, a weapon, a gadget or a part onto the table and it comes up as a giant see-through blueprint, with room to walk all the way round it. A suit stands at life size. Everything else is blown up to between three and fifteen times as big.
+
+| Do this | What happens |
+|---|---|
+| Pinch something on your left and throw it at the table, let go of it over the table, or just tap it | The table reads it, and the blueprint rises out of it |
+| Pinch the air with both hands and pull them apart sideways | It comes apart, with every part named. Bring them together to close it |
+| The same, but up and down | It changes size |
+| Pinch the blueprint with one hand and move it | It turns |
+| Point at a part, or touch it | It lights up, and you see what it is |
+| Throw something else | The table swaps it |
+
+**Pull it apart**, **Real size** and **Clear the table** follow you round the table. "HELIX, put the rail cannon on the table", "HELIX, blueprint of the ion core" and "HELIX, blow up the mask" work from any room.
+
+Once you've built something in the Suit maker, **Your suit** joins the list, with the plates you printed and the weapons you fitted. Weapons and gadgets you haven't made yet are outlines, and can't be thrown. On a computer, click something to send it over and drag to walk round it.
+
+Sizes are measured from the models, for a person 1.75 m tall. The names of the parts inside a weapon are made up.
+
+`plans.js` lists what the table can open up and what each thing is made of, `trace.js` finds the lines in a solid model a few milliseconds at a time, `holo.js` is how the room behaves, and `holodraw.js` draws it. Something new for the table only needs a line in `plansOf()`.
+
 ## Web lab
 
 No panels and no row of buttons in the headset. Numbers float beside what they measure, and one amber control waits on whatever the mix needs next.
