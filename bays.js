@@ -1,9 +1,9 @@
 // The suit's plates when a mount is pulled open: the armor comes apart in stages round the slot, a cradle rises out of it, and clamps wait for a weapon.
 // w is how far it's spread, 0 to 1. Everything follows it, so your hands play the whole opening forward and back. arms.js says how far.
-import { cl, add, sub, mul, cross, norm, mix, qmul, qrot, qaxis, mat, mmul } from './math.js?v=69'; import { ICE, WHITE } from './draw.js?v=69'; import { ID, kit, pack, lathe, disc, ball, rod, metal } from './suitkit.js?v=69';
-import { bar, ringY, both, lit, dotAt, AMBER, ID0, TAU } from './armsdraw.js?v=69'; import { MOUNTS, GROW, sm } from './arms.js?v=69';
+import { cl, add, sub, mul, cross, norm, mix, qmul, qrot, qaxis, mat, mmul } from './math.js?v=70'; import { ICE, WHITE } from './draw.js?v=70'; import { ID, kit, pack, lathe, disc, ball, rod, metal } from './suitkit.js?v=70';
+import { bar, ringY, both, lit, dotAt, AMBER, ID0, TAU } from './armsdraw.js?v=70'; import { MOUNTS, GROW, sm } from './arms.js?v=70';
 const H = Math.PI / 2, to = (w, a, b) => sm((w - a) / (b - a)), at = (M, p, q = ID0, s = 1) => mmul(M, mat(p, q, s)), about = (M, h, q, off = [0, 0, 0]) => mmul(M, mmul(mat(add(h, off), q), mat(mul(h, -1), ID0))), spot = (M, p) => [0, 1, 2].map(k => M[k] * p[0] + M[4 + k] * p[1] + M[8 + k] * p[2] + M[12 + k]);
-const rodOf = (D, a, b, r, o) => D.line(a, b, r, { col: [.42, .47, .53], a: .98, rim: ICE, gloss: 1.6, form: o.form ?? 1 });
+const rodOf = (D, a, b, r, o) => D.line(a, b, r * (o.z || 1), { col: [.42, .47, .53], a: .98, rim: ICE, gloss: 1.6, form: o.form ?? 1 });
 // a plate's frame, grown round a point on it
 export const grown = (M, c, K) => { const p = spot(M, c); return mmul(mat(add(p, mul(p, -K)), ID0, K), M); };
 // ---------- the plates ----------
@@ -28,8 +28,8 @@ export function cradle(D, A, i, s, o, k) { const w = A.spread(i), rise = to(w, .
   const L = m.at == 'ga' ? [[.0185, -.03, 0], [.0185, .024, 0], [-.0185, -.03, Math.PI], [-.0185, .024, Math.PI]] : m.at == 'sh' ? [[.036, -.014, 0], [.036, .012, 0], [-.036, -.014, Math.PI], [-.036, .012, Math.PI]] : null; // a clamp at each corner, or four round the chest's ring
   if (L) for (const [x, y, a] of L) metal(D, F.claw, at(M, [x, y, -.002], qmul(qaxis([0, 0, 1], a), qaxis([0, 1, 0], open))), O); else for (let j = 0; j < 4; j++) { const a = j * H + H / 2, up = qmul(qaxis([0, 1, 0], -a), qmul(qaxis([0, 0, 1], -open), qaxis([1, 0, 0], -H))); metal(D, F.claw, at(M, [.0345 * Math.cos(a), -.006, .0345 * Math.sin(a)], up), O); }
   // light: rings run down into an empty slot, and turn white when something's over it
-  const gl = D.gl, empty = s.w < 0 || s.in < .9, ax = ch ? T.d : T.up, side = qrot(T.q, [1, 0, 0]), fwd = qrot(T.q, ch ? [0, 0, 1] : [0, 1, 0]), hot = A.at == i ? 1 : 0, q = qmul(T.q, ch ? qaxis([1, 0, 0], -H) : ID0); gl.depthMask(false); D.glow(T.p, D.facing(T.p), .045 * (1 + .3 * hot), hot ? WHITE : AMBER, .5 * rise * k * (empty ? 1 : .4));
-  if (empty) for (let j = 0; j < 3; j++) { const v = (D.t * (hot ? 1.5 : .7) + j / 3) % 1; D.surf(D.rings.thin, mat(add(T.p, mul(ax, .036 * (1 - v))), q, m.at == 'ga' ? [.012, .03, .012] : .016 + .006 * (1 - v)), lit(hot ? WHITE : AMBER, .9 * rise * k * Math.sin(v * Math.PI))); }
+  const gl = D.gl, empty = s.w < 0 || s.in < .9, ax = ch ? T.d : T.up, side = qrot(T.q, [1, 0, 0]), fwd = qrot(T.q, ch ? [0, 0, 1] : [0, 1, 0]), hot = A.at == i ? 1 : 0, q = qmul(T.q, ch ? qaxis([1, 0, 0], -H) : ID0); gl.depthMask(false); D.glow(T.p, D.facing(T.p), .045 * T.z ** .7 * (1 + .3 * hot), hot ? WHITE : AMBER, .5 * rise * k * (empty ? 1 : .4));
+  if (empty) for (let j = 0; j < 3; j++) { const v = (D.t * (hot ? 1.5 : .7) + j / 3) % 1; D.surf(D.rings.thin, mat(add(T.p, mul(ax, .036 * T.z * (1 - v))), q, m.at == 'ga' ? [.012 * T.z, .03 * T.z, .012 * T.z] : (.016 + .006 * (1 - v)) * T.z), lit(hot ? WHITE : AMBER, .9 * rise * k * Math.sin(v * Math.PI))); }
   // sparks off the clamps as they bite
-  if (s.flash > .02) for (let j = 0; j < 14; j++) { const a = j * 2.4, e = 1 - s.flash, d = add(mul(side, Math.cos(a)), mul(fwd, Math.sin(a))); dotAt(D, add(T.p, add(mul(d, (.014 + .05 * e) * (.6 + .4 * Math.sin(j * 5))), add(mul(ax, .03 * e), [0, -.03 * e * e, 0]))), .0026, j % 3 ? AMBER : WHITE, s.flash * k); }
+  if (s.flash > .02) for (let j = 0; j < 14; j++) { const a = j * 2.4, e = 1 - s.flash, d = add(mul(side, Math.cos(a)), mul(fwd, Math.sin(a))); dotAt(D, add(T.p, mul(add(mul(d, (.014 + .05 * e) * (.6 + .4 * Math.sin(j * 5))), add(mul(ax, .03 * e), [0, -.03 * e * e, 0])), T.z)), .0026 * T.z ** .5, j % 3 ? AMBER : WHITE, s.flash * k); }
   gl.depthMask(true); }
