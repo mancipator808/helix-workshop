@@ -1,8 +1,8 @@
 // Draws the suit's weapons: the solid pieces, the bays that open for them on the gauntlets, shoulders and chest, and the light when they're tested.
 // Weapons are built in units of the form's height with y pointing forward and z out of the bay. arms.js decides what happens.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, mat, mmul } from './math.js?v=71';
-import { Mesh } from './shapes.js?v=71'; import { ICE, WHITE, ease2 } from './draw.js?v=71'; import { FH } from './suit.js?v=71'; import { BIG, MOUNTS, WEAPONS, craftNo } from './arms.js?v=71'; import { CRAFT } from './craft.js?v=71'; import { craftParts, craftShot } from './craftdraw.js?v=71'; import { arsenalParts, arsenalShot, moving } from './arsenal.js?v=71'; import { wideBracer, wideShoulder, wideChest, cradle } from './bays.js?v=71';
-import { ID, kit, pack, lathe, ball, rod, hoop, metal, holo, shine } from './suitkit.js?v=71';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qinv, qaxis, qrot, qfrom, mat, mmul } from './math.js?v=72';
+import { Mesh } from './shapes.js?v=72'; import { ICE, WHITE, ease2 } from './draw.js?v=72'; import { FH } from './suit.js?v=72'; import { BIG, MOUNTS, WEAPONS, craftNo } from './arms.js?v=72'; import { CRAFT } from './craft.js?v=72'; import { craftParts, craftShot } from './craftdraw.js?v=72'; import { arsenalParts, arsenalShot, moving } from './arsenal.js?v=72'; import { wideBracer, wideShoulder, wideChest, cradle } from './bays.js?v=72';
+import { ID, kit, pack, lathe, ball, rod, hoop, metal, holo, shine } from './suitkit.js?v=72';
 export const TAU = Math.PI * 2, AMBER = [1, .63, .25], MINT = [.44, .94, .63], ID0 = [0, 0, 0, 1], lit = (c, k) => ({ glow: 1, a: 0, rim: mul(c, k) }), dotAt = (D, p, r, c, a) => { if (a > .004) D.glow(p, D.facing(p), r, c, a); };
 export const ray = (D, a, b, r, c, k) => { if (k > .01) D.line(a, b, r, lit(c, k)); };
 // ---------- solid shapes ----------

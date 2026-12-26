@@ -2,7 +2,7 @@
 // There are no panels: choices hang in an arc on your left, facts and the next step sit on your right, and the five stations are marks on the dish's rim.
 // Your hands turn the form, pull the suit open and carry colours onto it. See STYLE.md for why, and suitdraw.js for how it looks.
 // It is all a preview. Test numbers are placeholders, and the Quest only tracks your head and hands, so the form is sized from your head height.
-import { Arms, WEAPONS, LOADOUTS, MOUNTS, MEET, REACH, HALF, craftNo, freshArms, soundArms, armPose } from './arms.js?v=71'; import { CRAFT, craftPiece } from './craft.js?v=71'; import { cl, add, sub, mul, dot, len, norm, mix, qinv, qrot, qmul, qaxis } from './math.js?v=71';
+import { Arms, WEAPONS, LOADOUTS, MOUNTS, MEET, REACH, HALF, craftNo, freshArms, soundArms, armPose } from './arms.js?v=72'; import { CRAFT, craftPiece } from './craft.js?v=72'; import { cl, add, sub, mul, dot, len, norm, mix, qinv, qrot, qmul, qaxis } from './math.js?v=72';
 export const STAGES = [['fabric', 'Fabric test'], ['loom', 'Loom'], ['fit', 'Plate fitting'], ['paint', 'Paint booth'], ['arms', 'Weapons'], ['wear', 'Suit swap']];
 // three swatches and what the chamber "measures": stretch %, heat °C, rain shed %, thousands of rubs. Placeholders until a real swatch is tested
 export const SWATCH = [{ id: 'graphite', name: 'Graphite knit', sub: 'NYLON / ELASTANE', col: [.15, .17, .2], hex: '#2c333c', r: [38, 180, 92, 20] },

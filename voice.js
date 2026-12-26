@@ -1,5 +1,5 @@
 // HELIX's ears. Say his name, then what you want. Speech becomes text inside the headset (see ears/), and this file decides what it means.
-import { RECIPES } from './station.js?v=71'; import { SUITS } from './suit.js?v=71';
+import { RECIPES } from './station.js?v=72'; import { SUITS } from './suit.js?v=72';
 const NAMES = ['helix', 'helux', 'heelix', 'helex', 'helics', 'healix', 'hillix', 'helixs', 'elix', 'felix', 'halix', 'hilix', 'helicks', 'helic', 'helixes'];
 const near = (a, b) => { if (a == b) return 0; const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] != b[j - 1])); d = t; } } return p[b.length]; };
 export const plain = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -13,7 +13,8 @@ const after = (text, k) => { let n = 0; const m = text.trim().split(/\s+/); let 
 // In a phrase, a|b means either word, and ? marks a word that helps but isn't needed.
 const SAY = [
   ['go:hub', 'hub', 'go home', 'home base', 'main room', 'go back', 'take me home'], ['go:mask', 'manufacturing', 'workbench', 'manufacture'], ['go:lab', 'web lab', 'weblab', 'the lab', 'to lab', 'open lab', 'chemistry'],
-  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'],
+  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'], ['go:gad', 'gadget|gadgets bench', 'gadget|gadgets', 'gadget room'],
+  ['gad:gp0', 'web|webbed grenade|grenades', 'grenade|grenades'], ['gad:gp1', 'spider tracer|tracers|tracker', 'tracer|tracers'], ['gad:gp2', 'grapple', 'grappling hook', 'grapple hook'], ['gad:gp3', 'decoy|decoys'], ['gad:gnext', 'next gadget', 'another gadget'], ['gad:gthrow', 'throw it', 'throw that|one|gadget', 'throw grenade|tracer|grapple|decoy'], ['gad:gbuild', 'build gadget', 'put gadget together', 'build it for me'], ['gad:greel', 'reel it in', 'reel in', 'pull it in'], ['gad:up', 'send up|out target', 'send target', 'launch target', 'target up', 'practice target'], ['gad:down', 'target down', 'target away|off', 'stop target'],
   ['piece:gauntlet', 'gauntlet'], ['piece:chest', 'chest plate', 'chestplate', 'chest piece'], ['piece:mask', 'the mask', 'show mask', 'my mask', 'load mask', 'helmet'],
   ['piece:ioncore', 'ion|iron core'], ['piece:frostnozzle', 'frost nozzle'], ['piece:arccoil', 'arc|ark coil'], ['piece:novaring', 'nova ring'], ['print:ioncore', 'print|make ion|iron core'], ['print:frostnozzle', 'print|make frost nozzle'], ['print:arccoil', 'print|make arc|ark coil'], ['print:novaring', 'print|make nova ring'],
   ['mix:0', 'stabilizer|stabiliser', 'mix|make stabilizer|stabiliser'], ['mix:1', 'coolant', 'mix|make coolant'], ['mix:2', 'conductive gel', 'mix|make conductive gel'], ['mix:3', 'glow gel', 'mix|make glow gel'], ['bottle', 'bottle it', 'bottle that', 'bottle mix', 'bottle up'],
@@ -46,6 +47,7 @@ const SAY = [
 // words from the buttons that are too common to act on inside a longer sentence: they only count when they are all you said
 const WHOLE = { shooter: 'go:shoot', paint: 'suit:spaint', 'put on': 'wear', 'close it': 'together', 'test it': 'check', 'open it': 'apart', mask: 'piece:mask', auto: 'auto', stop: 'pause', 'stop it': 'pause', 'mix it': 'stir', 'mix it up': 'stir', 'turn off': 'sleep', 'turn on': 'wake', 'scan it': 'labmode', 'weigh it': 'dose' };
 // the words worth listening for
+WHOLE['build it'] = 'gad:gbuild';
 export const WORDS = [...new Set(SAY.flatMap(c => c.w.flat()))].filter(w => w.length > 2);
 const same = (a, b) => a == b || b.length > 5 && a.length > 4 && near(a, b) <= (b.length > 7 ? 2 : 1);
 const NOTE = /^(?:please )?(?:can you |could you )?(?:make|maker|makin|making|take|write|add|leave|create|new|put|stick)?\s*(?:me )?(?:down )?(?:a |an |up a |another )?(?:new )?(?:sticky )?(?:note|reminder)\b(?: that says| saying| to self| that| about| to|,|:)?\s*(.*)$|^(?:please )?remind me (?:to|about) (.+)$|^(?:write|jot) (?:this )?down\s*(.*)$/;
@@ -81,8 +83,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=71');
-      this.work = new Worker('ears/listen.js?v=71', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=72');
+      this.work = new Worker('ears/listen.js?v=72', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate, words: WORDS }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -112,6 +114,9 @@ export class Voice {
       if (id == 'together') { if (S.kb.open) return a.tap('keys'); if (S.bp.open >= 0) return a.tap('bp'); }
       if (id == 'labmode' && W.mod == 'shoot') return a.tap('scan');
       if ((id == 'together' || id == 'apart') && W.mod != 'mask' && W.mod != 'suit' || ['check', 'labmode', 'dose'].includes(id) && W.mod != 'lab') return this.ask('Not sure what you mean in here. Try again, or say help.'); }
+    if (W.mod == 'gad') { if (o.id == 'suit:upx' || id == 'back') { W.gad.tidy(); return a.say('Back on the rack.'); } if (id == 'clean' || id == 'hide' && /\b(clear|room)\b/.test(plain(raw))) return a.tap('gclear'); if (id == 'apart') return a.say('Reach in and it opens up.'); if (id == 'together' || /^build it\b/.test(plain(raw))) return a.tap('gbuild'); if (id == 'fire') return a.tap('gthrow'); }
+    if (o.whole && o.id == 'gad:gbuild') return this.ask('Build what? Try, HELIX, build the ion cannon, or go to the gadget bench.');
+    if (id == 'gad') return this.gadget(arg, inRoom, plain(raw));
     if (id == 'print') { show(); if (W.mod != 'mask') W.open('mask'); if (W.project != arg) { W.setProject(arg); W.emit('project', arg); } W.mfg.sel = null; return a.tap('tofab'); }
     if (W.mod != 'shoot' && o.id == 'suit:off' && /\bshooter\b/.test(plain(raw))) return a.say('You are not wearing it.');
     if ((id == 'pause' || id == 'resume') && /\b(loom|weaving)\b/.test(plain(raw))) { const U = W.suit, stop = id == 'pause'; if (!U.st.yarn || U.st.woven) return a.say(U.st.woven ? 'The undersuit is already woven.' : 'Test a fabric first, then send it to the loom.'); if (U.stage != 'loom') return a.say('The loom is waiting. Say, HELIX, go to the loom.'); return U.paused == stop ? a.say(stop ? 'It is already paused.' : 'It is already weaving.') : inRoom('suit', 'su:lpause'); }
@@ -168,6 +173,8 @@ export class Voice {
     if (id == 'thanks') return a.say(pick(['Any time.', 'I know.', 'You are welcome.'])); if (id == 'never') return a.say('Forgotten.');
     if (id == 'deaf') { this.stop(); return a.say('Microphone off. Turn me back on from the page.'); }
   }
+  // the gadget bench. Naming a gadget puts it on the bench, and "throw a grenade" throws that one
+  gadget(k, inRoom, said = '') { const a = this.a, G = a.W.gad, n = k == 'gthrow' ? [/grenade/, /tracer/, /grapple/, /decoy/].findIndex(r => r.test(said)) : -1; if (n >= 0 && n != G.sel) G.lay(n); const up = G.target && G.target.st != 'off'; if (k == 'up' || k == 'down') return up == (k == 'up') ? a.say(up ? 'It is already up.' : 'There is no target up.') : inRoom('gad', 'gtarget'); return inRoom('gad', k); }
   // the suit maker: stations first, then what each one can do
   suit(k, inRoom) {
     const a = this.a, U = a.W.suit, st = U.st, first = 'Fit the plates first.', go = s => a.W.vault.on ? a.tap('s' + s) : U.go(s); // while the vault is shut it waits its turn with the rest
