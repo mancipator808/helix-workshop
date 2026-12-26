@@ -1,8 +1,8 @@
 // The wall of suits. A lever stands beside the dock in the hub. Pull it and the wall in front of you turns over, a panel at a time, and shows every suit and weapon you've made.
 // If the headset has found a real wall ahead, that's the one that turns over. Otherwise it stands in the air. Push the lever back up and it turns round again.
 // What isn't made yet hangs as an outline. walldraw.js draws it.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix } from './math.js?v=71';
-import { SUITS } from './suit.js?v=71'; import { WEAPONS, turnTo, sm } from './arms.js?v=71';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix } from './math.js?v=74';
+import { SUITS } from './suit.js?v=74'; import { WEAPONS, turnTo, sm } from './arms.js?v=74';
 // sizes in meters, before the wall is fitted to the room
 export const TALL = 1.42, STAND = .16, HIGH = 2.12, SUITW = .67, RACKW = .62, OUT = .42; // a suit's height, the step it stands on, the panels, and how far a suit steps out
 export const TURN = .95, LAG = .13, RISE = .8; // seconds one panel takes to turn, how long the next one waits, and how long the blank wall takes to appear first
@@ -11,11 +11,11 @@ const G = at => WEAPONS.map((w, i) => i).filter(i => WEAPONS[i].at == at);
 export const PANELS = [{ suit: 0 }, { rack: 'ga' }, { suit: 1 }, { suit: 2 }, { suit: 3 }, { rack: 'top' }, { suit: 4 }].map((c, i, L) => ({ ...c, i, w: c.rack ? RACKW : SUITW }));
 export const WIDE = PANELS.reduce((n, c) => n + c.w, 0); { let x = -WIDE / 2; for (const c of PANELS) { c.x = x + c.w / 2; x += c.w; } }
 export const END = TURN + LAG * (PANELS.length - 1);
-const SLOT = []; { const put = (L, panel, y0) => L.forEach((w, j) => { SLOT[w] = { panel, x: (j % 2 - .5) * .29 * (j == L.length - 1 && L.length % 2 ? 0 : 1), y: y0 - .3 * (j >> 1) }; }); put(G('ga'), 1, 1.62); put(G('sh'), 5, 1.78); put(G('ch'), 5, .78); }
+const SLOT = []; { const put = (L, panel, y0) => L.forEach((w, j) => { SLOT[w] = { panel, x: (j % 2 - .5) * .26 * (j == L.length - 1 && L.length % 2 ? 0 : 1), y: y0 - .3 * (j >> 1) }; }); put(G('ga'), 1, 1.62); put(G('sh'), 5, 1.78); put(G('ch'), 5, .78); }
 export const HEADS = [[1, 'Gauntlets', 1.86], [5, 'Shoulders', 1.98], [5, 'Chest', .95]];
 // how each kind hangs: its own y (forward) and z (up out of the bay) turned to show its best side
 const HANG = { ga: turnTo([-.82, .38, .42], [0, 0, 1], [.25, .5, .83]), sh: turnTo([-.62, .08, .78], [0, 0, 1], [0, 1, .2]), ch: turnTo([-.18, .2, .96], [0, 0, 1], [0, 1, 0]) };
-export const LEVER = { at: [-.3, 0, .1], l: .125, from: -.62, to: 1.05 }; // where it stands, how long the arm is, and its angle at rest and pulled
+export const LEVER = { at: [-.27, 0, .2], l: .125, from: -.62, to: 1.05 }; // where it stands, how long the arm is, and its angle at rest and pulled
 export const leverAng = u => LEVER.from + (LEVER.to - LEVER.from) * u;
 const thing = (name, kind, o) => ({ name, kind, p: [0, -9, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], hot: 0, rest: true, min: 1, max: 1, ...o });
 export class Wall {
