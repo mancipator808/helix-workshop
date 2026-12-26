@@ -62,6 +62,9 @@ const SFX = {
   clap() { vox(98, 73, .3, .18, { type: 'triangle', wet: .5 }); },
   off() { brass(65, .5, 0, .9); vox(220, 36, 1.1, .4, { wet: .6 }); wind(3000, 120, .9, .34, { wet: .7 }); clank(.6, .75); },
   rise() { wind(140, 1500, 2.2, .26, { pan: -.6, pan1: .6, wet: .8 }); pad([98, 147, 220], .8, .1, 2.4); servo(60, 130, 1.4, .7); },
+  // the wall of suits: the lever's teeth, the lever going home, and the panels turning over one after another from its side
+  ratchet(p) { clank(.22, 0, p); vox(520, 420, .03, .05, { pan: p, type: 'triangle' }); }, lever(p) { clank(1, 0, p); clank(.5, .08, p); servo(70, 150, .3, 1, .05); boom(.5, .04); },
+  panels() { boom(.6); wind(140, 900, 1.7, .3, { pan: -.7, pan1: .7, len: 1.8, wet: .7 }); servo(48, 96, 1.6, 1); for (let i = 0; i < 7; i++) clank(.34 + i * .05, .8 + i * .13, -.75 + i * .25); }, panelsback() { wind(900, 140, 1.3, .28, { pan: .7, pan1: -.7, len: 1.4, wet: .7 }); servo(96, 46, 1.3, 1); for (let i = 0; i < 7; i++) clank(.5 - i * .04, .2 + i * .1, .75 - i * .25); },
   plate(p) { clank(.5, 0, p); servo(150, 260, .12, .5, .02); },
   scanup() { vox(196, 784, 1.6, .09, { type: 'triangle', wet: .8, att: .1 }); wind(900, 5200, 1.6, .1, { wet: .8 }); boom(.6, 1.6); },
   open() { boom(.7); servo(60, 190, .7, 1.2); wind(200, 3200, .7, .34, { wet: .7 }); for (let i = 0; i < 5; i++) clank(.32, .06 + i * .07, (i % 2 ? .6 : -.6)); },

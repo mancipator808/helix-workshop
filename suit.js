@@ -142,6 +142,7 @@ export class Suit {
     if (k == 'wv') { S.weave = n; this.keep(); this.emit('weave', n); return 'ok'; }
     if (id == 'su:lpause') { if (S.woven) return 'none'; this.paused = !this.paused; this.emit(this.paused ? 'paused' : 'resumed'); return 'ok'; }
     if (id == 'su:lsend') { if (!S.woven) return 'none'; this.go('fit'); return 'ok'; }
+    if (k == 'wl') return this.W.wall.dress(n); // one from the wall of suits, in the colours you left it in
     if (k == 'cw') { if (!this.allOn) return 'none'; if (S.name == SUITS[n][0] && (this.job ? this.job.to : S.fin).join() == SUITS[n][2].join()) { this.ft = this.f + this.far(this.choices.cw[n]); this.emit('onnow', n); return 'same'; } this.spray(SUITS[n][2], SUITS[n][0]); this.emit('colourway', n); return 'ok'; }
     if (id == 'su:refit') { this.refit = S.plates.map((x, i) => x || this.refit?.[i] || 0); S.plates = PLATES.map(() => 0); S.worn = false; this.fitT = 0; this.keep(); this.emit('refit'); return 'ok'; }
     if (id == 'su:next') return this.go('paint');

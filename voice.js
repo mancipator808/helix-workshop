@@ -13,7 +13,7 @@ const after = (text, k) => { let n = 0; const m = text.trim().split(/\s+/); let 
 // In a phrase, a|b means either word, and ? marks a word that helps but isn't needed.
 const SAY = [
   ['go:hub', 'hub', 'go home', 'home base', 'main room', 'go back', 'take me home'], ['go:mask', 'manufacturing', 'workbench', 'manufacture'], ['go:lab', 'web lab', 'weblab', 'the lab', 'to lab', 'open lab', 'chemistry'],
-  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'],
+  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'], ['go:wall', 'wall of suits', 'suit wall', 'wall suits', 'show|see my|all suits', 'show|see all my suits', 'my suits', 'pull lever', 'flip|turn wall', 'flip|turn wall over'], ['wallback', 'turn it back', 'flip it back', 'turn|flip wall back', 'close wall', 'hide suits', 'push lever', 'lever up|back'], ['wallgo', 'fit it', 'make it', 'make this one'],
   ['piece:gauntlet', 'gauntlet'], ['piece:chest', 'chest plate', 'chestplate', 'chest piece'], ['piece:mask', 'the mask', 'show mask', 'my mask', 'load mask', 'helmet'],
   ['piece:ioncore', 'ion|iron core'], ['piece:frostnozzle', 'frost nozzle'], ['piece:arccoil', 'arc|ark coil'], ['piece:novaring', 'nova ring'], ['print:ioncore', 'print|make ion|iron core'], ['print:frostnozzle', 'print|make frost nozzle'], ['print:arccoil', 'print|make arc|ark coil'], ['print:novaring', 'print|make nova ring'],
   ['mix:0', 'stabilizer|stabiliser', 'mix|make stabilizer|stabiliser'], ['mix:1', 'coolant', 'mix|make coolant'], ['mix:2', 'conductive gel', 'mix|make conductive gel'], ['mix:3', 'glow gel', 'mix|make glow gel'], ['bottle', 'bottle it', 'bottle that', 'bottle mix', 'bottle up'],
@@ -122,6 +122,11 @@ export class Voice {
       if (id == 'reset' && /\bstart over\b/.test(plain(raw))) { show(); return a.tap('snew'); }
       if (id == 'fire' && U.allOn) return a.tap('su:fire');
       if (id == 'undo') return U.st.undo.length ? a.tap('su:pundo') : a.say('Nothing to undo.'); }
+    if (W.mod == 'wall') { // here a suit's name means the one hanging on the wall
+      const w = W.wall, n = +(/^cw(\d)$/.exec(arg)?.[1] ?? (arg == 'graphite' ? 0 : -1)), g = +(/^gw(\d+)$/.exec(arg)?.[1] ?? -1), b = id == 'suit' ? w.suits[n] || w.guns[g] : null; if (b) { show(); if (!w.on) return a.tap('wall'); return w.sel == b ? a.say('That is the one.') : w.choose(b); }
+      if (id == 'wear' || id == 'wallgo' || o.id == 'suit:swear') { show(); return w.sel ? w.act() : a.say('Pinch one first, or say its name.'); } if (o.id == 'suit:upx') return w.sel ? w.choose(null) : a.say('They are all on the wall.'); }
+    if (id == 'wallgo') return this.ask('Not sure what you mean in here. Try again, or say help.');
+    if (id == 'wallback') return W.mod == 'wall' ? (show(), a.tap('wallback')) : a.say('The wall is already turned back.');
     if (id == 'name' && !a.awake()) return a.say('I am asleep. Say, HELIX, wake up.'); if (id == 'hi' && !a.awake()) return a.say('Still here. Say, HELIX, wake up.');
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
     if (id == 'huh') return this.ask('I heard “' + raw.replace(/[.?!]+$/, '').slice(0, 60) + '”. I do not know that one. Try again, or say help.');
