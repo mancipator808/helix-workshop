@@ -1,8 +1,8 @@
 // The hologram table: throw a suit, a weapon, a gadget or a part onto it, and it comes up as a giant see-through blueprint you can walk around.
 // What you can throw hangs on your left, as in the Suit maker. The table floats across the room from the dock, so there's space all the way round it.
 // plans.js lists what there is, trace.js turns a solid thing into lines, and holodraw.js draws it. No drawing in here.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qaxis, qrot, qmix, qnorm } from './math.js?v=77';
-import { KIND, plansOf } from './plans.js?v=77'; import { trace } from './trace.js?v=77';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qaxis, qrot, qmix, qnorm } from './math.js?v=78';
+import { KIND, plansOf } from './plans.js?v=78'; import { trace } from './trace.js?v=78';
 export const R = .46, OUT = 1.3; // the table's radius, and how far it is from the dock, in meters
 export const TIME = { read: .9, rise: 1.7, fall: .45 }; // seconds: the scan, the blueprint coming up, and going back down
 const TALL = 1.42, WIDE = 1.3, TALL1 = 1.7, WIDE1 = 1.9, ROWS = 6, SPREAD = .32; // the biggest a blueprint gets, closed and pulled apart, and how far your hands move apart to open it all the way

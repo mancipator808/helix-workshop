@@ -1,8 +1,8 @@
 // The suit's weapons: what there is, which mount holds what, and how a mount opens, lets go of one and takes the next.
 // Gauntlets, shoulders and the chest each have a bay. A loadout says what goes in all five, and whatever you change is remembered in the loadout you're on.
 // It's a light show. Nothing here fires anything. armsdraw.js draws it, and suit.js runs it.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qrot, qaxis, qfrom, qmix, qinv, mat, mmul } from './math.js?v=77';
-import { ARM, FH, PLATES } from './suit.js?v=77'; import { CRAFT, craftOf } from './craft.js?v=77'; import { Tuning, soundMods, CHARGE, AGAIN } from './upgrades.js?v=77';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qrot, qaxis, qfrom, qmix, qinv, mat, mmul } from './math.js?v=78';
+import { ARM, FH, PLATES } from './suit.js?v=78'; import { CRAFT, craftOf } from './craft.js?v=78'; import { Tuning, soundMods, CHARGE, AGAIN } from './upgrades.js?v=78';
 export const KINDS = { sh: 'Shoulders', ch: 'Chest', ga: 'Gauntlets' };
 export const WEAPONS = [{ id: 'missiles', name: 'Missiles', at: 'sh' }, { id: 'rail', name: 'Rail cannon', at: 'sh' }, { id: 'flares', name: 'Flares', at: 'sh' }, { id: 'beam', name: 'Core beam', at: 'ch' }, { id: 'shield', name: 'Shield', at: 'ch' }, { id: 'laser', name: 'Laser', at: 'ga' }, { id: 'pulse', name: 'Pulse', at: 'ga' }, { id: 'web', name: 'Web line', at: 'ga' },
   // the ones you make yourself (see craft.js). A save holds places in this list, so new ones go at the end

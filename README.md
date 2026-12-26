@@ -222,6 +222,25 @@ It stays on your arm when you walk into another room, but only changes shape her
 
 `living.js` is how it behaves, `goo.js` is the liquid, and `livingdraw.js` draws the room.
 
+## Mech bay
+
+An armor eight meters tall stands in a hangar behind your wall. You see it through a window, and you work on its hand at full size.
+
+| Do this | What happens |
+|---|---|
+| Press **Bring the hand in** | The mech kneels and reaches through the window. Its hand stops over the dock, 83 cm from wrist to fingertip |
+| Pinch a cover on the back of the hand and lift | The cover comes off, and you can see the motor under it |
+| Pull out a dead motor and drop in a new one | That finger works again. Two are dead to begin with |
+| Pinch a fingertip and move it | A working finger bends with you. A dead one is stuck |
+| Press **Fix it for me** | HELIX does the rest of the repair |
+| Press **Make a fist**, **Turn it over** or **Thumbs up** | It does |
+| Press **Copy my hand** | Its fingers do what yours do |
+| Press **Send it back** | The hand goes back through the window and the mech stands up |
+
+The window sits on your real wall when the headset shares one about one to two meters ahead of the dock and it's wide enough. Without that it stands on its own. The repair is saved, and **Break it again** starts it over. There's no driving it. It's all light, so nothing pushes back.
+
+"HELIX, mech bay", "HELIX, give me your hand", "HELIX, fix it", "HELIX, copy my hand" and "HELIX, send it back" work too. `mech.js` is how the room behaves, `mechkit.js` builds the armor, the hand and the hangar, and `mechdraw.js` draws them.
+
 ## Fabricator
 
 One machine over the dock, about the size of a desktop printer. Parts sent from Manufacturing print on it one after another.

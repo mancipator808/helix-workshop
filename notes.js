@@ -1,6 +1,6 @@
 // Sticky notes: peel one off a pad, toss it at a real wall and it sticks; pinch it to pull it back; throw it hard to crumple it.
-import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=77';
-import { cross1 } from './shooter.js?v=77';
+import { cl, add, sub, mul, dot, len, norm, cross, qaxis, qmul, qrot, qfrom, qid, qinv } from './math.js?v=78';
+import { cross1 } from './shooter.js?v=78';
 export const KINDS = { idea: [1, .86, .42], problem: [1, .5, .45], todo: [.45, .92, .8] };
 const R3 = v => v.map(x => Math.round(x * 1000) / 1000), R4 = v => v.map(x => Math.round(x * 10000) / 10000);
 export class Notes {
@@ -8,7 +8,7 @@ export class Notes {
   keep() { try { localStorage.stickies = JSON.stringify(this.list.filter(o => o.st != 'gone').map(({ id, text, kind, p, q, st, ink }) => ({ id, text, kind, p: R3(p), q: R4(q), st, ...(ink && ink.length ? { ink } : {}) }))); } catch {} }
   spawn(text, kind, p, q, held) { const o = { id: ++this.n, text: text || '', kind, p, q, v: [0, 0, 0], st: held != null ? 'held' : 'float', t: 0, wob: Math.random() * 6 }; this.list.push(o); if (held != null) this.hold[held] = { o, off: [0, -.03, 0] }; this.keep(); this.emit('new', o); return o; }
   // pads sit beside the projector: one per color
-  pads(dock) { return Object.keys(KINDS).map((kind, i) => ({ kind, p: add(dock.p, qrot(dock.q, [.4, .035, .14 - i * .075])), q: qmul(dock.q, qaxis([1, 0, 0], -Math.PI / 2)) })); }
+  pads(dock) { return Object.keys(KINDS).map((kind, i) => ({ kind, p: add(dock.p, qrot(dock.q, [.4, .035, .19 - i * .075])), q: qmul(dock.q, qaxis([1, 0, 0], -Math.PI / 2)) })); }
   // notes keep the spot they had in the room, but a new visit can start from somewhere else. Any that ended up out of reach, or on a wall that isn't there, line up to the right of the dock. walls: null when the headset hasn't shared any
   gather(dock, walls) { let n = 0; for (const o of this.list) { if (o.st != 'float' && o.st != 'wall') continue; const d = sub(o.p, dock.p), l = Math.hypot(d[0], d[2]), f = mul(qrot(o.q, [0, 0, 1]), .12); if (o.st == 'wall' && walls ? cross1(add(o.p, f), sub(o.p, f), walls) : l < (o.st == 'wall' ? 4 : 2.5) && o.p[1] > 0 && o.p[1] < 2.6) continue;
       o.st = 'float'; o.v = [0, 0, 0]; o.p = add(dock.p, qrot(dock.q, [.46 + .1 * (n % 4), .3 + .1 * (Math.floor(n / 4) % 4), -.02 - .03 * Math.floor(n / 16)])); o.q = dock.q; n++; } if (n) this.keep(); return n; }

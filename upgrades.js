@@ -1,7 +1,7 @@
 // Weapon upgrades: the parts you can swap on a weapon while it's up close. Three sockets on each one: a power cell, a charge coil and a lens.
 // Parts are remembered for that weapon in that mount, so your left and right gauntlets can carry the same laser and feel different.
 // This decides what goes where. upgradesdraw.js draws it, and arms.js reads what a part does. To add a part, add a line at the end of its own group's numbers.
-import { cl, add, mul, sub, len, qmul, qrot, qaxis } from './math.js?v=77'; import { WEAPONS, MOUNTS, sm } from './arms.js?v=77'; import { FH } from './suit.js?v=77';
+import { cl, add, mul, sub, len, qmul, qrot, qaxis } from './math.js?v=78'; import { WEAPONS, MOUNTS, sm } from './arms.js?v=78'; import { FH } from './suit.js?v=78';
 export const SOCKETS = [['Power', 'Bigger hits'], ['Charge', 'Fires sooner, and more often'], ['Color', 'The color of its light']];
 // s: which socket. v: which part it is in that socket, 1 up. 0 is what the weapon came with
 export const PARTS = [{ s: 0, v: 1, name: 'Heavy cell', does: 'Bigger hit' }, { s: 0, v: 2, name: 'Twin cell', does: 'Biggest hit' }, { s: 1, v: 1, name: 'Quick coil', does: 'Charges faster' }, { s: 1, v: 2, name: 'Rapid coil', does: 'Fastest charge' },
