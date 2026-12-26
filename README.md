@@ -79,7 +79,7 @@ The gauntlets, the shoulders and the chest each open up and take a weapon. Pick 
 | Do this | What happens |
 |---|---|
 | Pinch with both hands, one on either side of a gauntlet, a shoulder or the chest, and pull | That one comes apart: the plates lift away on pistons, a cradle rises and its clamps open. Past halfway it comes off the suit and settles in front of you, about three times its size. Bring your hands together to put it back |
-| Quickly pinch a gauntlet, a shoulder or the chest, or press **Left gauntlet** or **Right gauntlet** | The same, without the pull. While one is out, whatever you pick goes in that one alone, so each side can carry something different. **Do the other one** swaps sides |
+| Quickly pinch a gauntlet, a shoulder or the chest, or press its button (each shoulder, the chest and each gauntlet has one) | The same, without the pull. While one is out, whatever you pick goes in that one alone, so each side can carry something different. Press another one's button to go straight to it |
 | Press **Open the bays** | All five open where they are, on the suit |
 | Carry a weapon from your left to a mount | The mounts it fits open as you get close, and it lines itself up over the slot. Let go: it drops in, the clamps bite and the armor folds shut |
 | Quickly pinch a weapon | HELIX's arms fit it on both sides |
