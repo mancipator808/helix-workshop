@@ -1,8 +1,8 @@
 // Draws the mech bay: the window, the hangar behind it, the armor, and its hand once that's in your room.
 // Everything on the far side is cut to the window's opening, from wherever you stand, so it reads as a hole in your wall. mech.js decides what happens.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qaxis, qrot, qmix, mat } from './math.js?v=74';
-import { Mesh } from './shapes.js?v=74'; import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=74'; import { STRIPS } from './suitkit.js?v=74'; import { word, ctrlTex, flat, dotAt, cord, benchTex } from './mfgdraw.js?v=74';
-import { MK, CUT, mechKit, frame, shutter } from './mechkit.js?v=74'; import { BAYS, FINGERS, FLOOR, LID, NAMES, REACH, TALL, THIGH, SHIN, UPPER, GO, bend, finger, frameQ } from './mech.js?v=74'; import { MAT } from './bigmask.js?v=74';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qaxis, qrot, qmix, mat } from './math.js?v=75';
+import { Mesh } from './shapes.js?v=75'; import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=75'; import { STRIPS } from './suitkit.js?v=75'; import { word, ctrlTex, flat, dotAt, cord, benchTex } from './mfgdraw.js?v=75';
+import { MK, CUT, mechKit, frame, shutter } from './mechkit.js?v=75'; import { BAYS, FINGERS, FLOOR, LID, NAMES, REACH, TALL, THIGH, SHIN, UPPER, GO, bend, finger, frameQ } from './mech.js?v=75'; import { MAT } from './bigmask.js?v=75';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], CORAL = [1, .42, .35], DIM = [.3, .1, .08], TAU = Math.PI * 2, X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], FLAT = qaxis(X, -Math.PI / 2), css = c => `rgb(${c.map(x => Math.round(x * 255))})`, smooth = u => { u = cl(u); return u * u * (3 - 2 * u); };
 // ---------- shaders. win: the window's middle, its axes, and half its size ----------
 const HOLE = `uniform vec3 eye,wc,wx,wn;uniform vec2 wh;bool out1(vec3 w){float d=dot(w-wc,wn),e=dot(eye-wc,wn);if(d>=0.||e<=0.)return false;vec3 h=mix(w,eye,-d/(e-d))-wc;vec2 q=abs(vec2(dot(h,wx),h.y));return q.x>wh.x||q.y>wh.y||q.x+q.y>wh.x+wh.y-${CUT.toFixed(2)};}`;

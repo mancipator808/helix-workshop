@@ -87,6 +87,13 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 - What you throw belongs to your room, not the dock: it lands on real walls and furniture and stays there until it fades or you clear it.
 - Amber is a fuse or a tight line, mint is a tracer that's reporting. The tracker shows real distances.
 
+## Wall of suits: your own wall turns over
+
+- One lever, one big move. The lever has teeth you can hear, and it only throws when you pull it most of the way.
+- The blank side is plain dark plate. Everything worth seeing is on the back. Amber light shows in the gaps only while the panels turn.
+- Solid is made, an outline isn't. Names sit above suits and below weapons, and never on a button.
+- Picking one dims the rest. Its buttons come up by the dock, not on the wall.
+
 ## Hub: small models of the real thing
 
 - Each room is a solid model in the same metal as Manufacturing, on its own small dish. It shows the room's real state: the piece on the bench, the mixes, the print so far, the plates on the suit.

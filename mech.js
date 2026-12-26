@@ -1,7 +1,7 @@
 // The mech bay. A window opens in the wall ahead of you, and behind it stands an armor 8 meters tall. Ask for its hand and it comes over, kneels and
 // reaches through the window, and you work on the hand at full size: lift a cover, pull a dead motor, drop in a new one, then test it, or have it copy your own hand.
 // This file is how it behaves. mechkit.js builds the solid things and mechdraw.js draws them. Nothing in here is real hardware: it's all a hologram.
-import { cl, add, sub, mul, dot, len, norm, cross, mix, qid, qmul, qinv, qaxis, qrot, qmix, qfrom } from './math.js?v=74';
+import { cl, add, sub, mul, dot, len, norm, cross, mix, qid, qmul, qinv, qaxis, qrot, qmix, qfrom } from './math.js?v=75';
 // ---------- the armor's measurements, in meters ----------
 export const TALL = 8, FLOOR = -5.6, UPPER = 1.5, FORE = 1.5, THIGH = 1.85, SHIN = 1.7, HIP = 4.1, SHOULDER = [1.35, 2.35], NECK = 2.72;
 // each finger, thumb first: where it leaves the hand (y along the fingers, z out of the palm, x toward the thumb), how long each bone is, and how wide
