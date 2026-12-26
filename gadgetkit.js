@@ -1,7 +1,7 @@
 // The solid things on the gadget bench: four gadgets in four parts each, and the practice target. Meters, life size, y up, forward is -z.
 // Every part is modelled where it sits when the gadget is together, so a finished gadget is its parts drawn in one place.
-import { add, mul, norm } from './math.js?v=72';
-import { MAT, cyl, box, gear, torus, moved, rod } from './bigmask.js?v=72'; import { Mesh } from './shapes.js?v=72';
+import { add, mul, norm } from './math.js?v=73';
+import { MAT, cyl, box, gear, torus, moved, rod } from './bigmask.js?v=73'; import { Mesh } from './shapes.js?v=73';
 const { armor, trim, line, steel, dark, copper, lit } = MAT, TAU = Math.PI * 2, X = [1, 0, 0], Z = [0, 0, 1];
 const lathe = (prof, n = 40) => new Mesh().grid(prof.map(([r, y]) => [...Array(n)].map((_, i) => { const a = i / n * TAU; return [r * Math.cos(a), y, r * Math.sin(a)]; })), true);
 const at = (r, a, y = 0) => [r * Math.cos(a), y, r * Math.sin(a)], round = (n, f, a0 = 0) => [...Array(n)].map((_, i) => f(a0 + i / n * TAU, i));

@@ -1,8 +1,8 @@
 // The Suit maker's solid things: the frame inside the form with its gears and power core, the nine plates, the arm gantry, the outline suits,
 // and the shaders for painted metal and cloth. suitdraw.js puts them in the room. Everything is in units of the form's height unless it says so.
 // Each packed mesh carries its material in the length of its normals (see ID), so a whole plate is one draw.
-import { cl, add, sub, mul, cross, norm } from './math.js?v=72';
-import { Mesh } from './shapes.js?v=72'; import { ARM } from './suit.js?v=72';
+import { cl, add, sub, mul, cross, norm } from './math.js?v=73';
+import { Mesh } from './shapes.js?v=73'; import { ARM } from './suit.js?v=73';
 export const ID = { paint: 1, steel: 2, line: 3, bolt: 4, dark: 5, copper: 6, trim: 7, cloth: 8 };
 const TAU = Math.PI * 2, T = (n, f) => [...Array(n + 1)].map((_, i) => f(i / n));
 // ---------- the form's shape: feet at 0, top of the head at 1, facing you (+z) ----------
@@ -137,4 +137,4 @@ export function metal(D, m, M, o) { const u = D.use(progs(D).metal), gl = D.gl, 
 export function cloth(D, m, M, o) { const u = D.use(progs(D).cloth), gl = D.gl; gl.uniformMatrix4fv(u.M, false, M); gl.uniform2fv(u.yw, D.suitYw); gl.uniform3fv(u.col, o.col); gl.uniform4fv(u.wv, o.wv); gl.uniform2f(u.seam, o.open || 0, o.part || 0); gl.uniform1f(u.form, o.form ?? 1); gl.uniform1f(u.a, o.a ?? 1); D.go(m); }
 // corners run top right, top left, bottom left, bottom right
 export function swatch(D, C, N, o) { const u = D.use(progs(D).swatch), gl = D.gl; ['A', 'B', 'E', 'C'].forEach((k, i) => gl.uniform3fv(u[k], C[i])); gl.uniform3fv(u.N, N); gl.uniform2fv(u.yw, D.suitYw); gl.uniform1f(u.amp, o.amp ?? .004); gl.uniform3fv(u.col, o.col); gl.uniform1f(u.kind, o.kind); gl.uniform1f(u.rows, o.rows || 96); gl.uniform1f(u.mode, o.mode || 0); gl.uniform1f(u.lvl, o.lvl || 0); gl.uniform1f(u.hi, o.hi || 0); gl.uniform1f(u.a, o.a ?? 1); D.go(kit().sheet); }
-export function holo(D, m, M, a, col = [.56, .9, 1]) { if (a < .005) return; const u = D.use(progs(D).holo), gl = D.gl; gl.uniformMatrix4fv(u.M, false, M); gl.uniform3fv(u.col, col); gl.uniform1f(u.a, a); D.go(m); }
+export function holo(D, m, M, a, col = [.56, .9, 1]) { if (a < .005) return; if (D.tint) col = D.tint(col); /* seen through a lens */ const u = D.use(progs(D).holo), gl = D.gl; gl.uniformMatrix4fv(u.M, false, M); gl.uniform3fv(u.col, col); gl.uniform1f(u.a, a); D.go(m); }

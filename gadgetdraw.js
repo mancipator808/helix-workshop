@@ -1,8 +1,8 @@
 // Draws the gadget bench: the rack on your left, the gadget and its parts over the dock, the tracker on your right,
 // and everything you've thrown, out in the real room (see gadgets.js for how it behaves, and STYLE.md for why).
-import { cl, add, sub, mul, mix, dot, cross, len, norm, qmul, qaxis, qrot, qfrom, mat, qid } from './math.js?v=72';
-import { Mesh } from './shapes.js?v=72'; import { GADGETS, BIG, FUSE, STAND } from './gadgets.js?v=72'; import { kitOf, wholeOf, openClaw, targetMesh, fanMesh, legBone, HIPS, legKnee, legFoot } from './gadgetkit.js?v=72';
-import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=72'; import { metal, holo, flat, cord, dotAt, tag, word, ctrlTex } from './mfgdraw.js?v=72'; import { standing } from './hubdraw.js?v=72';
+import { cl, add, sub, mul, mix, dot, cross, len, norm, qmul, qaxis, qrot, qfrom, mat, qid } from './math.js?v=73';
+import { Mesh } from './shapes.js?v=73'; import { GADGETS, BIG, FUSE, STAND } from './gadgets.js?v=73'; import { kitOf, wholeOf, openClaw, targetMesh, fanMesh, legBone, HIPS, legKnee, legFoot } from './gadgetkit.js?v=73';
+import { ICE, WHITE, BLUE, flexArm, fabTex, ease2 } from './draw.js?v=73'; import { metal, holo, flat, cord, dotAt, tag, word, ctrlTex } from './mfgdraw.js?v=73'; import { standing } from './hubdraw.js?v=73';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2, LN = [.56, .9, 1];
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 const yawOf = W => { const y = 2 * Math.atan2(W.dock.q[1], W.dock.q[3]); return [Math.cos(y), Math.sin(y)]; };
@@ -12,7 +12,7 @@ export function gadRoom(D, W, S) {
   const gl = D.gl, t = D.t, G = W.gad, T = W.modT || 0, k = ease2((T - .1) / .5) * cl((S.boot - .45) * 1.4); if (k <= 0) return; const yw = yawOf(W), R = D.rings, q = W.dock.q, held = G.items.some(b => b.by.length), busy = held ? .6 : 1;
   // ---------- the rack: solid once it's yours, an outline until then ----------
   for (const b of G.rack) { const pop = ease2((T - .2 - b.i * .08) / .5) * (b.wait > 0 ? 0 : b.pop ?? 1), m = wholeOf(GADGETS[b.g].id), M = mat(b.p, b.q, Math.max(.001, b.z * pop * (1 + .12 * b.hot))); if (pop <= 0) continue; if (G.made[b.g]) metal(D, m, M, { yw, hi: b.hot, dim: b.by.length ? 1 : busy }); else { gl.depthMask(false); holo(D, m, M, (1.3 + b.hot) * k); gl.depthMask(true); } }
-  gl.depthMask(false); for (const b of G.rack) { const s = G.spot(b), on = b.g == G.sel, a = ease2((T - .35 - b.i * .08) / .5) * (b.by.length ? .3 : 1), base = add(s.p, [0, b.g == 2 ? -.052 : -.04, 0]); flat(D, R.thin, mat(base, qmul(q, FLAT), .036), on ? WHITE : ICE, (on ? .9 : .4) * a); const c = add(base, qrot(q, [0, -.014, .012])); D.card(word(D, 'gr', GADGETS[b.g].name, { css: b.hot > .3 || on ? C.white : G.made[b.g] ? C.ice : C.steel, track: 3 }), c, D.facing(c), .0165, a, 1); }
+  gl.depthMask(false); for (const b of G.rack) { const s = G.spot(b), on = b.g == G.sel, a = ease2((T - .35 - b.i * .08) / .5) * (b.by.length ? .3 : 1), base = add(s.p, [0, b.g == 2 ? -.063 : -.04, 0]); flat(D, R.thin, mat(base, qmul(q, FLAT), .036), on ? WHITE : ICE, (on ? .9 : .4) * a); const c = add(base, qrot(q, [0, -.014, .012])); D.card(word(D, 'gr', GADGETS[b.g].name, { css: b.hot > .3 || on ? C.white : G.made[b.g] ? C.ice : C.steel, track: 3 }), c, D.facing(c), .0165, a, 1); }
   gl.depthMask(true); bench(D, W, G, k, T, yw); arm(D, W, G, k, yw);
   gl.depthMask(false); tracker(D, W, G, k * ease2((T - .5) / .6)); if (T < 1.1) { const u = cl(T / 1.1); flat(D, R.thin, mat(add(W.dock.p, [0, .02 + .36 * u, 0]), qmul(q, FLAT), .15), WHITE, Math.sin(u * Math.PI) * .8); }
   gl.disable(gl.DEPTH_TEST); for (const b of G.panelBtns()) { const hi = b.hot > .3 || b.press > .3, w = b.at, a = ease2((T - .5 - b.i * .08) / .4) * k; D.card(goTex(D, b.label, b.main, hi), add(w.p, qrot(w.q, [0, 0, .005 * b.hot - .008 * b.press])), w.q, .05, a, 1); } gl.enable(gl.DEPTH_TEST); gl.depthMask(true); }

@@ -1,7 +1,7 @@
 // The suit's plates when a mount is pulled open: the armor comes apart in stages round the slot, a cradle rises out of it, and clamps wait for a weapon.
 // w is how far it's spread, 0 to 1. Everything follows it, so your hands play the whole opening forward and back. arms.js says how far.
-import { cl, add, sub, mul, cross, norm, mix, qmul, qrot, qaxis, mat, mmul } from './math.js?v=72'; import { ICE, WHITE } from './draw.js?v=72'; import { ID, kit, pack, lathe, disc, ball, rod, metal } from './suitkit.js?v=72';
-import { bar, ringY, both, lit, dotAt, AMBER, ID0, TAU } from './armsdraw.js?v=72'; import { MOUNTS, GROW, sm } from './arms.js?v=72';
+import { cl, add, sub, mul, cross, norm, mix, qmul, qrot, qaxis, mat, mmul } from './math.js?v=73'; import { ICE, WHITE } from './draw.js?v=73'; import { ID, kit, pack, lathe, disc, ball, rod, metal } from './suitkit.js?v=73';
+import { bar, ringY, both, lit, dotAt, AMBER, ID0, TAU } from './armsdraw.js?v=73'; import { MOUNTS, GROW, sm } from './arms.js?v=73';
 const H = Math.PI / 2, to = (w, a, b) => sm((w - a) / (b - a)), at = (M, p, q = ID0, s = 1) => mmul(M, mat(p, q, s)), about = (M, h, q, off = [0, 0, 0]) => mmul(M, mmul(mat(add(h, off), q), mat(mul(h, -1), ID0))), spot = (M, p) => [0, 1, 2].map(k => M[k] * p[0] + M[4 + k] * p[1] + M[8 + k] * p[2] + M[12 + k]);
 const rodOf = (D, a, b, r, o) => D.line(a, b, r * (o.z || 1), { col: [.42, .47, .53], a: .98, rim: ICE, gloss: 1.6, form: o.form ?? 1 });
 // a plate's frame, grown round a point on it
