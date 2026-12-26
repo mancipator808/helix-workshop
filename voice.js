@@ -1,5 +1,5 @@
 // HELIX's ears. Say his name, then what you want. Speech becomes text inside the headset (see ears/), and this file decides what it means.
-import { RECIPES } from './station.js?v=74'; import { SUITS } from './suit.js?v=74';
+import { RECIPES } from './station.js?v=75'; import { SUITS } from './suit.js?v=75';
 const NAMES = ['helix', 'helux', 'heelix', 'helex', 'helics', 'healix', 'hillix', 'helixs', 'elix', 'felix', 'halix', 'hilix', 'helicks', 'helic', 'helixes'];
 const near = (a, b) => { if (a == b) return 0; const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] != b[j - 1])); d = t; } } return p[b.length]; };
 export const plain = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -13,7 +13,8 @@ const after = (text, k) => { let n = 0; const m = text.trim().split(/\s+/); let 
 // In a phrase, a|b means either word, and ? marks a word that helps but isn't needed.
 const SAY = [
   ['go:hub', 'hub', 'go home', 'home base', 'main room', 'go back', 'take me home'], ['go:mask', 'manufacturing', 'workbench', 'manufacture'], ['go:lab', 'web lab', 'weblab', 'the lab', 'to lab', 'open lab', 'chemistry'],
-  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'], ['go:gad', 'gadget|gadgets bench', 'gadget|gadgets', 'gadget room'],
+  ['go:shoot', 'shooter range|room|bench', 'the shooter', 'to shooter', 'open shooter', 'shooting range', 'the range', 'web shooter|shooters', 'web range'], ['go:fab', 'fabricator', 'printer', 'print room', '3d printer'], ['go:suit', 'suit maker', 'suitmaker', 'suit room'], ['go:wall', 'wall of suits', 'suit wall', 'wall suits', 'show|see my|all suits', 'show|see all my suits', 'my suits', 'pull lever', 'flip|turn wall', 'flip|turn wall over'], ['wallback', 'turn it back', 'flip it back', 'turn|flip wall back', 'close wall', 'hide suits', 'push lever', 'lever up|back'], ['wallgo', 'fit it', 'make it', 'make this one'],
+  ['go:gad', 'gadget|gadgets bench', 'gadget|gadgets', 'gadget room'],
   ['go:lair', 'secret lab|lair|room|base', 'the lair', 'open floor', 'open the floor', 'under the floor', 'suit elevator|lift'], ['ldown', 'close floor', 'close the floor', 'close secret lab|lair', 'send them|suits down', 'seal floor'],
   ['gad:gp0', 'web|webbed grenade|grenades', 'grenade|grenades'], ['gad:gp1', 'spider tracer|tracers|tracker', 'tracer|tracers'], ['gad:gp2', 'grapple', 'grappling hook', 'grapple hook'], ['gad:gp3', 'decoy|decoys'], ['gad:gnext', 'next gadget', 'another gadget'], ['gad:gthrow', 'throw it', 'throw that|one|gadget', 'throw grenade|tracer|grapple|decoy'], ['gad:gbuild', 'build gadget', 'put gadget together', 'build it for me'], ['gad:greel', 'reel it in', 'reel in', 'pull it in'], ['gad:up', 'send up|out target', 'send target', 'launch target', 'target up', 'practice target'], ['gad:down', 'target down', 'target away|off', 'stop target'],
   ['piece:gauntlet', 'gauntlet'], ['piece:chest', 'chest plate', 'chestplate', 'chest piece'], ['piece:mask', 'the mask', 'show mask', 'my mask', 'load mask', 'helmet'],
@@ -85,8 +86,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=74');
-      this.work = new Worker('ears/listen.js?v=74', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=75');
+      this.work = new Worker('ears/listen.js?v=75', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate, words: WORDS }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -134,6 +135,11 @@ export class Voice {
       if (id == 'reset' && /\bstart over\b/.test(plain(raw))) { show(); return a.tap('snew'); }
       if (id == 'fire' && U.allOn) return a.tap('su:fire');
       if (id == 'undo') return U.st.undo.length ? a.tap('su:pundo') : a.say('Nothing to undo.'); }
+    if (W.mod == 'wall') { // here a suit's name means the one hanging on the wall
+      const w = W.wall, n = +(/^cw(\d)$/.exec(arg)?.[1] ?? (arg == 'graphite' ? 0 : -1)), g = +(/^gw(\d+)$/.exec(arg)?.[1] ?? -1), b = id == 'suit' ? w.suits[n] || w.guns[g] : null; if (b) { show(); if (!w.on) return a.tap('wall'); return w.sel == b ? a.say('That is the one.') : w.choose(b); }
+      if (id == 'wear' || id == 'wallgo' && !/\bmake it (?!now|please|for)\w/.test(plain(raw)) || o.id == 'suit:swear') { show(); return w.sel ? w.act() : a.say('Pinch one first, or say its name.'); } if (o.id == 'suit:upx') return w.sel ? w.choose(null) : a.say('They are all on the wall.'); }
+    if (id == 'wallgo') return this.ask('Not sure what you mean in here. Try again, or say help.');
+    if (id == 'wallback') return W.mod == 'wall' ? (show(), a.tap('wallback')) : a.say('The wall is already turned back.');
     if (id == 'name' && !a.awake()) return a.say('I am asleep. Say, HELIX, wake up.'); if (id == 'hi' && !a.awake()) return a.say('Still here. Say, HELIX, wake up.');
     if (id == 'name') return this.ask(pick(['Yes?', 'Listening.', 'Go ahead.']));
     if (id == 'huh') return this.ask('I heard “' + raw.replace(/[.?!]+$/, '').slice(0, 60) + '”. I do not know that one. Try again, or say help.');
