@@ -1,9 +1,9 @@
 // Draws the secret lab: eight plates of floor that drop and slide away, the shaft under them, and your suits on platforms, life size.
 // lair.js decides what happens and when. The suits are the Suit maker's own (suitdraw.js), so whatever you built there is what comes up here.
-import { cl, add, sub, mul, mix, qmul, qaxis, qrot, mat } from './math.js?v=71';
-import { Mesh } from './shapes.js?v=71'; import { ICE, WHITE, BLUE, ease2, fabTex } from './draw.js?v=71';
-import { ID, kit, pack, lathe, rod, hoop, ball, metal, holo, shine } from './suitkit.js?v=71'; import { standing, standIn, paintFor, pillTex, wornOnYou } from './suitdraw.js?v=71';
-import { SUITS, FINISH } from './suit.js?v=71'; import { HOLE, PAD, DEEP, CUE, OPENW } from './lair.js?v=71';
+import { cl, add, sub, mul, mix, qmul, qaxis, qrot, mat } from './math.js?v=74';
+import { Mesh } from './shapes.js?v=74'; import { ICE, WHITE, BLUE, ease2, fabTex } from './draw.js?v=74';
+import { ID, kit, pack, lathe, rod, hoop, ball, metal, holo, shine } from './suitkit.js?v=74'; import { standing, standIn, paintFor, pillTex, wornOnYou } from './suitdraw.js?v=74';
+import { SUITS, FINISH } from './suit.js?v=74'; import { HOLE, PAD, DEEP, CUE, OPENW } from './lair.js?v=74';
 const TAU = Math.PI * 2, FLAT = qaxis([1, 0, 0], -Math.PI / 2), AMBER = [1, .63, .25], MINT = [.44, .94, .63], CORAL = [1, .42, .35], STEEL = { P: [.3, .34, .38], g: shine('SATIN') };
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' }, N = 8, lit = (c, k) => ({ glow: 1, a: 0, col: [0, 0, 0], rim: mul(c, k), gloss: 0 }), smooth = u => { u = cl(u); return u * u * (3 - 2 * u); };
 // a line of light at strength k. These lines are solid in the shader, so without this a dim one comes out as a dark line over your room
