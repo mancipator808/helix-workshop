@@ -1,7 +1,7 @@
 // The living suit: a black liquid in a glass containment tank that notices you. Move slowly and it leans over to your hand. Move fast and it bristles.
 // Lay your palm on the glass, or pull a strand of it out, and it climbs up your arm. Once it's on you it copies your hand: each pose grows a different gauntlet.
 // No drawing in here (that's livingdraw.js), so it can be tested on its own. The goo itself is made in goo.js.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qid, qmul, qaxis, qrot, qfrom } from './math.js?v=78';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qid, qmul, qaxis, qrot, qfrom } from './math.js?v=79';
 export const TANK = { r: .088, lo: .06, hi: .375, z: -.1 }, FULL = .5; // the glass, from the middle of the dock, in meters. FULL: how far it creeps from your palm before all of it is on
 export const SHAPES = [
   { id: 'claws', name: 'Claws', how: 'Spread your fingers' }, { id: 'blade', name: 'Blade', how: 'Two fingers out' }, { id: 'maul', name: 'Maul', how: 'Make a fist' },
@@ -99,7 +99,7 @@ export class Living {
   ride(dt, head, e) {
     const W = this.W, h = this.host; this.w = this.w.map((w, i) => { const on = this.form == i + 1, k = w + (on ? dt / .55 : -dt / .32); return cl(k); }); this.hard += ((this.on >= 0 && this.state == 'on' ? this.form ? 1 : .55 : 0) - this.hard) * e(3); this.vein += ((this.state == 'climb' || this.state == 'leave' ? 1 : this.form ? .5 : this.on >= 0 ? .28 : .1 + .5 * cl(this.hold / HOLD) + .25 * this.trust) - this.vein) * e(3); if (this.on < 0) return;
     // it doesn't share a wrist: the shooter, or a suit you're wearing, sends it home
-    if (this.state != 'leave' && (this.on < 2 && W.gun.worn == this.on || W.mod == 'suit' && W.suit.st.worn && W.suit.stage == 'wear')) this.leave('share'); if (this.on == 2 && !this.here) { this.home(); return; }
+    if (this.state != 'leave' && (this.on < 2 && W.gun.worn == this.on || W.mod == 'suit' && W.suit.st.worn && W.suit.stage == 'wear' || W.mod == 'lair' && W.lair.worn)) this.leave('share'); if (this.on == 2 && !this.here) { this.home(); return; }
     const seen = h && h.ok && h.bones && h.wr; if (!seen) { this.lash = null; this.gone = (this.gone || 0) + dt; if (this.on == 2 || this.gone > 2 && this.state != 'on') { const st = this.state; this.home(); if (st == 'climb') this.emit('lost'); } return; } this.gone = 0;
     const f = this.elbow(h, head); this.pole = this.pole ? norm(mix(this.pole, f, h.made ? 1 : e(9))) : f;
     if (this.state == 'climb') { const was = this.cov; this.link += (1 - this.link) * e(9); this.cov += dt * (.07 + .22 * ease(this.cov / .2)); if (was < .2 && this.cov >= .2) this.emit('wrist', { p: h.wr }); if (this.cov >= FULL) { this.cov = FULL; this.state = 'on'; this.trust = Math.max(this.trust, .5); this.emit('on', { p: h.wr }); } }

@@ -1,7 +1,7 @@
 // Draws the parts you swap on a weapon: cells, coils and lenses, how a weapon comes apart to take them, the rack they hang on, and what they do to its light.
 // upgrades.js decides what goes where.
-import { cl, add, sub, mul, dot, len, norm, mix, qmul, qrot, qfrom, qaxis, mat, mmul } from './math.js?v=78'; import { ICE, WHITE, ease2 } from './draw.js?v=78';
-import { ID, kit, pack, lathe, ball, rod, metal, holo } from './suitkit.js?v=78'; import { bar, ringY, both, lit, dotAt, ray, AMBER, TAU } from './armsdraw.js?v=78'; import { WEAPONS, sm } from './arms.js?v=78'; import { PARTS, SOCKETS, partNo, lensOf, place } from './upgrades.js?v=78';
+import { cl, add, sub, mul, dot, len, norm, mix, qmul, qrot, qfrom, qaxis, mat, mmul } from './math.js?v=79'; import { ICE, WHITE, ease2 } from './draw.js?v=79';
+import { ID, kit, pack, lathe, ball, rod, metal, holo } from './suitkit.js?v=79'; import { bar, ringY, both, lit, dotAt, ray, AMBER, TAU } from './armsdraw.js?v=79'; import { WEAPONS, sm } from './arms.js?v=79'; import { PARTS, SOCKETS, partNo, lensOf, place } from './upgrades.js?v=79';
 const ID0 = [0, 0, 0, 1], BLUE = [.5, .86, 1];
 let F; const parts = () => F || (F = (() => { const R = {}, g = (id, f) => { const L = []; f((m, t) => L.push([m, t])); R[id] = pack(L); };
   // cells lie along y on a small saddle. A twin has two of them and a bright bar between

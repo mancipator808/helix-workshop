@@ -1,8 +1,8 @@
 // The wall of suits. A lever stands beside the dock in the hub. Pull it and the wall in front of you turns over, a panel at a time, and shows every suit and weapon you've made.
 // If the headset has found a real wall ahead, that's the one that turns over. Otherwise it stands in the air. Push the lever back up and it turns round again.
 // What isn't made yet hangs as an outline. walldraw.js draws it.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix } from './math.js?v=78';
-import { SUITS } from './suit.js?v=78'; import { WEAPONS, turnTo, sm } from './arms.js?v=78';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix } from './math.js?v=79';
+import { SUITS } from './suit.js?v=79'; import { WEAPONS, turnTo, sm } from './arms.js?v=79';
 // sizes in meters, before the wall is fitted to the room
 export const TALL = 1.42, STAND = .16, HIGH = 2.12, SUITW = .67, RACKW = .62, OUT = .42; // a suit's height, the step it stands on, the panels, and how far a suit steps out
 export const TURN = .95, LAG = .13, RISE = .8; // seconds one panel takes to turn, how long the next one waits, and how long the blank wall takes to appear first
@@ -11,8 +11,8 @@ const G = at => WEAPONS.map((w, i) => i).filter(i => WEAPONS[i].at == at);
 export const PANELS = [{ suit: 0 }, { rack: 'ga' }, { suit: 1 }, { suit: 2 }, { suit: 3 }, { rack: 'top' }, { suit: 4 }].map((c, i, L) => ({ ...c, i, w: c.rack ? RACKW : SUITW }));
 export const WIDE = PANELS.reduce((n, c) => n + c.w, 0); { let x = -WIDE / 2; for (const c of PANELS) { c.x = x + c.w / 2; x += c.w; } }
 export const END = TURN + LAG * (PANELS.length - 1);
-const SLOT = []; { const put = (L, panel, y0) => L.forEach((w, j) => { SLOT[w] = { panel, x: (j % 2 - .5) * .26 * (j == L.length - 1 && L.length % 2 ? 0 : 1), y: y0 - .3 * (j >> 1) }; }); put(G('ga'), 1, 1.62); put(G('sh'), 5, 1.78); put(G('ch'), 5, .78); }
-export const HEADS = [[1, 'Gauntlets', 1.86], [5, 'Shoulders', 1.98], [5, 'Chest', .95]];
+const SLOT = []; { const put = (L, panel, y0) => L.forEach((w, j) => { SLOT[w] = { panel, x: (j % 2 - .5) * .26 * (j == L.length - 1 && L.length % 2 ? 0 : 1), y: y0 - .3 * (j >> 1) }; }); put(G('ga'), 1, 1.62); put(G('sh'), 5, 1.78); put(G('ch'), 5, .8); }
+export const HEADS = [[1, 'Gauntlets', 1.86], [5, 'Shoulders', 1.98], [5, 'Chest', .965]];
 // how each kind hangs: its own y (forward) and z (up out of the bay) turned to show its best side
 const HANG = { ga: turnTo([-.82, .38, .42], [0, 0, 1], [.25, .5, .83]), sh: turnTo([-.62, .08, .78], [0, 0, 1], [0, 1, .2]), ch: turnTo([-.18, .2, .96], [0, 0, 1], [0, 1, 0]) };
 export const LEVER = { at: [-.27, 0, .2], l: .125, from: -.62, to: 1.05 }; // where it stands, how long the arm is, and its angle at rest and pulled
@@ -35,9 +35,9 @@ export class Wall {
   find() { const d = this.W.dock, f = qrot(d.q, [0, 0, -1]); let best = null; for (const P of this.W.gun.planes || []) { if (Math.abs(P.n[1]) > .3 || P.label && !/^wall/i.test(P.label)) continue; let n = norm([P.n[0], 0, P.n[2]]); if (dot(n, f) > 0) n = mul(n, -1); const c = -dot(n, f); if (c < .8) continue; const far = dot(sub(P.c, d.p), n) / -c; if (far < .95 || far > 3.6 || best && best.far < far) continue;
       const side = [n[2], 0, -n[0]], X = P.pts.map(p => dot(sub(p, P.c), side)), Y = P.pts.map(p => p[1]), lo = Math.min(...X), hi = Math.max(...X), x = dot(sub(add(d.p, mul(f, far)), P.c), side), k = Math.min(1, (hi - lo) / (WIDE + .06), Math.max(...Y) / (HIGH + .04)); if (k < .62 || x < lo || x > hi) continue;
       const w = WIDE * k / 2, at = cl(x, lo + w, hi - w), p = add(P.c, mul(side, at)); best = { far, F: { p: [p[0], 0, p[2]], q: qaxis([0, 1, 0], Math.atan2(n[0], n[2])), k } }; } return best && best.F; }
-  place() { const d = this.W.dock, F = this.find(); this.real = !!F; this.F = F || this.air(); this.seat = d.p; }
+  place() { const d = this.W.dock, F = this.find(); this.real = !!F; this.F = F || this.air(); this.lost = false; this.seat = d.p; }
   air() { const d = this.W.dock, p = add(d.p, qrot(d.q, [0, 0, -1.7])); return { p: [p[0], 0, p[2]], q: d.q, k: 1 }; }
-  moved() { this.F = null; this.look4 = 3; } // the workshop came to you, or the view was recentered: find the wall again
+  moved() { this.lost = true; this.look4 = 3; } // the workshop came to you, or the view was recentered: find the wall again
   at(v) { const F = this.F; return add(F.p, qrot(F.q, mul(v, F.k))); }
   // how far round a panel is: 0 blank side, 1 the suits. They go in order from the lever's side
   turned(i) { return sm((this.f - LAG * i) / TURN); }
@@ -75,7 +75,7 @@ export class Wall {
   grabbed(b) { if (b == this.lever) { this.emit('hold', b); return; } if (b.kind == 'wsuit') { this.px = null; b.t0 = this.t; b.was = this.sel == b; } this.choose(b); }
   drop(b) { this.rest(b); return true; } // a weapon floats back to its hook by itself
   step(dt, head) { const W = this.W, e = k => 1 - Math.exp(-dt * k); if (head) this.eye = head; this.t += dt; this.pull(dt); if (W.mod != 'wall') return;
-    if (!this.F) this.place(); else if (!this.real && (this.look4 -= dt) > 0) { const F = this.find(); if (F) { this.F = F; this.real = true; this.seat = W.dock.p; } } if (this.real ? len(sub(W.dock.p, this.seat)) > .8 : false) this.place(); else if (!this.real) this.F = this.air(); // drag the dock well away and it looks for a wall again
+    if (!this.F || this.lost) this.place(); else if (!this.real && (this.look4 -= dt) > 0) { const F = this.find(); if (F) { this.F = F; this.real = true; this.seat = W.dock.p; } } if (this.real ? len(sub(W.dock.p, this.seat)) > .8 : false) this.place(); else if (!this.real) this.F = this.air(); // drag the dock well away and it looks for a wall again
     const was = this.f, hit = x => was < x && this.f >= x; if (this.on) { if (this.f < 0 || this.u > .6) this.f = Math.min(END, this.f + dt); if (hit(.01)) this.emit('turning'); if (hit(END)) this.emit('shown'); } else { this.f -= dt * 1.25; if (was >= END - .2 && this.f < END - .2) this.emit('turning'); if (this.f <= -RISE) { W.open('hub'); this.emit('home'); return; } }
     for (const b of this.suits) { const on = this.sel == b, S = this.suitAt(b), h = b.by[0]; b.out += ((on ? 1 : 0) - b.out) * e(5); if (b.out < .001) b.out = 0; if (h) { const x = qrot(qinv(this.F.q), h.p)[0]; if (this.px != null) b.turn = (b.turn || 0) + (x - this.px) * 9; this.px = x; } else if (on) b.turn = (b.turn || 0) + dt * .2; else { const T = Math.PI * 2; b.turn = (b.turn || 0) - Math.round((b.turn || 0) / T) * T; b.turn += -b.turn * e(5); } b.p = add(S.foot, [0, S.h * .62, 0]); b.q = S.q; b.rest = true; b.touch = [.1, .22, .34, .46, .58, .7, .82, .94].map(y => add(S.foot, [0, S.h * y, 0])); }
     for (const b of this.guns) if (!b.by.length) { const S = this.gunAt(b), k = this.open ? e(7) : 1; b.p = mix(b.p, S.p, k); b.q = k == 1 ? S.q : qmix(b.q, S.q, k); b.rest = true; }

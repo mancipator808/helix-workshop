@@ -1,5 +1,5 @@
 // HELIX's ears. Say his name, then what you want. Speech becomes text inside the headset (see ears/), and this file decides what it means.
-import { RECIPES } from './station.js?v=78'; import { SUITS } from './suit.js?v=78';
+import { RECIPES } from './station.js?v=79'; import { SUITS } from './suit.js?v=79';
 const NAMES = ['helix', 'helux', 'heelix', 'helex', 'helics', 'healix', 'hillix', 'helixs', 'elix', 'felix', 'halix', 'hilix', 'helicks', 'helic', 'helixes'];
 const near = (a, b) => { if (a == b) return 0; const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let d = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, d + (a[i - 1] != b[j - 1])); d = t; } } return p[b.length]; };
 export const plain = s => s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -91,8 +91,8 @@ export class Voice {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw Error('This browser has no microphone access.');
       this.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(e => { throw Error(e.name == 'NotAllowedError' ? 'The microphone is blocked. Allow it for this page in the browser, then try again.' : 'No microphone found.'); });
       a.status('Getting HELIX’s ears ready. The first time downloads about 40 MB.');
-      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=78');
-      this.work = new Worker('ears/listen.js?v=78', { type: 'module' });
+      this.ac = new AudioContext(); this.ac.resume(); await this.ac.audioWorklet.addModule('ears/mic.js?v=79');
+      this.work = new Worker('ears/listen.js?v=79', { type: 'module' });
       await new Promise((ok, no) => { this.work.onmessage = ({ data: d }) => d.ready ? ok() : d.fail && no(Error('HELIX could not load his ears: ' + d.fail)); this.work.onerror = e => no(Error('HELIX could not load his ears. ' + (e.message || ''))); this.work.postMessage({ rate: this.ac.sampleRate, words: WORDS }); });
       if (this.state != 'loading') return; this.work.onmessage = ({ data }) => this.got(data);
       const n = new AudioWorkletNode(this.ac, 'mic', { numberOfOutputs: 0 }); n.port.onmessage = ({ data }) => this.work?.postMessage(data, [data.buffer]); this.ac.createMediaStreamSource(this.mic).connect(n);
@@ -132,6 +132,10 @@ export class Voice {
       if (id == 'apart' || id == 'together') { show(); const H = W.holo, want = id == 'apart' ? 1 : 0; return H.up && !!H.exT == !!want ? a.say(want ? 'It is already in pieces.' : 'It is already together.') : a.tap('ho:open'); } if (id == 'size') return this.table('real'); }
     if (W.mod == 'gad') { if (o.id == 'suit:upx' || id == 'back') { W.gad.tidy(); return a.say('Back on the rack.'); } if (id == 'clean' || id == 'hide' && /\b(clear|room)\b/.test(plain(raw))) return a.tap('gclear'); if (id == 'apart') return a.say('Reach in and it opens up.'); if (id == 'together' || /^build it\b/.test(plain(raw))) return a.tap('gbuild'); if (id == 'fire') return a.tap('gthrow'); }
     if (o.whole && o.id == 'gad:gbuild') return this.ask('Build what? Try, HELIX, build the ion cannon, or go to the gadget bench.');
+    // these mean what's in front of you, so they never send you off to the mech bay or the suit maker
+    if (W.mod == 'wall' && o.id == 'mech:turn') return this.run({ id: 'wallback' }, raw); if (W.mod == 'living' && o.id == 'mech:fist') return this.run({ id: 'living:maul' }, raw); if (W.mod == 'mech' && W.mech.copy && id == 'pause') return a.tap('m:copy');
+    if (o.id == 'mech:back' && W.mod != 'mech') return a.say('The hand is in the mech bay, on its arm.');
+    if (o.id == 'suit:upx' && W.mod != 'suit' && W.mod != 'wall') { if (W.mod == 'mech' && W.mech.goT) return a.tap('m:back'); if (W.mod == 'lair' && !W.vault.on && W.lair.worn) return this.run({ id: 'suit:off' }, raw); return this.run({ id: 'back' }, raw); }
     if (id == 'mech') { const F = W.mech; show(); if (W.mod != 'mech') { W.open('mech'); if (arg == 'nocopy') return a.say('It is not copying you.'); } if (arg == 'nocopy' || arg == 'copy') { if (!!F.copy == (arg == 'copy')) return a.say(F.copy ? 'It is already copying you.' : 'It is not copying you.'); arg == 'nocopy' && F.here ? a.tap('m:copy') : a.tap('m:' + arg); return; } if (arg == 'open' || arg == 'fist') return F.here && F.shut == (arg == 'fist') ? a.say(arg == 'open' ? 'It is already open.' : 'It already is one.') : a.tap(arg == 'open' && !F.here ? 'm:call' : 'm:fist'); return a.tap('m:' + arg); }
     if (id == 'gad') return this.gadget(arg, inRoom, plain(raw));
     if (id == 'print') { show(); if (W.mod != 'mask') W.open('mask'); if (W.project != arg) { W.setProject(arg); W.emit('project', arg); } W.mfg.sel = null; return a.tap('tofab'); }
@@ -209,6 +213,7 @@ export class Voice {
   suit(k, inRoom) {
     const a = this.a, U = a.W.suit, st = U.st, first = 'Fit the plates first.', go = s => a.W.vault.on ? a.tap('s' + s) : U.go(s); // while the vault is shut it waits its turn with the rest
     if (k[0] == 's' && k != 'send' && k != 'save') return a.W.mod == 'suit' && U.stage == k.slice(1) && k != 'swear' ? a.say('You are already there.') : k == 'swear' && st.worn && U.stage == 'wear' ? a.say('It is already on.') : inRoom('suit', k);
+    if (k == 'tnx' || k == 'tn0' || k == 'upx') { const G = U.gear, at = a.W.mod == 'suit' && U.stage == 'arms'; if (!at || (k == 'upx' ? G.solo < 0 : G.tn.i < 0)) return a.say(k == 'upx' ? 'Everything is already on the suit.' : 'No weapon is opened up right now.'); if (k == 'tn0' && !G.tn.tuned(G.tn.i, st.arms.on[G.tn.i])) return a.say('It only has its stock parts.'); return a.tap('su:' + k); }
     const sw = k == 'knit' ? 0 : ['graphite', 'ripstop', 'mesh'].indexOf(k); /* graphite is a fabric and a suit: saying test means the fabric */ if (k == 'graphite' && a.W.mod == 'suit' && U.stage != 'fabric' && U.allOn) k = 'cw0'; else if (sw >= 0) { if (a.W.mod != 'suit') a.W.open('suit'); if (U.stage != 'fabric') go('fabric'); return a.tap('su:sw' + sw); }
     if (k == 'send') return st.sw < 0 || !st.tested[st.sw] ? a.say('Test a fabric first.') : st.woven && U.stage != 'fabric' ? a.say('Your undersuit is already woven.') : inRoom('suit', 'su:send');
     if (k[0] == 'w') return !st.yarn ? a.say('Test a fabric first, then send it to the loom.') : inRoom('suit', 'su:' + k);

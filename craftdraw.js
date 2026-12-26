@@ -1,8 +1,8 @@
 // Draws the weapons you make yourself: their solid shapes, the bottle from the lab, the moment the part and the fluid become a weapon, and the light when they fire.
 // craft.js says what each one needs, and arms.js decides what happens. Shapes are in the same units as the rest in armsdraw.js: y forward, z out of the bay.
-import { cl, add, sub, mul, norm, mix, qmul, qaxis, qrot, mat } from './math.js?v=78';
-import { Mesh } from './shapes.js?v=78'; import { WHITE, ease2, latheMesh } from './draw.js?v=78'; import { FH } from './suit.js?v=78'; import { BIG, WEAPONS, MEET, FLASH, BUILT } from './arms.js?v=78'; import { CRAFT } from './craft.js?v=78';
-import { ID, lathe, ball, rod, holo } from './suitkit.js?v=78'; import { bar, pipe, ringY, both, seam, lit, dotAt, ray, weapon, parts } from './armsdraw.js?v=78';
+import { cl, add, sub, mul, norm, mix, qmul, qaxis, qrot, mat } from './math.js?v=79';
+import { Mesh } from './shapes.js?v=79'; import { WHITE, ease2, latheMesh } from './draw.js?v=79'; import { FH } from './suit.js?v=79'; import { BIG, WEAPONS, MEET, FLASH, BUILT } from './arms.js?v=79'; import { CRAFT } from './craft.js?v=79';
+import { ID, lathe, ball, rod, holo } from './suitkit.js?v=79'; import { bar, pipe, ringY, both, seam, lit, dotAt, ray, weapon, parts } from './armsdraw.js?v=79';
 const TAU = Math.PI * 2, ID0 = [0, 0, 0, 1], around = (n, f, a0 = 0) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + a0; f(Math.cos(a), Math.sin(a), i); } };
 // ---------- solid shapes, each built round the part you printed for it ----------
 export function craftParts(g) {
