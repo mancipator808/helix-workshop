@@ -60,6 +60,7 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - **Sounds share a budget.** Plates that move together make one sound, and the workshop always leaves room above itself for the music.
 - A bay opens before you get there, so you can see where something goes. Letting go does the rest.
 - Weapon light is ice, with amber for missiles, flares and the minigun. The prism is the one that splits into colours. It always says it's a light show.
+- **An upgraded weapon looks upgraded.** Every part is a solid piece you can see on it, in your hand and on the suit. A lens colors all of that weapon's light, but the cores stay white. An empty socket is an amber ring.
 - **Something you still have to make is an outline.** It turns solid when it's built. Each made weapon keeps one colour from its bottle to its light, and none of them are red.
 - What's missing is named beside the suit, and the button takes you to the room that makes it.
 
