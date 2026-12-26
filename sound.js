@@ -71,6 +71,14 @@ const SFX = {
   turned() { servo(120, 80, .14, .4); },
   pull() { servo(70, 210, .6, 1.1); wind(200, 2600, .8, .3, { wet: .7 }); boom(.45); },
   join() { servo(210, 80, .5, 1); wind(2400, 260, .6, .24, { wet: .7 }); },
+// the living suit: wet, low and close. It never clanks, so you always know what moved
+  gootouch(p) { for (let i = 0; i < 3; i++) vox(170 + i * 60, 90 + i * 22, .09, .12, { at: i * .05, pan: p, type: 'triangle', wet: .3 }); wind(700, 260, .16, .16, { pan: p }); },
+  gooscare(p) { wind(3800, 6200, .5, .3, { pan: p, att: .01, wet: .5 }); vox(310, 90, .3, .16, { pan: p, type: 'sawtooth', lp: 1500, lp1: 300 }); for (let i = 0; i < 5; i++) vox(900 + i * 210, 1500 + i * 240, .05, .05, { at: i * .02, pan: p }); },
+  goosnap(p) { vox(120, 420, .12, .2, { pan: p, type: 'triangle' }); vox(220, 70, .2, .2, { at: .1, pan: p }); wind(500, 1700, .1, .2, { pan: p, at: .1 }); },
+  gooclimb(p) { vox(46, 72, 2.4, .26, { type: 'sawtooth', spread: 10, lp: 180, lp1: 620, att: .3, pan: p, wet: .5 }); wind(240, 900, 2.4, .22, { pan: p, att: .5, wet: .4 }); for (let i = 0; i < 14; i++) vox(110 + (i * 53 % 130), 60 + (i * 31 % 50), .1, .11, { at: .1 + i * .16, pan: p, type: 'triangle' }); },
+  gooon(p) { boom(.7); vox(55, 55, 1.2, .2, { type: 'sawtooth', spread: 8, lp: 300, pan: p, wet: .6 }); vox(55, 55, .3, .24, { at: .5, pan: p }); },
+  gooform(p) { vox(70, 190, .4, .2, { pan: p, type: 'sawtooth', lp: 400, lp1: 1700, att: .05 }); wind(400, 3400, .4, .28, { pan: p, att: .2 }); vox(1250, 1320, .4, .04, { at: .36, pan: p, wet: .8 }); vox(150, 70, .2, .24, { at: .36, pan: p, type: 'triangle' }); },
+  goocrack(p) { wind(6200, 1500, .07, .8, { pan: p, att: .001, wet: .7 }); vox(900, 120, .08, .24, { pan: p, type: 'triangle', wet: .5 }); },
 // the double clap start, in order: first clap, second clap, the scan, each room coming up
   prime() { boom(.45); vox(58, 55, .9, .2, { type: 'sawtooth', spread: 6, lp: 200, lp1: 380, att: .2, wet: .5 }); },
   hush() { boom(.7); vox(240, 32, .5, .26, { wet: .7 }); wind(2600, 90, .4, .34, { att: .01, wet: .8 }); },

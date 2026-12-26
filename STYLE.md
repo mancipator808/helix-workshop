@@ -112,3 +112,11 @@ It follows the Manufacturing rules, with the machine in place of the piece.
 
 - Anything simulated or estimated says so, for example "Times are estimates."
 - Placeholder numbers are labelled as placeholders.
+
+## Living suit
+
+- The goo is the only true black in the workshop, and the only thing that's wet. Its light is ice, thin, and under the surface.
+- It never clanks. Its sounds are low and close.
+- It never holds still, and it moves toward you before you touch it. It's startled for a moment, never angry.
+- It climbs from where you touched it, with a ragged edge and thin fingers running ahead. Nothing on your arm just appears.
+- As it hardens it grows overlapping plates along the forearm. The five gauntlets are all grown from it, so they share its surface.
