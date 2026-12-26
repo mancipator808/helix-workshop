@@ -1,7 +1,7 @@
 // Five more weapons for the suit: a minigun and drones for the shoulders, a light blade and a buckler for the gauntlets, and a prism for the chest.
 // Built the same way as the ones in armsdraw.js, in units of the form's height, y forward and z out of the bay. Like all of them, it's a light show.
-import { cl, add, sub, mul, dot, len, norm, mix, qmul, qrot, qfrom, qaxis, mat } from './math.js?v=73'; import { ICE, WHITE } from './draw.js?v=73'; import { ID, lathe, disc, ball, rod, metal, holo, shine } from './suitkit.js?v=73';
-import { bar, pipe, ringY, both, seam, ray, dotAt, lit, AMBER, MINT, TAU } from './armsdraw.js?v=73'; import { sm } from './arms.js?v=73'; import { FH } from './suit.js?v=73';
+import { cl, add, sub, mul, dot, len, norm, mix, qmul, qrot, qfrom, qaxis, mat } from './math.js?v=74'; import { ICE, WHITE } from './draw.js?v=74'; import { ID, lathe, disc, ball, rod, metal, holo, shine } from './suitkit.js?v=74';
+import { bar, pipe, ringY, both, seam, ray, dotAt, lit, AMBER, MINT, TAU } from './armsdraw.js?v=74'; import { sm } from './arms.js?v=74'; import { FH } from './suit.js?v=74';
 export const BARREL_Z = .026, DOCK = [[-.019, -.006, .021], [.019, -.006, .021], [0, .02, .021]]; // where the minigun's barrels turn, and where the drones sit
 const RAYS = [[.45, .7, 1], [.45, .9, 1], [.5, .98, .75], [.95, 1, .7], [1, .86, .45], [1, .68, .32], [.8, .9, 1]];
 export function arsenalParts(g) {

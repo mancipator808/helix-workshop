@@ -1,5 +1,5 @@
 // The base room: a small live model of each room sits around the projector. Pinch one to go there.
-import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=73';
+import { add, sub, len, qid, qmul, qaxis, qrot } from './math.js?v=74';
 export const BOARD_H = .42; // board height in meters
 export const ROOMS = [['mask', 'Manufacturing'], ['lab', 'Web lab'], ['shoot', 'Shooter range'], ['suit', 'Suit maker'], ['fab', 'Fabricator'], ['gad', 'Gadget bench']];
 export class Hub {
@@ -7,9 +7,9 @@ export class Hub {
   spot(b) { const W = this.W, a = (b.i - (ROOMS.length - 1) / 2) * Math.min(.52, 2.4 / (ROOMS.length - 1)); return { p: add(W.dock.p, qrot(W.dock.q, [Math.sin(a) * .42, .2, -Math.cos(a) * .26 + .05])), q: qmul(W.dock.q, qaxis([0, 1, 0], -a * .7)) }; }
   tidy() { this.W.disc.tidy(); for (const b of this.items) { for (const h of [...b.by]) this.W.drop(h, true); this.rest(b); const s = this.spot(b); b.p = s.p; b.q = s.q; } }
   rest(b) { b.rest = true; b.v = [0, 0, 0]; b.w = [0, 0, 0]; }
-  pick(h, see) { this.W.disc.pick(h, see); for (const b of this.items) { const l = len(sub(h.p, b.p)); if (l < .085) see(b, l - .04); } }
-  aim(f) { this.W.disc.aim(f); for (const b of this.items) f(b, b.p, .05); }
-  grabbed(b) { if (b.kind != 'room') this.W.disc.grabbed(b); else if (b.locked) this.emit('locked', b); else this.want = b.id; }
+  pick(h, see) { this.W.disc.pick(h, see); this.W.wall.reachLever(h, see); for (const b of this.items) { const l = len(sub(h.p, b.p)); if (l < .085) see(b, l - .04); } }
+  aim(f) { this.W.disc.aim(f); this.W.wall.aimLever(f); for (const b of this.items) f(b, b.p, .05); }
+  grabbed(b) { if (b.kind == 'lever') this.W.wall.grabbed(b); else if (b.kind != 'room') this.W.disc.grabbed(b); else if (b.locked) this.emit('locked', b); else this.want = b.id; }
   drop(b) { if (b.kind != 'room') return this.W.disc.drop(b); this.rest(b); return true; }
   // three boards behind the stations: your sticky notes, what's waiting, and what HELIX would do next. Every line comes from the workshop's own state
   feed(notes, queue) { this.notes = notes.filter(o => o.st != 'gone'); this.queue = queue || this.queue; }

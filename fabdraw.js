@@ -1,9 +1,9 @@
 // Draws the Fabricator room: one compact machine over the dock, about the size of a desktop printer. Its gears turn the plate and the lead screws,
 // the screws lift the carriage, and the three arms on the carriage print the piece. What isn't printed yet is a hologram. There are no panels:
 // every readout is tied to the thing it describes (see fab.js for how the room behaves, and STYLE.md for why).
-import { cl, add, sub, mul, dot, mix, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=73';
-import { Mesh, K } from './shapes.js?v=73'; import { MAT, cyl, box, gear, torus, moved, rod, pack } from './bigmask.js?v=73'; import { PLATE } from './fab.js?v=73';
-import { ICE, WHITE, BLUE, flexArm, grabMarks, ease2 } from './draw.js?v=73'; import { suit } from './hubdraw.js?v=73'; import { flat, cord, dotAt, metal, holo, whole, tag, word, ctrlTex } from './mfgdraw.js?v=73';
+import { cl, add, sub, mul, dot, mix, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=74';
+import { Mesh, K } from './shapes.js?v=74'; import { MAT, cyl, box, gear, torus, moved, rod, pack } from './bigmask.js?v=74'; import { PLATE } from './fab.js?v=74';
+import { ICE, WHITE, BLUE, flexArm, grabMarks, ease2 } from './draw.js?v=74'; import { suit } from './hubdraw.js?v=74'; import { flat, cord, dotAt, metal, holo, whole, tag, word, ctrlTex } from './mfgdraw.js?v=74';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], CORAL = [1, .54, .48], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2, D2R = Math.PI / 180;
 const C = { ice: '#8fe6ff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0', coral: '#ff8a7a' };
 const HOTEDGE = [2.4, 1.05, .28, .007]; // the newest layers glow, then cool within 7 mm
