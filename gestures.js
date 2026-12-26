@@ -1,5 +1,5 @@
 // Spots gestures from how your hands move. It only reports what it sees; world.js and app.js decide what to do.
-import { cl, add, sub, mul, dot, len, norm, cross, mix } from './math.js?v=70';
+import { cl, add, sub, mul, dot, len, norm, cross, mix } from './math.js?v=71';
 const FING = ['index', 'middle', 'ring', 'pinky'];
 // palm center, the way it faces, and whether the hand is open, from the headset's finger joints. side: 0 left, 1 right
 export function palmOf(J, wrist, side) {

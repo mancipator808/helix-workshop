@@ -1,8 +1,8 @@
 // The suit's weapons: what there is, which mount holds what, and how a mount opens, lets go of one and takes the next.
 // Gauntlets, shoulders and the chest each have a bay. A loadout says what goes in all five, and whatever you change is remembered in the loadout you're on.
 // It's a light show. Nothing here fires anything. armsdraw.js draws it, and suit.js runs it.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qrot, qaxis, qfrom, qmix, qinv, mat, mmul } from './math.js?v=70';
-import { ARM, FH, PLATES } from './suit.js?v=70'; import { CRAFT, craftOf } from './craft.js?v=70';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qmul, qrot, qaxis, qfrom, qmix, qinv, mat, mmul } from './math.js?v=71';
+import { ARM, FH, PLATES } from './suit.js?v=71'; import { CRAFT, craftOf } from './craft.js?v=71';
 export const KINDS = { sh: 'Shoulders', ch: 'Chest', ga: 'Gauntlets' };
 export const WEAPONS = [{ id: 'missiles', name: 'Missiles', at: 'sh' }, { id: 'rail', name: 'Rail cannon', at: 'sh' }, { id: 'flares', name: 'Flares', at: 'sh' }, { id: 'beam', name: 'Core beam', at: 'ch' }, { id: 'shield', name: 'Shield', at: 'ch' }, { id: 'laser', name: 'Laser', at: 'ga' }, { id: 'pulse', name: 'Pulse', at: 'ga' }, { id: 'web', name: 'Web line', at: 'ga' },
   // the ones you make yourself (see craft.js). A save holds places in this list, so new ones go at the end
@@ -24,7 +24,7 @@ export const SWAP = 2.9, QUICK = 1.7, CUES = { open: .2, out: .44, seat: .78 }, 
 export const GROW = { ga: .32, sh: .42, ch: .4 }; // how much bigger a mount gets when it's pulled wide open
 export const REACH = .15, HALF = .45; // meters your hands move apart to open one all the way, and how far is far enough for it to stay open
 export const LIFE = { laser: 1.5, pulse: .55, web: 1.1, missiles: 1.15, rail: .5, flares: 1.7, beam: 1.5, shield: 1.9, ion: 1.5, frost: 1.6, arc: .75, nova: 1.8, minigun: 1.5, drones: 2.9, blade: 2, buckler: 2.2, prism: 1.8 }; // seconds of light
-export const CLOSE = { ga: 3.2, sh: 2.5, ch: 2.1 }; // how much bigger one gets when it comes out in front of you on its own
+export const CLOSE = { ga: 3.2, sh: 3.1, ch: 2.8 }; // how much bigger one gets when it comes out in front of you on its own
 export const sm = u => { u = cl(u); return u * u * (3 - 2 * u); };
 // turns y to face along d, then rolls until b points as near to up as it can
 export function turnTo(d, b, up) { d = norm(d); const q = qfrom([0, 1, 0], d), y = qrot(q, b), u = norm(sub(up, mul(d, dot(up, d)))); return qmul(qaxis(d, Math.atan2(dot(cross(y, u), d), dot(y, u))), q); }
@@ -51,7 +51,7 @@ export class Arms {
   putBack() { const i = this.solo; if (i < 0) return 'none'; this.solo = -1; this.wideT[i] = 0; this.emit('back', this.mounts[i]); return 'ok'; }
   // the move from the suit to the air in front of you, as a matrix for the plates and a turn, a size and a shift for the weapon
   lift(i) { const z = sm(this.zoom[i]); if (z < .001) return null; const U = this.U, at = MOUNTS[i].at, s = i % 2 ? -1 : 1, B = this.seated(i), Q = qmul(U.base.q, at == 'ga' ? turnTo([.95 * s, 0, .3], [0, 0, 1], [0, .8, .6]) : at == 'sh' ? turnTo([.4 * s, 0, .92], [0, 0, 1], [0, 1, .25]) : turnTo([0, .2, .98], [0, 0, 1], [0, 1, 0])), k = 1 + (CLOSE[at] - 1) * z, r = qmix([0, 0, 0, 1], qmul(Q, qinv(B.q)), z), to = this.held3 && this.held3.i == i ? this.held3.p : this.spotUp(at), p = add(mix(B.p, to, z), [0, .03 * Math.sin(Math.PI * z), 0]); return { k, r, to: v => add(p, mul(qrot(r, sub(v, B.p)), k)), M: mmul(mat(p, r, k), mat(mul(B.p, -1), [0, 0, 0, 1])) }; }
-  spotUp(at) { return this.U.rat([0, at == 'ga' ? .26 : .25, .2]); }
+  spotUp(at) { return this.U.rat([.03, at == 'ga' ? .26 : .25, .2]); }
   liftAt(k) { const i = MOUNTS.findIndex(m => m.k == k); return i < 0 ? null : this.lift(i); }
   get opening() { return this.live && this.U.stage == 'arms' && !this.fire && !this.forge; }
   // which mount two pinched hands are at: they start close together, one on either side of it
@@ -78,7 +78,7 @@ export class Arms {
   openAt(k) { const i = MOUNTS.findIndex(m => m.k == k); return i < 0 ? 0 : this.state(i).open; }
   spreadAt(k) { const i = MOUNTS.findIndex(m => m.k == k); return i < 0 ? 0 : this.spread(i); }
   // where the weapon itself is
-  spot(i, o = this.state(i)) { const m = this.mount(i), p = add(m.p, mul(MOUNTS[i].at == 'ch' ? m.d : m.up, o.lift * FH * m.z)); return { ...m, p: o.from ? mix(o.from, p, o.k) : p }; }
+  spot(i, o = this.state(i)) { const m = this.mount(i), p = add(m.p, mul(MOUNTS[i].at == 'ch' ? m.d : m.up, o.lift * FH * Math.min(m.z, 1.8))); return { ...m, p: o.from ? mix(o.from, p, o.k) : p }; }
   has(w) { return this.st.made[craftNo(w)] !== false; }
   // ---------- weapons you make ----------
   // how far its two halves have got. part: 'in' the room, 'done' printing, on its way through the Fabricator ('print'), or not started
@@ -115,7 +115,7 @@ export class Arms {
     if (!on && (this.busy || this.p0)) this.settle(); if (on && U.stage == 'arms' && S.cur < 0) this.load(0);
     // the arms come up to show you the gauntlets
     const up = on && (U.stage == 'arms' || this.busy || S.cur >= 0 && MOUNTS.some((m, i) => S.on[i] != this.want(i))) ? 1 : 0; this.up += (up - this.up) * e(3.2); if (Math.abs(up - this.up) < .002) this.up = up; const k = sm(this.up); U.pose = [armPose(1, k), armPose(-1, k)];
-    if (on && !this.fire && this.up > .5) MOUNTS.forEach((m, i) => { const to = this.want(i); if (this.sw[i] || S.on[i] == to || this.mounts[i].by.length) return; const from = S.on[i], hand = this.p0?.j == i ? this.p0.p : null; if (hand) this.p0 = null; this.sw[i] = { from, to, e0: this.spread(i), p0: hand, len: hand ? QUICK : SWAP, t: hand ? 0 : -(m.at == 'sh' ? .3 : m.at == 'ch' ? .6 : 0), did: 0 }; });
+    if (on && !this.fire && this.up > .5) MOUNTS.forEach((m, i) => { const to = this.want(i); if (this.sw[i] || S.on[i] == to || this.mounts[i].by.length) return; const from = S.on[i], hand = this.p0?.j == i ? this.p0.p : null; if (hand) this.p0 = null; this.sw[i] = { from: hand ? -1 : from, /* what was there has already faded out from under your hand */ to, e0: this.spread(i), p0: hand, len: hand ? QUICK : SWAP, t: hand ? CUES.open * QUICK : -(m.at == 'sh' ? .3 : m.at == 'ch' ? .6 : 0), did: 0 }; });
     // the bottles wait beside the printed parts. Bring a bottle and its part together, in your hands, and that starts it
     for (const v of this.vials) { if (!S.mix[v.c] || !U.trayOn) { for (const x of [...v.by]) U.W.drop(x, true); v.p = null; continue; } const s = add(this.vialSpot(v.c), [0, .004 * Math.sin(U.t * 1.5 + v.c), 0]); if (!v.p) v.p = s; if (!v.by.length) { v.p = mix(v.p, s, e(6)); v.q = U.base.q; }
       const b = U.tray.find(x => x.piece == CRAFT[v.c].piece); if (b?.p && U.stage == 'arms' && on && !this.busy && (b.by.length || v.by.length) && len(sub(b.p, v.p)) < .062) this.build(v.c); }

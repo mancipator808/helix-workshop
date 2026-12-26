@@ -1,7 +1,7 @@
 // Everything you can touch, and what happens when you do. No drawing in here, so it can be tested on its own.
-import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=70';
-import { Lab } from './lab.js?v=70'; import { TOOLS } from './station.js?v=70'; import { Hub } from './hub.js?v=70'; import { Disc } from './disc.js?v=70'; import { Fab } from './fab.js?v=70'; import { Suit } from './suit.js?v=70'; import { Vault } from './vault.js?v=70'; import { buildGauntlet, buildChest } from './pieces.js?v=70'; import { CORES } from './cores.js?v=70'; import { CRAFT } from './craft.js?v=70';
-export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate'], ...CRAFT.map(c => [c.piece, c.part])]; import { Mfg, SPOT } from './mfg.js?v=70'; import { Shooter } from './shooter.js?v=70';
+import { cl, add, sub, mul, dot, len, norm, mix, qid, qmul, qinv, qnorm, qaxis, qrot, qmix, qfrom, qvec, cross } from './math.js?v=71';
+import { Lab } from './lab.js?v=71'; import { TOOLS } from './station.js?v=71'; import { Hub } from './hub.js?v=71'; import { Disc } from './disc.js?v=71'; import { Fab } from './fab.js?v=71'; import { Suit } from './suit.js?v=71'; import { Vault } from './vault.js?v=71'; import { buildGauntlet, buildChest } from './pieces.js?v=71'; import { CORES } from './cores.js?v=71'; import { CRAFT } from './craft.js?v=71';
+export const PIECES = [['mask', 'Mask'], ['gauntlet', 'Gauntlet'], ['chest', 'Chest plate'], ...CRAFT.map(c => [c.piece, c.part])]; import { Mfg, SPOT } from './mfg.js?v=71'; import { Shooter } from './shooter.js?v=71';
 const body = (name, o = {}) => ({ name, p: [0, 0, 0], q: qid(), s: 1, v: [0, 0, 0], w: [0, 0, 0], by: [], far: false, min: .2, max: 8, hot: 0, ...o });
 export const HARD = 1.8; // how fast your hand must be moving, in meters a second, for a throw to send something away
 const btns = tile => ([id, label], i) => ({ id, label, i, tile, hot: 0, press: 0, wait: 0 });
