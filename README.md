@@ -181,6 +181,26 @@ The floor splits into eight plates and slides away, the lights run down a deep s
 
 Every suit wears the plates and weapons you fitted in the suit maker. Until that suit is finished they're outlines, and **Build it** takes you there.
 
+## Living suit
+
+A black liquid in a glass tank. It notices you.
+
+| Do this | What happens |
+|---|---|
+| Bring a hand up to the glass, slowly | It leans over and reaches for each fingertip. Staying calm builds its trust |
+| Move fast near it, or clap | It throws out spikes until it settles |
+| Lay your palm on the glass and hold it there | It comes through and climbs from your palm to your fingers and up your forearm |
+| Pinch inside the tank and pull | A strand comes out. Let go and it snaps back. Pull it far enough and it climbs onto that hand |
+| Once it's on, change your hand | Spread your fingers for claws, two fingers out for a blade, a fist for a maul, palm out like stop for a shield, curl your middle two for a whip. Flick the whip and it cracks |
+| Pinch a shape on your left | It keeps that one. Pinch it again and it goes back to copying your hand |
+| Lay that palm on the glass again, or press **Back in the tank** | It lets go |
+
+It stays on your arm when you walk into another room, but only changes shape here. It won't share a wrist, so putting on the shooter or the suit sends it home. On a computer, drag it onto the stand-in arm.
+
+"HELIX, living suit", "HELIX, let it out", "HELIX, claws", "HELIX, grow the blade", "HELIX, copy my hand" and "HELIX, get it off me" work too. Its mood and trust are a story, not a reading of you.
+
+`living.js` is how it behaves, `goo.js` is the liquid, and `livingdraw.js` draws the room.
+
 ## Fabricator
 
 One machine over the dock, about the size of a desktop printer. Parts sent from Manufacturing print on it one after another.
