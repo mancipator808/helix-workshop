@@ -1,7 +1,7 @@
 // The living suit: a black liquid in a glass containment tank that notices you. Move slowly and it leans over to your hand. Move fast and it bristles.
 // Lay your palm on the glass, or pull a strand of it out, and it climbs up your arm. Once it's on you it copies your hand: each pose grows a different gauntlet.
 // No drawing in here (that's livingdraw.js), so it can be tested on its own. The goo itself is made in goo.js.
-import { cl, add, sub, mul, dot, cross, len, norm, mix, qid, qmul, qaxis, qrot, qfrom } from './math.js?v=74';
+import { cl, add, sub, mul, dot, cross, len, norm, mix, qid, qmul, qaxis, qrot, qfrom } from './math.js?v=75';
 export const TANK = { r: .088, lo: .06, hi: .375, z: -.1 }, FULL = .5; // the glass, from the middle of the dock, in meters. FULL: how far it creeps from your palm before all of it is on
 export const SHAPES = [
   { id: 'claws', name: 'Claws', how: 'Spread your fingers' }, { id: 'blade', name: 'Blade', how: 'Two fingers out' }, { id: 'maul', name: 'Maul', how: 'Make a fist' },

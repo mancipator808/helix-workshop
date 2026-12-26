@@ -124,6 +124,24 @@ The first time you go in after the workshop starts, a vault door stands in the w
 
 `suit.js` is how the room behaves, `suitkit.js` builds the solid things and their materials, and `suitdraw.js` draws it.
 
+## Wall of suits
+
+A lever stands to the left of the dock in the hub. Pull it all the way down and the wall in front of you turns over, a panel at a time, and shows every suit and weapon you've made. Let go partway and it springs back.
+
+If the headset has found a real wall ahead of you that's wide enough, that's the one that turns over, and the whole thing shrinks a little to fit. Otherwise it stands in the air just past the dock.
+
+| Do this | What happens |
+|---|---|
+| Pinch a suit | It steps out and turns. Drag sideways to turn it yourself |
+| Pinch a weapon | It comes to your hand. Let go and it goes back to its hook |
+| Press **Suit up** or **Fit it** | You go to the Suit maker and it goes on |
+| Press **Make this one** or **Make it** | You go to the Suit maker to make it |
+| Push the lever up | The wall turns back and you're in the hub |
+
+A suit is made once every plate is on and its paint is dry, and it hangs in the colors you left it in. Anything you haven't made yet is an outline. What you've made is kept in this browser.
+
+"HELIX, wall of suits", "HELIX, pull the lever", "HELIX, show me Ridgeback", "HELIX, put it on" and "HELIX, turn it back" work too. `wall.js` is the lever, the wall and what's on it, and `walldraw.js` draws them.
+
 ## Gadget bench
 
 Small gear you put together at the dock and then throw at your real room. The four gadgets hang on your left. One you haven't built yet is an outline.

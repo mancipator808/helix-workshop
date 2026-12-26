@@ -1,8 +1,8 @@
 // Draws the hub: a small solid model of each room on its own dish, the three boards behind them, and HELIX's line to what he'd do next.
 // The models show what's really going on: the piece on the bench, the mixes, the print so far, the plates on the suit. hub.js decides where things sit.
-import { cl, add, sub, mul, mix, len, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=74';
-import { Mesh } from './shapes.js?v=74'; import { BOARD_H } from './hub.js?v=74'; import { PIECES } from './world.js?v=74'; import { MAT } from './bigmask.js?v=74'; import { buildGear } from './gear.js?v=74'; import { PLATES } from './suit.js?v=74'; import { forms } from './suitform.js?v=74';
-import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, ago, roomTitleTex, ease2 } from './draw.js?v=74'; import { metal, holo, flat, cord, dotAt, packed, benchTex } from './mfgdraw.js?v=74'; import { gadgetsMini } from './gadgetdraw.js?v=74'; import { livingHub, livingSub } from './livingdraw.js?v=74'; import { discPlayer } from './discview.js?v=74'; import { CUE, shown } from './wake.js?v=74';
+import { cl, add, sub, mul, mix, len, norm, qmul, qaxis, qrot, qfrom, mat } from './math.js?v=75';
+import { Mesh } from './shapes.js?v=75'; import { BOARD_H } from './hub.js?v=75'; import { PIECES } from './world.js?v=75'; import { MAT } from './bigmask.js?v=75'; import { buildGear } from './gear.js?v=75'; import { PLATES } from './suit.js?v=75'; import { forms } from './suitform.js?v=75';
+import { ICE, WHITE, BLUE, latheMesh, flexArm, fabTex, piecePrint, ago, roomTitleTex, ease2 } from './draw.js?v=75'; import { metal, holo, flat, cord, dotAt, packed, benchTex } from './mfgdraw.js?v=75'; import { gadgetsMini } from './gadgetdraw.js?v=75'; import { livingHub, livingSub } from './livingdraw.js?v=75'; import { discPlayer } from './discview.js?v=75'; import { CUE, shown } from './wake.js?v=75';
 const AMBER = [1, .63, .25], MINT = [.44, .94, .63], CORAL = [1, .54, .48], FLAT = qaxis([1, 0, 0], -Math.PI / 2), TAU = Math.PI * 2, PAD = .062;
 const C = { ice: '#8fe6ff', white: '#f2fbff', steel: '#8fb4c6', amber: '#ffa040', mint: '#6ff0a0' };
 // ---------- building: several shapes as one mesh. id is the material (MAT), f moves a point into place, g turns its normal ----------
