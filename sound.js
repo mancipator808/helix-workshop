@@ -82,6 +82,9 @@ const SFX = {
   turned() { servo(120, 80, .14, .4); },
   pull() { servo(70, 210, .6, 1.1); wind(200, 2600, .8, .3, { wet: .7 }); boom(.45); },
   join() { servo(210, 80, .5, 1); wind(2400, 260, .6, .24, { wet: .7 }); },
+  // the secret lab: the floor grinding open, and the platforms coming up the shaft
+  floor() { boom(1); vox(46, 34, 2.2, .34, { type: 'sawtooth', spread: 12, lp: 190, lp1: 120, att: .15, wet: .7 }); wind(160, 420, 1.9, .5, { band: 'lowpass', att: .2, wet: .7 }); for (let i = 0; i < 8; i++) clank(.4 + (i % 3) * .1, .25 + i * .06, Math.sin(i * 2.4) * .8); servo(70, 150, 1.2, 1.2, .3); wind(300, 60, 1.6, .3, { at: .9, wet: 1 }); },
+  lift() { vox(49, 73, 2.8, .2, { type: 'sawtooth', spread: 8, lp: 240, lp1: 700, att: .5, wet: .7 }); servo(50, 120, 2.6, .9); wind(120, 900, 2.6, .24, { att: 1, wet: .9 }); pad([73, 110, 147], .9, .5, 2.6); for (let i = 0; i < 5; i++) clank(.35, 2 + i * .17, (i - 2) * .35); },
 // the living suit: wet, low and close. It never clanks, so you always know what moved
   gootouch(p) { for (let i = 0; i < 3; i++) vox(170 + i * 60, 90 + i * 22, .09, .12, { at: i * .05, pan: p, type: 'triangle', wet: .3 }); wind(700, 260, .16, .16, { pan: p }); },
   gooscare(p) { wind(3800, 6200, .5, .3, { pan: p, att: .01, wet: .5 }); vox(310, 90, .3, .16, { pan: p, type: 'sawtooth', lp: 1500, lp1: 300 }); for (let i = 0; i < 5; i++) vox(900 + i * 210, 1500 + i * 240, .05, .05, { at: i * .02, pan: p }); },

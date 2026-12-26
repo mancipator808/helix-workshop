@@ -1,9 +1,9 @@
-// The first time you go into the Suit maker after the workshop starts, it's locked. A vault door stands over the dock with a hand scanner beside it.
+// The first time you go into the Suit maker or the secret lab after the workshop starts, it's locked. One scan opens both. A vault door stands over the dock with a hand scanner beside it.
 // Lay either hand on the scanner and the vault opens, then the room comes up through it. After that you walk straight in until the next start.
 // It's for show: any hand opens it, and nothing about your hand is read or kept. vaultdraw.js draws it.
-import { cl, add, sub, dot, len, qinv, qmul, qaxis, qrot } from './math.js?v=76';
+import { cl, add, sub, dot, len, qinv, qmul, qaxis, qrot } from './math.js?v=77';
 // seconds your hand rests on the glass, then, counted from the moment it's accepted: the bolts, the door, and the room behind it
-export const SCAN = 1.7, GO = { bolts: .35, door: 1, suits: 1.25, room: 2.7 }, FADE = 1.3;
+export const SCAN = 1.7, GO = { bolts: .35, door: 1, suits: 1.25, room: 2.7, below: .9 }, FADE = 1.3;
 export const PANEL = { w: .2, h: .27, y: -.03 }; // y: where the middle of your palm goes, from the panel's middle
 export class Vault {
   constructor(world, emit) { this.W = world; this.emit = emit; this.items = []; this.pad = { id: 'scanner', label: 'Hand scanner', panel: 'vault', hot: 0, press: 0, wait: 0, hw: PANEL.w / 2, hh: PANEL.h / 2, run: () => this.press() }; this.home = { id: 'hub', label: 'Hub', i: 0, hot: 0, press: 0, wait: 0 }; this.lock(); }
@@ -11,7 +11,8 @@ export class Vault {
   lock() { this.state = 'locked'; this.out = 9; this.clear(); }
   clear() { this.t = this.k = this.g = 0; this.side = 1; this.hand = -1; this.auto = false; this.off = 0; this.then = []; }
   // in the way right now
-  get on() { return this.W.mod == 'suit' && this.state != 'open'; }
+  get on() { return (this.W.mod == 'suit' || this.below) && this.state != 'open'; }
+  get below() { return this.W.mod == 'lair'; } // the secret lab: the same scanner, but it's your floor that opens, so there's no door
   enter() { if (this.state == 'granted') { this.state = 'open'; this.out = 9; } if (this.state == 'locked') this.clear(); }
   at(v) { const d = this.W.dock; return add(d.p, qrot(d.q, v)); }
   get center() { return this.at([-.06, .3, -.3]); }
@@ -21,14 +22,14 @@ export class Vault {
   // pressing it from a distance, with a controller or with the mouse scans too. A tracked hand that's right there has to lie flat instead
   press() { if (this.state != 'locked' || this.close) return; this.auto = true; }
   // asked for something in the room while it's locked: it happens once you're in
-  ask(id) { if (!/^(s(fabric|loom|fit|paint|arms|wear|open|new)$|su:)/.test(id)) return; if (this.then.length < 4) this.then.push(id); if (this.state == 'locked') this.emit('first'); return 'locked'; }
+  ask(id) { if (this.below) { if (id == 'ldown') { this.W.open('hub'); return 'ok'; } if (/^l(wear|next|prev|suit\d)$/.test(id)) { this.W.lair.later = id; this.emit('first'); } return 'locked'; } if (!/^(s(fabric|loom|fit|paint|arms|wear|open|new)$|su:)/.test(id)) return; if (this.then.length < 4) this.then.push(id); if (this.state == 'locked') this.emit('first'); return 'locked'; }
   grant(how) { if (this.state != 'locked') return; this.state = 'granted'; this.k = 1; this.g = 0; this.emit(how || 'granted'); }
   step(dt, hands, head) {
     if (head) this.eye = head; if (this.state == 'open') { const was = this.out; this.out += dt; if (was < .9 && this.out >= .9) for (const id of this.then.splice(0)) this.W.emit('button', id, this.W.suit.act(id)); return; }
     this.place(); if (this.t == 0) this.emit('wait'); this.t += dt;
     if (this.state == 'locked') { if (!this.W.off && !this.W.paused) this.feel(dt, hands); if (this.k >= 1) this.grant(); return; }
     const was = this.g, hit = x => was < x && this.g >= x; this.g += dt; if (hit(GO.bolts)) this.emit('bolts'); if (hit(GO.door)) this.emit('door');
-    if (this.g >= GO.room) { const W = this.W; this.state = 'open'; this.out = 0; W.modT = 0; W.suit.tidy(); W.suit.t = 0; for (const b of W.btnsNow) b.wait = .6; }
+    if (this.below) { if (this.g >= GO.below) { this.state = 'open'; this.out = 9; this.W.modT = 0; } return; } if (this.g >= GO.room) { const W = this.W; this.state = 'open'; this.out = 0; W.modT = 0; W.suit.tidy(); W.suit.t = 0; for (const b of W.btnsNow) b.wait = .6; }
   }
   feel(dt, hands) {
     const near = hands.map(h => h.ok && (h.palm || h.tip) ? this.local(h.palm || h.tip) : null), far = near.map(l => l ? len(sub(l, [0, PANEL.y, 0])) : 9); this.close = far.some((d, i) => d < .2 && hands[i].palm);
