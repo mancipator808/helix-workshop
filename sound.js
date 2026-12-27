@@ -2,22 +2,47 @@
 let ac = null, sound = false, B0 = null, where = () => 0; const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 // everything you hear meets here: the workshop's sounds and the music, each at its own level. It passes straight through until the two together would clip, then only rounds off the peaks, so neither one turns the other down
 function mixer(){const h=ac.createGain(),s=ac.createWaveShaper(),c=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i-2048)/1024,a=Math.abs(x);c[i]=Math.sign(x)*(a<.8?a:.8+.2*Math.tanh((a-.8)/.2))}h.gain.value=.5;s.curve=c;h.connect(s);s.connect(ac.destination);return h}
-function bus(){if(B0&&B0.c==ac)return B0;const m=ac.createGain(),k=ac.createDynamicsCompressor(),v=ac.createConvolver(),w=ac.createGain(),pre=ac.createDelay(.1),n=ac.sampleRate,L=n*2.6|0,ir=ac.createBuffer(2,L,n),nb=ac.createBuffer(1,n*3,n),x=nb.getChannelData(0);
-  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<L;i++){const t=i/L,a=.55*(1-t)+.04;lp+=a*((Math.random()*2-1)-lp);d[i]=lp*Math.pow(1-t,3.2)}}for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;
-  v.buffer=ir;pre.delayTime.value=.018;k.threshold.value=-15;k.ratio.value=9;k.attack.value=.004;k.release.value=.22;m.gain.value=1.25;w.gain.value=.9;m.connect(k);const z=ac.createGain();z.gain.value=.82;k.connect(z);const mix=mixer(),lid=ac.createWaveShaper(),lc=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i-2048)/512,a=Math.abs(x);lc[i]=Math.sign(x)*(a<.5?a:.5+.25*Math.tanh((a-.5)/.25))/4}lid.curve=lc;const down=ac.createGain(),up=ac.createGain();down.gain.value=.25;up.gain.value=4;z.connect(down);down.connect(lid);lid.connect(up);up.connect(mix);/* however much happens at once, the workshop's own sounds stop short of full, so the music always has room above them */pre.connect(v);v.connect(w);w.connect(m);return B0={c:ac,m,w:pre,nb,mix}}
+const eq=(type,f,g=0,q=.7)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.gain.value=g;b.Q.value=q;return b}, gain=v=>{const g=ac.createGain();g.gain.value=v;return g}, chain=(...L)=>{L.reduce((a,b)=>(a.connect(b),b));return L[L.length-1]};
+const shaper=f=>{const s=ac.createWaveShaper(),c=new Float32Array(4097);for(let i=0;i<4097;i++)c[i]=f((i-2048)/2048);s.curve=c;return s};
+// The room: a few early reflections off the walls, then a tail whose highs die first, like a real room's. Left and right differ, which is what makes it wide
+function roomTone(){const n=ac.sampleRate,L=n*2.1|0,ir=ac.createBuffer(2,L,n),taps=[[.011,.5],[.019,-.42],[.027,.34],[.037,-.28],[.052,.22]];
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0,lp2=0;for(let i=0;i<L;i++){const t=i/n,k=.62*Math.exp(-t*2.6)+.05;lp+=k*((Math.random()*2-1)-lp);lp2+=k*(lp-lp2);d[i]=lp2/Math.sqrt(k)*Math.min(1,t/.03)*Math.exp(-t*3.6)*Math.min(1,(L-i)/(n*.1))*.5}for(const [t,g] of taps){const at=(t*(c?1.13:1)*n)|0;for(let j=0;j<24;j++)d[at+j]+=g*(1-j/24)*(j%2?.5:1)}}return ir}
+// noise for breaths and hits. Pink rather than white, so a whoosh is air and not hiss. Partly shared between the ears, so it's wide but still comes from where it happened
+function noise(ch,pink){const n=ac.sampleRate,b=ac.createBuffer(ch,n*3,n),both=ch>1&&Float32Array.from({length:n*3},()=>Math.random()*2-1);for(let c=0;c<ch;c++){const x=b.getChannelData(c);let p=0,q=0,r=0;for(let i=0;i<x.length;i++){const own=Math.random()*2-1,w=both?both[i]*.8+own*.6:own;if(!pink){x[i]=w;continue}p=.99765*p+w*.099046;q=.963*q+w*.2965164;r=.57*r+w*1.0526913;x[i]=(p+q+r+w*.1848)*.34}}return b}
+// the workshop's own sounds: tone, a light squeeze, the room, then a limiter. The room joins after the squeeze, so a hit never makes the tail of the last one pump
+function bus(){if(B0&&B0.c==ac)return B0;
+  const m=gain(1),sum=gain(1),mix=mixer(),glue=ac.createDynamicsCompressor(),lim=ac.createDynamicsCompressor(),v=ac.createConvolver(),pre=ac.createDelay(.1);
+  // rumble out, less boxiness, a little air
+  glue.threshold.value=-18;glue.knee.value=12;glue.ratio.value=2.5;glue.attack.value=.012;glue.release.value=.2;
+  chain(m,eq('highpass',32),eq('lowshelf',75,-4),eq('peaking',310,-2.5,.9),eq('highshelf',8500,2),glue,gain(.8),sum);
+  // headset speakers can't play the lowest notes, so their overtones are added where they can: you hear the weight without needing the speaker for it. Turned upside down, because the filters flip them and they'd otherwise cancel the real notes
+  chain(m,eq('lowpass',120),shaper(x=>(Math.tanh(x*3+.45)-Math.tanh(.45))*.5),eq('highpass',110),eq('lowpass',520),gain(-.5),sum);
+  v.buffer=roomTone();pre.delayTime.value=.012;chain(pre,eq('highpass',190),v,gain(1),sum);
+  // however much happens at once, the workshop's own sounds stop short of full, so the music always has room above them. The limiter does that cleanly, and the lid after it only catches what gets past
+  lim.threshold.value=-7;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.12;
+  chain(sum,lim,gain(.7),gain(.5),shaper(x=>{const a=Math.abs(x*2);return Math.sign(x)*(a<.5?a:.5+.2*Math.tanh((a-.5)/.2))}),mix);
+  return B0={c:ac,m,w:pre,nb:noise(1),air:noise(2,true),mix}}
 // a headset can only play so many layers at once before all sound breaks up, music included. Past this many, new layers are left out
 const MOST=70;let busy=[];const room=(n,t,d)=>{const now=ac.currentTime;busy=busy.filter(e=>e>now);if(busy.length+n>MOST)return false;for(let i=0;i<n;i++)busy.push(t+d+.1);return true};
-const env=(p,t,v,a,d)=>{p.setValueAtTime(.0001,t);p.exponentialRampToValueAtTime(Math.max(.0002,v),t+a);p.exponentialRampToValueAtTime(.0001,t+a+d)};
+const env=(p,t,v,a,d)=>{p.setValueAtTime(0,t);p.linearRampToValueAtTime(Math.max(.0002,v),t+a);p.exponentialRampToValueAtTime(.0001,t+a+d);p.linearRampToValueAtTime(0,t+a+d+.01)};
+// a filter's sweep moves every few milliseconds instead of every sample. You can't hear the difference, and it takes the headset far less work
+const coarse=b=>{try{b.frequency.automationRate='k-rate'}catch{}};
+let trim=1,vary=1; // set by play(): how loud this sound sits among the rest, and a slight change of pitch so the same sound twice is never identical
 function out(node,o,t){const b=bus(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain(),s=ac.createGain();if(p.pan){p.pan.setValueAtTime(o.pan||0,t);if(o.pan1!=null)p.pan.linearRampToValueAtTime(cl(o.pan1,-1,1),t+(o.len||1))}s.gain.value=o.wet??.35;node.connect(p);p.connect(b.m);p.connect(s);s.connect(b.w)}
-// a pitched layer: start and end pitch, length, level
-function vox(f0,f1,d,v,o={}){if(!sound||!ac)return;const t=ac.currentTime+(o.at||0),a=o.att??.006;if(!room(o.spread?3:1,t,a+d))return;const q=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=o.q||.8;lp.frequency.setValueAtTime(o.lp||9000,t);lp.frequency.exponentialRampToValueAtTime(o.lp1||o.lp||9000,t+a+d);env(q.gain,t,v,a,d);for(const c of o.spread?[-o.spread,0,o.spread]:[0]){const s=ac.createOscillator();s.type=o.type||'sine';s.detune.value=c;s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(Math.max(12,f1),t+(o.bend||d));s.connect(lp);s.start(t);s.stop(t+a+d+.05)}lp.connect(q);out(q,{...o,len:d},t)}
-// a breath of filtered noise: sweep from one frequency to another
-function wind(f0,f1,d,v,o={}){if(!sound||!ac)return;const t=ac.currentTime+(o.at||0),a=o.att??d*.35;if(!room(1,t,a+d))return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),q=ac.createGain();s.buffer=bus().nb;s.loop=true;b.type=o.band||'bandpass';b.Q.value=o.q||1.1;b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(f1,t+a+d);env(q.gain,t,v*(o.band?1.3:2.8),a,d);s.connect(b);b.connect(q);out(q,{...o,len:d},t);s.start(t,Math.random()*2);s.stop(t+a+d+.05)}
-const boom=(v=1,at=0)=>{vox(120,34,1.5,.7*v,{at,bend:.28,wet:.3});vox(230,72,.55,.34*v,{at,type:'triangle',bend:.2});wind(900,120,.35,.42*v,{at,att:.004,band:'lowpass',wet:.6})},
- brass=(f,v=1,at=0,d=1.8)=>{for(const [m,g] of [[1,.2],[1.5,.11],[2,.1],[3,.04]])vox(f*m,f*m*.985,d,g*v,{at,type:'sawtooth',spread:9,att:.05,lp:1500,lp1:170,wet:.6})},
- clank=(v=1,at=0,p=0)=>{wind(3200,1400,.04,.5*v,{at,att:.002,pan:p});vox(170,92,.16,.36*v,{at,type:'triangle',pan:p});for(const [f,g] of [[412,.07],[1083,.05],[1741,.03]])vox(f,f*.996,.45,g*v,{at,pan:p,wet:.7})},
- pad=(L,v=1,at=0,d=2.6)=>L.forEach((f,i)=>vox(f,f,d,.07*v,{at:at+i*.07,type:'sawtooth',spread:7,att:.4,lp:420,lp1:1500,pan:(i%2?.5:-.5),wet:.8})),
- servo=(a,b,d,v=1,at=0)=>{vox(a,b,d,.07*v,{at,type:'sawtooth',lp:1300,att:.03,wet:.25});wind(a*7,b*7,d,.1*v,{at,q:5})};
+// a pitched layer: start and end pitch, length, level. Only sounds with overtones go through a filter, and it's a steep one, so they come out warm and not buzzy. o.wide spreads the detuned voices across both ears
+function vox(f0,f1,d,v,o={}){if(!sound||!ac)return;const t=ac.currentTime+(o.at||0),a=o.att??.004;if(!room(o.spread?3:1,t,a+d))return;const q=ac.createGain(),saw=o.type&&o.type!='sine',end=t+a+d;let into=q;
+  if(saw){const top=o.lp||9000,F=top<3000?[.54,1.1]:[.7];const L=F.map(Q=>{const b=ac.createBiquadFilter();b.type='lowpass';b.Q.value=Q;coarse(b);b.frequency.setValueAtTime(top,t);if(o.lp1)b.frequency.exponentialRampToValueAtTime(o.lp1,end);return b});chain(...L,q);into=L[0]}
+  env(q.gain,t,v*trim,a,d);const k=o.tune?1:vary;
+  for(const c of o.spread?[-o.spread,0,o.spread]:[0]){const s=ac.createOscillator();s.type=o.type||'sine';s.detune.value=c;s.frequency.setValueAtTime(f0*k,t);if(f1!=f0)s.frequency.exponentialRampToValueAtTime(Math.max(12,f1*k),t+(o.bend||d));if(o.wide&&c&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.sign(c)*o.wide;s.connect(p);p.connect(into)}else s.connect(into);s.start(t);s.stop(end+.02)}out(q,{...o,len:d},t)}
+// a breath of filtered noise: sweep from one frequency to another. Short hits come from one point, longer ones fill the room
+function wind(f0,f1,d,v,o={}){if(!sound||!ac)return;const t=ac.currentTime+(o.at||0),a=o.att??d*.35;if(!room(1,t,a+d))return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),q=ac.createGain(),hit=d<.12;s.buffer=hit?bus().nb:bus().air;s.loop=true;b.type=o.band||'bandpass';b.Q.value=o.q||(hit?1.1:.9);coarse(b);b.frequency.setValueAtTime(f0*vary,t);b.frequency.exponentialRampToValueAtTime(f1*vary,t+a+d);env(q.gain,t,v*trim*(o.band?1.3:hit?2.2:2.8),a,d);s.connect(b);b.connect(q);out(q,{...o,len:d},t);s.start(t,Math.random()*2);s.stop(t+a+d+.02)}
+const boom=(v=1,at=0)=>{vox(150,46,1.1,.62*v,{at,bend:.2,wet:.18});vox(260,88,.4,.3*v,{at,type:'triangle',bend:.14,wet:.25});wind(1400,160,.3,.34*v,{at,att:.003,band:'lowpass',wet:.5})},
+ brass=(f,v=1,at=0,d=1.8)=>{for(const [m,g] of [[1,.2],[1.5,.11],[2,.1],[3,.04]])vox(f*m,f*m*.985,d,g*v,{at,type:'sawtooth',spread:9,wide:.5,tune:1,att:.05,lp:1900,lp1:220,wet:.6})},
+ // metal on metal: a tick, a body, and a ring whose high notes die first
+ clank=(v=1,at=0,p=0)=>{wind(4200,1900,.03,.4*v,{at,att:.001,pan:p,wet:.25});vox(210,104,.12,.34*v,{at,type:'triangle',pan:p,bend:.05,wet:.2});for(const [f,g,d] of [[523,.07,.42],[1187,.045,.26],[2093,.022,.14]])vox(f,f*.997,d,g*v,{at,pan:p,wet:.55,att:.002})},
+ pad=(L,v=1,at=0,d=2.6)=>L.forEach((f,i)=>{vox(f,f,d,.075*v,{at:at+i*.07,type:'sawtooth',spread:8,wide:.7,tune:1,att:.22,lp:700,lp1:1500,pan:(i%2?.35:-.35),wet:.8})}),
+ // a motor: a smooth whine with a little gear noise under it
+ servo=(a,b,d,v=1,at=0)=>{vox(a,b,d,.075*v,{at,type:'sawtooth',lp:900,att:.03,wet:.2});wind(a*7,b*7,d,.07*v,{at,q:5})};
 
 const SFX = {
   touch(p) { vox(880, 900, .05, .05, { pan: p, wet: .6 }); wind(3200, 4200, .04, .05, { pan: p }); },
@@ -103,11 +128,13 @@ const SFX = {
   gping(p) { vox(988, 985, .5, .05, { pan: p, wet: .9 }); vox(1976, 1970, .3, .015, { pan: p, wet: .9 }); }, greel(p) { servo(140, 380, .7, 1.1); for (let i = 0; i < 12; i++) wind(3600, 2200, .02, .16, { pan: p * (1 - i / 12), at: i * .05, att: .002 }); },
   ready() { boom(.9); pad([147, 220, 294, 440], 1.1, .05, 2.6); },
 };
+// How far each sound is moved up or down, in decibels, so a light touch can be heard and a big moment doesn't swamp the room. Measured from recordings; a new sound can go without one
+const TRIM = { bad: 3, born: -5, button: -3, catch: -1, charge1: 1, charge2: 2, clap: 4, clear: -12, click: 5, close: 7, curtain: 4, dock: -2, drop: -7, eyes: -2, fit: 3, fizzle: -10, flick: -11, floor: -8, fold: -6, forge: -12, gape: 3, gate: -7, gbeep: 4, gburst: 2, glass: 3, gooclimb: -9, goocrack: 9, good: -4, gooform: -9, gooon: 1, gooscare: -4, goosnap: 3, gootouch: -6, gping: 3, grab: 5, greel: 1, grip: 1, heavy2: -1, hush: -2, join: -10, kneel: -7, lamp: 2, land: 5, latch: -1, lift: -11, lock: 5, menu: 5, notch1: 4, notch2: 4, notch3: 3, off: -11, open: -9, open1: -5, panels: -11, panelsback: -12, partin: 4, plate: 5, pour: 8, prime: -4, pull: -10, pull1: -3, ratchet: 7, reach: -11, ready: -5, resolve: 5, rise: -12, roll: -6, scan: -7, scanup: -7, settle: -6, shot: -3, slam: -8, snap: 5, spread: -7, stash: 5, strain: 5, tear: 7, throw: -11, tock: 7, toss: -11, touch: 5, turned: 4, two: -1, unclear: -12, unstash: 4, worn: 3, zarc: 1, zbeam: -5, zblade: -6, zflares: -6, zfrost: -6, zion: -2, zlaser: -3, zminigun: -1, zmissiles: -9, znova: -8, zprism: -6, zshield: -9, zweb: 6 };
 // five plates moving together make one sound, not five on top of each other
-const lastAt = {}; export const play = (n, pan = 0) => { const t = ac ? ac.currentTime : 0; if (t - lastAt[n] >= 0 && t - lastAt[n] < .07) return; lastAt[n] = t; try { SFX[n] && SFX[n](cl(pan, -1, 1)); } catch {} };
+const lastAt = {}; export const play = (n, pan = 0) => { const t = ac ? ac.currentTime : 0; if (t - lastAt[n] >= 0 && t - lastAt[n] < .07) return; lastAt[n] = t; trim = 10 ** ((TRIM[n] || 0) / 20) * (.94 + Math.random() * .12); vary = .985 + Math.random() * .03; try { SFX[n] && SFX[n](cl(pan, -1, 1)); } catch {} trim = vary = 1; };
 export const isOn = () => sound;
 export const audio = () => sound && ac ? { ac, bus: bus() } : null; // for music.js
 export const canSpeak = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-export function setSound(v) { sound = v; if (!v) { try { speechSynthesis.cancel(); } catch {} return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); }
+export function setSound(v) { sound = v; if (!v) { try { speechSynthesis.cancel(); } catch {} return; } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} ac = ac || new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' }); ac.resume(); try { bus(); } catch {} /* ready before the first sound, which used to come out at about a quarter of its volume */ }
 export function speak(text, done = () => {}) { if (!sound) return; try { const u = new SpeechSynthesisUtterance(text.replace(/HELIX/g, 'Helix')); u.lang = 'en-US'; u.pitch = .75; u.onend = u.onerror = done; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} }
 export const hush = () => { try { speechSynthesis.cancel(); } catch {} };
