@@ -58,6 +58,8 @@ The same idea, for a room with steps and choices in it. Any new room with choice
 - **A bay comes apart in stages and follows your hands**, forward and back: doors, then plates on pistons, then the cradle, then the clamps. Rings run down into an empty slot in amber, and turn white when something is over it.
 - **One mount at a time can come up close.** It leaves the suit and grows to about the size of your own arm, the rest of the suit dims, and only the weapons that fit it stay bright.
 - **Sounds share a budget.** Plates that move together make one sound, and the workshop always leaves room above itself for the music.
+- **Sounds are balanced against each other.** A light touch is quiet but audible, and a big moment is big without swamping the room. `TRIM` in `sound.js` sets where each one sits. Build new sounds from `boom`, `clank`, `servo` and `pad`, so they share the same materials and the same room.
+- Headset speakers can't play deep bass. Put a sound's weight between about 90 and 400 Hz.
 - A bay opens before you get there, so you can see where something goes. Letting go does the rest.
 - Weapon light is ice, with amber for missiles, flares and the minigun. The prism is the one that splits into colours. It always says it's a light show.
 - **An upgraded weapon looks upgraded.** Every part is a solid piece you can see on it, in your hand and on the suit. A lens colors all of that weapon's light, but the cores stay white. An empty socket is an amber ring.
