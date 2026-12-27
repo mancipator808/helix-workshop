@@ -258,3 +258,13 @@ Start print, Pause, Speed, To Suit maker and Bring back are also in the right pa
 The solid part is what's printed, and the hologram above it is what's still to come. Prints are simulated and the times are estimates.
 
 `fab.js` is how the room behaves, and `fabdraw.js` draws it, including the scrap bin that Manufacturing shares.
+
+## Mask HUD
+
+`hud/` is its own site, separate from the workshop: a heads-up display for a mask, steered by looking around. It shares no code or saved data with the workshop, so changing one can't break the other.
+
+- **Full view** wraps the HUD around the inside of a mask lens, for both eyes. **Mask screen** shows exactly what a 466 by 466 pixel round screen would show in one eye, and works out the lens and the numbers for building it.
+- Look up and hold for the menu, look at a page and hold to open it, and look up again to clear. Nod or shake for a call. Turn toward a warning to clear it.
+- The clock and heading are real, and so is the battery when the browser shares it. Everything else in `hud/data.js` is a sample.
+
+`head.js` is the steering and has no drawing in it, so it can move to the mask's own board. `visor.js` draws the full view, `round.js` the round screen, `gl.js` holds the drawing tools and `art.js` the lettering and icons. `hud.html` is the first test rig, kept for the tiny low-pixel screens. When you change a file in `hud/`, raise its `?v=` numbers.
