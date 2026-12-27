@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>HELIX HUD</title>
+<meta name="description" content="A heads-up display for a mask. Look around to use it, on a Quest or in your browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b090a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b090a'/%3E%3Cpath d='M9 4c0 12 14 12 14 24M23 4c0 12-14 12-14 24' fill='none' stroke='%23ff2b35' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b090a;--ink:#f5f0f0;--dim:#b7abac;--line:#ffffff24;--red:#ff2b35}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Saira,Roboto,sans-serif}
+#stage{position:relative;height:calc(100dvh - 150px);min-height:420px}#view{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+header{display:flex;align-items:center;gap:12px 20px;padding:10px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}h1{margin:0;font-size:21px;font-weight:600;flex:1;white-space:nowrap}a{color:var(--ink);text-underline-offset:4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 20px}.sp{flex:1}
+button{font:inherit;font-weight:500;min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:4px;background:#181415;color:var(--ink);cursor:pointer}button:hover{border-color:#ffffff70}
+button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 -2px var(--red)}#enter{background:var(--ink);color:#0b090a;border-color:var(--ink);font-weight:600;padding:6px 22px}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.seg{display:flex}.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+#msg{margin:0;padding:0 20px 14px;color:var(--dim);border-bottom:1px solid var(--line)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:36px 56px;max-width:1240px;padding:36px 20px 64px}
+h2{font-size:21px;font-weight:600;margin:0 0 14px}dl{margin:0}dt{font-weight:500}dd{margin:0 0 12px;color:var(--dim)}main p{color:var(--dim);margin:14px 0 0;max-width:62ch}
+label{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-bottom:14px}output{font-weight:500}input,select{grid-column:1/-1;width:100%;height:44px;font:inherit;accent-color:var(--red)}select{background:#181415;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 10px}
+pre{margin:0 0 12px;padding:14px;background:#151112;overflow-x:auto;font:14px/1.6 ui-monospace,monospace}
+@media(max-width:700px){#stage{height:calc(100dvh - 232px)}.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;width:100%}.scroll button{white-space:nowrap;flex:none}.bar{padding:12px}.sp{display:none}}
+</style></head><body>
+<header><h1>HELIX HUD</h1><div class="seg" role="group" aria-label="Display"><button data-mode="visor">Full view</button><button data-mode="round">Mask screen</button></div><button id="enter">Start in AR</button><a href="../">Workshop</a></header>
+<div id="stage"><canvas id="view" tabindex="0" aria-label="HUD preview over a night city. Drag or use the arrow keys to turn your head."></canvas></div>
+<div class="bar"><div class="bar scroll" id="pages" role="group" aria-label="Pages" style="padding:0"></div><span class="sp"></span><div class="bar scroll" role="group" aria-label="Alerts" style="padding:0"><button id="call">Test call</button><button id="threat">Test warning</button><button id="low">Low battery</button><button id="again">Restart</button></div></div>
+<p id="msg" role="status">Drag the city to turn your head. On your Quest, press Start in AR.</p>
+<main>
+<section><h2>How to use it</h2><dl><dt>Look up and hold</dt><dd>Opens the menu. Do it again to clear your view.</dd><dt>Look at a page and hold</dt><dd>Left for comms, right for navigation, down for vitals, down left for systems, down right for radar.</dd><dt>Nod or shake your head</dt><dd>Answers or declines a call.</dd><dt>Turn toward a warning</dt><dd>Follow the red arc until you face it, and it clears.</dd><dt>Pinch or pull the trigger</dt><dd>On the headset, shows the next test alert. During a call, it answers.</dd></dl>
+<p>The clock is real, and so is the battery if your browser shares it. The heading counts from where you started. Names, messages, health readings, directions, movement and web fluid are samples.</p></section>
+<section><h2>Settings</h2><div id="set"></div></section>
+<section id="build"><h2>For building the mask</h2><pre id="vals"></pre><button id="copy">Copy values</button><p id="lens"></p><p>This view is drawn at 466 by 466 pixels, the same as the round screen. The real one will look dimmer in daylight.</p></section>
+<section><h2>Before you wear it</h2><p style="margin-top:0">Use it indoors with the floor clear. The mask edge darkens the sides of your view, so turn it off if you want to move around. Take it off if one-eye mode bothers your eyes.</p><p><a href="../hud.html">Open the first test rig</a>, with the tiny low-pixel screens.</p></section>
+</main>
+<script type="module" src="app.js?v=1"></script></body></html>
